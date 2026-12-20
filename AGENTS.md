@@ -1,0 +1,23 @@
+# Agent rules for barKode
+
+## Memory: read first, update with every change
+
+1. **At the start of every session, read [`MEMORY.md`](MEMORY.md)** before doing anything else. It has the current state, what's done, what's left, the decisions taken and a dated log.
+2. **Update `MEMORY.md` in the same commit** as any change to the project, or to its Supabase or Vercel setup (migrations applied, settings changed, env vars added, deployments). Update the state, the done and left lists, and add a dated log line (`YYYY-MM-DD`).
+3. **Never put secrets in `MEMORY.md`** (or anywhere in the repo): no secret or service keys, signing keys, passwords or tokens. Publishable keys and project refs are fine.
+
+## Source of truth
+
+The Notion page *barKode implementation plan* defines the scope, stack, data model, flows, roles and phases. If the code must depart from it, record the decision and the reason in `MEMORY.md`.
+
+## Working rules
+
+- Monorepo with pnpm workspaces: `apps/web` (Next.js), `apps/mobile` (Expo), `packages/shared`. Put business rules (fares, discounts, ages, QR payloads, validation) in `packages/shared` with Vitest tests, not in either app.
+- Read `apps/web/AGENTS.md` before Next.js work and `apps/mobile/AGENTS.md` before Expo work; both frameworks have changed since most training data. In the app, add native packages with `EXPO_OFFLINE=1 pnpm exec expo install <pkg>` if api.expo.dev is unreachable.
+- Money is integer centavos. Store times as UTC `timestamptz` and display them in `Asia/Manila`.
+- Every table has Row Level Security. Seat counts change only through the ticket triggers, and the `trip_seat_counts_no_overbooking` check must never be loosened.
+- Schema changes go in a new file in `supabase/migrations/` (never edit an applied one). Apply with `scripts/apply-migration.sh`, then run the Supabase security and performance advisors and fix or justify every finding in `MEMORY.md`.
+- Secrets (the Supabase secret key, `QR_SIGNING_KEY`, SMTP passwords) are never printed, passed through tool calls or committed. Tell the user where to paste them, for example a Vercel env var marked Sensitive.
+- Test against the hosted project only with clearly named test accounts (e.g. `barkode-test-*`), and delete them afterwards. Never weaken production auth settings without the user's explicit OK.
+- Ask the user before deploying to Vercel (team "My Projects", region `sin1`, root directory `apps/web`) or building with EAS.
+- Run `pnpm typecheck && pnpm lint && pnpm test` before committing.

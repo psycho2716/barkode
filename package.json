@@ -1,0 +1,23 @@
+{
+  "name": "barkode",
+  "private": true,
+  "description": "barKode: Android-based ferry ticketing and passenger boarding with QR codes",
+  "packageManager": "pnpm@10.28.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev:web": "pnpm --filter @barkode/web dev",
+    "dev:mobile": "pnpm --filter @barkode/mobile start",
+    "build:web": "pnpm --filter @barkode/web build",
+    "lint": "pnpm -r --if-present lint",
+    "typecheck": "pnpm -r --if-present typecheck",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "devDependencies": {
+    "supabase": "3.7.0",
+    "typescript": "~6.0.3",
+    "vitest": "^5.1.2"
+  }
+}

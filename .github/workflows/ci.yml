@@ -1,0 +1,63 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Typecheck, lint, test, build
+    runs-on: ubuntu-latest
+    env:
+      # Publishable values only; the build doesn't need secrets.
+      NEXT_PUBLIC_SUPABASE_URL: https://lydwdeksznektmfqhvbs.supabase.co
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_jLYelZ3l3cDrjt7rVaokeg_bL-fCTUL
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm lint
+      - run: pnpm test
+      - run: pnpm build:web
+
+  database:
+    name: Migrations, seed and SQL tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # Starts only Postgres (the Supabase image, with auth and realtime schemas).
+      - run: pnpm exec supabase db start
+      # Applies supabase/migrations, then supabase/seed.sql, from scratch.
+      - run: pnpm exec supabase db reset
+      - name: Run SQL tests
+        run: |
+          psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 \
+            -c "do \$\$ begin if (select count(*) from public.trips) = 0 then raise exception 'seed did not run'; end if; end \$\$;"
+          for f in supabase/tests/*.test.sql; do
+            echo "::group::$f"
+            psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -f "$f"
+            echo "::endgroup::"
+          done
+      - run: pnpm exec supabase db lint --level warning --fail-on warning
+      - if: always()
+        run: pnpm exec supabase stop --no-backup
