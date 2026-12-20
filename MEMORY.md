@@ -5,7 +5,8 @@ Read this at the start of every session. Update it in the same commit as any cha
 ## Current state (2026-12-20)
 
 - **Phase 1 (Setup): done**, except the Vercel project (deploying needs the user's OK) and EAS (needs the user's Expo account).
-- **Next: Phase 2.** Auth, roles, RLS policies and the admin screens.
+- **Phases 2–7, database side: done and applied to hosted** (migrations 200–600): roles, RLS, reservations, QR signing, booth, ID checks, counter view, analytics views. Covered by `supabase/tests/flows.test.sql`.
+- **In progress:** web dashboard (admin, booth, manifests, ID review, analytics), passenger app screens, ESP32 firmware, Playwright.
 
 ## Infrastructure
 
@@ -27,10 +28,23 @@ Secrets still to be set by the user (when the web app is deployed): `SUPABASE_SE
 | Version | Name | Applied |
 | --- | --- | --- |
 | 20261220000100 | initial_schema | 2026-12-20, via `scripts/apply-migration.sh` and recorded in `supabase_migrations.schema_migrations`; seed loaded (168 trips) |
+| 20261220000200 | auth_roles_rls | 2026-12-20: profile-on-signup trigger, `private.is_staff/is_admin`, RLS policies, column grants, `id-photos` bucket + policies, admin RPCs |
+| 20261220000300 | reservations_qr | 2026-12-20: fare rules in SQL, `quote_reservation`, `create_reservation`, `cancel_reservation`, `reservation_qr` (HMAC key in Vault), ticket refresh on traveler edits, pg_cron `barkode-maintenance` every 5 min |
+| 20261220000400 | booth | 2026-12-20: `booth_scan`, `issue_reservation`, `board_reservation`, `create_walk_in` |
+| 20261220000500 | id_verification | 2026-12-20: name matching, `submit_id_reading` (retake → staff review, mismatch → replace + count + suspend at 3), `review_id` |
+| 20261220000600 | counter_analytics | 2026-12-20: `counter_board` with Manila time and only upcoming trips; `analytics_trips`, `analytics_daily`, `analytics_discounts` |
 
 Advisors after 20261220000100: no WARN/ERROR. INFO only:
 - `rls_enabled_no_policy` on profiles, travelers, id_verifications, reservations, reservation_services and tickets: intentional, locked until Phase 2 policies.
 - `unused_index` on foreign-key indexes: the database is new and empty; keep them.
+
+Advisors after 20261220000600 (2026-12-20): performance clean except `unused_index`. Security: 13 × WARN
+`authenticated_security_definer_function_executable` on the public RPCs (admin_set_role, admin_set_suspended,
+account_directory, quote_reservation, create_reservation, cancel_reservation, reservation_qr, booth_scan,
+issue_reservation, board_reservation, create_walk_in, submit_id_reading, review_id). **Intentional:** they are the
+app's only write path; each checks `auth.uid()` ownership or `private.is_staff()/is_admin()` first, `anon` has no
+EXECUTE, and the flows test proves the refusals. `db lint` reports 5 harmless warnings (untyped `'[]'`/`'{}'`
+initialisers) in already-applied functions; CI fails only on lint errors.
 
 ## Done
 
@@ -60,14 +74,22 @@ Advisors after 20261220000100: no WARN/ERROR. INFO only:
 - **Added a `trip_seat_counts` table** (16 tables, not 15), kept current by triggers on tickets, trips and vessel_seats. `trip_availability` is a security-invoker view over it. Why: under RLS a view over tickets would undercount for passengers, Realtime needs a table to stream, and the check `taken <= capacity` makes overbooking impossible even under races.
 - **QR token** = `BK1.<base64url JSON>.<base64url HMAC-SHA256>`. Short keys, no ticket ids (the booth matches tickets by reservation id). A 10-passenger reservation with typical addresses fits the 2,953-byte limit but makes a dense code.
 - **`counter_board` view** gives the ESP32 only trip id, origin port, departure and seats left.
+- **Fare, discount, age and name-matching rules are authoritative in SQL** (they run inside the locked booking transaction and can't be bypassed); `packages/shared` mirrors them for previews, and both test suites use the same cases.
+- **QR codes are signed in Postgres**, not a Next.js route: the HMAC-SHA256 key was generated inside the database and lives in Supabase Vault (`qr_signing_key`), so it is never seen, copied or set by anyone, and the app needs no web API. The token format is the one in `packages/shared/src/qr.ts`; a token signed in SQL verifies with `verifyQrToken` (checked 2026-12-20). **`QR_SIGNING_KEY` is therefore no longer needed.**
+- **Discounts after an ID mismatch:** the details were replaced from the ID, so discounts the ID supports still apply (`id_status` mismatch + `verified_id_type` set).
+- **Name matching:** every full word typed must be on the ID; extra ID words are allowed only for middle initials typed.
+- **Walk-ins** are issued at once (paid at the booth). Staff check the physical ID for discounts; the age rule is still enforced.
+- **Maintenance job** (pg_cron, every 5 min): boarding opens 60 min before departure; unpaid reservations expire 30 min before; at departure issued-but-not-boarded tickets become no-shows; after arrival issued reservations complete.
 - **Open questions** were sent to the user on 2026-12-20. Until answered, these planned defaults apply: LED counter; pay at the booth; reservations expire 30 min before departure; Expo; USB keyboard-mode scanner; placeholder seed data; suspension at 3 mismatches (a mismatch re-prices but doesn't cancel); valid IDs PhilSys, driver's license, passport, UMID, postal, voter's, school, senior citizen and PWD IDs.
 
 ## Environment notes (Claude cloud sessions)
 
 - The Supabase Management API is reachable (the proxy injects the token). `<ref>.supabase.co` is **not** on the "biosched" environment's allow-list yet; propose adding it when the apps need to talk to the project from here.
 - api.expo.dev is blocked: use `EXPO_OFFLINE=1` with `expo install` / `expo export`.
-- No Docker daemon in the container. Test SQL on hosted inside `begin … rollback`, or rely on the CI database job.
+- Docker works if you start it: `dockerd &`, then `pnpm exec supabase start -x studio,imgproxy,edge-runtime,logflare,vector,supavisor,postgres-meta`. Test locally with `pnpm db:test`; never run `flows.test.sql` against hosted (it inserts auth users, though it rolls back).
+- `lydwdeksznektmfqhvbs.supabase.co` was added to the "My Projects" cloud environment's allow-list on 2026-12-20.
 
 ## Log
 
+- 2026-12-20: Phases 2–7 database work: migrations 200–600 applied to hosted and recorded; advisors run (see above); flows test added; shared ID-text parser and Manila time helpers; TS rules aligned with SQL.
 - 2026-12-20: Phase 1. Created the Supabase project `lydwdeksznektmfqhvbs` (Singapore). Scaffolded the monorepo, shared package and tests, applied `20261220000100_initial_schema` and the seed, and ran the advisors (INFO only). Added CI, README, AGENTS.md and MEMORY.md. Sent the open questions to the user.

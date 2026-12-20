@@ -18,7 +18,7 @@ begin
   select id into v_tour from public.accommodation_classes where name = 'Tourist';
   select id into v_regular from public.discount_types where code = 'regular';
   select t.id into v_trip from public.trips t join public.vessels v on v.id = t.vessel_id
-    where v.name = 'MV Sample Pearl' order by t.departs_at limit 1;
+    where v.name = 'MV Sample Pearl' and t.departs_at > now() + interval '1 day' order by t.departs_at limit 1;
 
   -- A small capacity makes overbooking easy to provoke.
   update public.trip_seat_counts set capacity = 2 where trip_id = v_trip and class_id = v_eco;

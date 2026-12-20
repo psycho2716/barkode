@@ -18,6 +18,8 @@ describe("namesMatch", () => {
     expect(namesMatch("Juan Dela Cruz", "PEDRO DELA CRUZ")).toBe(false);
     expect(namesMatch("Juan", "JUAN DELA CRUZ")).toBe(false);
     expect(namesMatch("", "JUAN")).toBe(false);
+    expect(namesMatch("Maria Clara", "SANTOS, MARIA CLARA")).toBe(false);
+    expect(namesMatch("Juan X. Dela Cruz", "DELA CRUZ, JUAN PEREZ")).toBe(false);
   });
 });
 

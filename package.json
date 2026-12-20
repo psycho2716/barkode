@@ -13,7 +13,9 @@
     "lint": "pnpm -r --if-present lint",
     "typecheck": "pnpm -r --if-present typecheck",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "gen:types": "supabase gen types typescript --local --schema public > packages/shared/src/database.types.ts",
+    "db:test": "for f in supabase/tests/*.test.sql; do psql postgresql://postgres:postgres@127.0.0.1:54322/postgres -v ON_ERROR_STOP=1 -q -f \"$f\" || exit 1; done"
   },
   "devDependencies": {
     "supabase": "3.7.0",

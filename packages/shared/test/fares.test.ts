@@ -53,7 +53,9 @@ describe("discount eligibility", () => {
   });
   it("needs a verified ID", () => {
     expect(discountIneligibility({ rule: senior, idStatus: "pending", verifiedIdType: null, age: 70 })).toMatch(/not verified/);
-    expect(discountIneligibility({ rule: senior, idStatus: "mismatch", verifiedIdType: "philsys", age: 70 })).toMatch(/not verified/);
+    expect(discountIneligibility({ rule: senior, idStatus: "verified", verifiedIdType: null, age: 70 })).toMatch(/not verified/);
+    // After a mismatch the details come from the ID, so ID-supported discounts still apply.
+    expect(discountIneligibility({ rule: senior, idStatus: "mismatch", verifiedIdType: "philsys", age: 70 })).toBeNull();
   });
   it("gives the senior fare from 60 with any valid ID", () => {
     expect(discountIneligibility({ rule: senior, idStatus: "verified", verifiedIdType: "philsys", age: 60 })).toBeNull();

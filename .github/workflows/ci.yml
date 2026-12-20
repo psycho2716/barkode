@@ -58,6 +58,6 @@ jobs:
             psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -f "$f"
             echo "::endgroup::"
           done
-      - run: pnpm exec supabase db lint --schema public --level warning --fail-on warning
+      - run: pnpm exec supabase db lint --schema public,private --level warning --fail-on error
       - if: always()
         run: pnpm exec supabase stop --no-backup

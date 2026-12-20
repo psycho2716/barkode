@@ -1,0 +1,262 @@
+-- End-to-end database flows, run as the real API roles (anon, authenticated passenger, staff, admin).
+-- Run with psql against a LOCAL database only (it inserts auth users, inside a transaction that is rolled back):
+--   psql postgresql://postgres:postgres@127.0.0.1:54322/postgres -v ON_ERROR_STOP=1 -f supabase/tests/flows.test.sql
+\set QUIET on
+begin;
+
+create function pg_temp.ok(p_cond boolean, p_what text) returns void language plpgsql as $$
+begin
+  if p_cond is distinct from true then raise exception 'FAILED: %', p_what; end if;
+end $$;
+
+create function pg_temp.fails(p_sql text, p_what text) returns void language plpgsql as $$
+begin
+  begin
+    execute p_sql;
+  exception when others then
+    return;
+  end;
+  raise exception 'FAILED (expected an error): %', p_what;
+end $$;
+
+-- Act as a signed-in user (or anon with null).
+create function pg_temp.act_as(p_uid uuid) returns void language plpgsql as $$
+begin
+  perform set_config('role', 'postgres', true);
+  if p_uid is null then
+    perform set_config('request.jwt.claims', '{"role":"anon"}', true);
+    perform set_config('role', 'anon', true);
+  else
+    perform set_config('request.jwt.claims', json_build_object('sub', p_uid, 'role', 'authenticated')::text, true);
+    perform set_config('role', 'authenticated', true);
+  end if;
+end $$;
+create function pg_temp.as_postgres() returns void language plpgsql as $$
+begin
+  perform set_config('role', 'postgres', true);
+  perform set_config('request.jwt.claims', '', true);
+end $$;
+
+-- ------------------------------------------------------------ pure rules (same cases as the Vitest suite)
+select pg_temp.ok(private.apply_discount(50000, 20) = 40000, 'discount 20% of 500');
+select pg_temp.ok(private.apply_discount(33333, 20) = 26666, 'discount rounds down below half');
+select pg_temp.ok(private.apply_discount(12345, 12.5) = 10802, 'discount rounds half up');
+select pg_temp.ok(private.apply_discount(10000, 100) = 0, 'discount 100%');
+select pg_temp.ok(private.age_on('1966-05-10', '2026-05-09T16:30:00Z') = 60, 'age uses the Manila date');
+select pg_temp.ok(private.age_on('1966-05-10', '2026-05-09T12:00:00Z') = 59, 'age before birthday');
+select pg_temp.ok(private.age_on('2008-02-29', '2026-02-28T12:00:00+08') = 17, 'leap day before');
+select pg_temp.ok(private.age_on('2008-02-29', '2026-03-01T12:00:00+08') = 18, 'leap day after');
+select pg_temp.ok(private.names_match('Juan P. Dela Cruz', 'DELA CRUZ, JUAN PEREZ'), 'name: order and initial');
+select pg_temp.ok(private.names_match('Jose Rizal Jr.', 'RIZAL, JOSE'), 'name: suffix');
+select pg_temp.ok(private.names_match('Maria Peña', 'MARIA PENA'), 'name: accents');
+select pg_temp.ok(not private.names_match('Juan Dela Cruz', 'PEDRO DELA CRUZ'), 'name: different person');
+select pg_temp.ok(not private.names_match('Juan', 'JUAN DELA CRUZ'), 'name: too many extra words');
+select pg_temp.ok(not private.names_match('', 'JUAN'), 'name: empty');
+select pg_temp.ok(not private.names_match('Maria Clara', 'SANTOS, MARIA CLARA'), 'name: missing surname');
+select pg_temp.ok(not private.names_match('Juan X. Dela Cruz', 'DELA CRUZ, JUAN PEREZ'), 'name: wrong initial');
+
+-- ------------------------------------------------------------ accounts
+insert into auth.users (id, instance_id, aud, role, email, raw_user_meta_data, created_at, updated_at)
+values
+  ('a0000000-0000-4000-8000-000000000001', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
+   'barkode-test-passenger@example.com', '{"full_name":"Juan Dela Cruz","role":"admin"}', now(), now()),
+  ('a0000000-0000-4000-8000-000000000002', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
+   'barkode-test-other@example.com', '{"full_name":"Other Person"}', now(), now()),
+  ('a0000000-0000-4000-8000-000000000003', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
+   'barkode-test-staff@example.com', '{"full_name":"Booth Staff"}', now(), now()),
+  ('a0000000-0000-4000-8000-000000000004', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
+   'barkode-test-admin@example.com', '{"full_name":"Admin"}', now(), now());
+
+select pg_temp.ok((select role from public.profiles where id = 'a0000000-0000-4000-8000-000000000001') = 'passenger',
+  'sign-up makes a passenger, ignoring a role in metadata');
+update public.profiles set role = 'staff' where id = 'a0000000-0000-4000-8000-000000000003';
+update public.profiles set role = 'admin' where id = 'a0000000-0000-4000-8000-000000000004';
+
+-- Pick a trip a few days out and its classes.
+select t.id as trip_id, t.route_id from public.trips t join public.vessels v on v.id = t.vessel_id
+where v.name = 'MV Sample Voyager' and t.departs_at > now() + interval '2 days' order by t.departs_at limit 1 \gset
+select id as eco from public.accommodation_classes where name = 'Economy' \gset
+select id as tour from public.accommodation_classes where name = 'Tourist' \gset
+select id as senior from public.discount_types where code = 'senior' \gset
+select id as regular from public.discount_types where code = 'regular' \gset
+select price_centavos as eco_fare from public.fares where route_id = :'route_id' and class_id = :'eco' \gset
+select id as moto from public.service_rates where route_id = :'route_id' and name = 'Motorcycle' \gset
+
+-- ------------------------------------------------------------ passenger: RLS
+select pg_temp.act_as('a0000000-0000-4000-8000-000000000001');
+select pg_temp.fails($$update public.profiles set role = 'admin' where id = auth.uid()$$, 'passenger sets own role');
+update public.fares set price_centavos = 1;
+select pg_temp.ok((select min(price_centavos) from public.fares) > 1, 'passenger cannot change fares (RLS)');
+select pg_temp.ok((select count(*) from public.fares) > 0, 'passenger reads fares');
+update public.profiles set phone = '09171234567' where id = auth.uid();
+
+insert into public.travelers (account_id, is_account_holder, full_name, address, birth_date, contact_number, discount_type_id)
+values (auth.uid(), true, 'Juan P. Dela Cruz', 'Calapan City', '1960-01-15', '09171234567', :'senior')
+returning id as juan \gset
+insert into public.travelers (account_id, full_name, address, birth_date, discount_type_id)
+values (auth.uid(), 'Maria Clara', 'Calapan City', '1995-06-01', :'regular')
+returning id as maria \gset
+select pg_temp.fails($$update public.travelers set id_status = 'verified'$$, 'passenger verifies own ID');
+
+select pg_temp.act_as('a0000000-0000-4000-8000-000000000002');
+select pg_temp.ok((select count(*) from public.travelers) = 0, 'other passenger sees no travelers');
+select pg_temp.ok((select count(*) from public.profiles) = 1, 'other passenger sees only own profile');
+select pg_temp.fails(format($$select public.create_reservation(%L, %L)$$, :'trip_id',
+  json_build_array(json_build_object('traveler_id', :'juan', 'class_id', :'eco'))), 'book someone else''s traveler');
+
+-- ------------------------------------------------------------ reservation
+select pg_temp.act_as('a0000000-0000-4000-8000-000000000001');
+select public.quote_reservation(:'trip_id',
+  json_build_array(json_build_object('traveler_id', :'juan', 'class_id', :'eco'))::jsonb) as quote \gset
+select pg_temp.ok((:'quote'::jsonb -> 'passengers' -> 0 ->> 'fare')::int = :eco_fare,
+  'senior discount not applied before the ID is verified');
+select pg_temp.ok((:'quote'::jsonb -> 'passengers' -> 0 ->> 'dropped_reason') = 'ID not verified yet', 'quote says why');
+
+select pg_temp.fails(format($$select public.create_reservation(%L, %L, %L)$$, :'trip_id',
+  json_build_array(json_build_object('traveler_id', :'juan', 'class_id', :'eco')),
+  json_build_array(json_build_object('service_rate_id', :'moto', 'quantity', 1))), 'motorcycle without plate');
+
+select public.create_reservation(:'trip_id',
+  json_build_array(json_build_object('traveler_id', :'juan', 'class_id', :'eco'),
+                   json_build_object('traveler_id', :'maria', 'class_id', :'tour'))::jsonb,
+  json_build_array(json_build_object('service_rate_id', :'moto', 'quantity', 1, 'plate_number', 'abc 1234'))::jsonb
+) as res_id \gset
+select pg_temp.ok((select count(*) from public.tickets where reservation_id = :'res_id') = 2, 'two tickets');
+select pg_temp.ok((select total_centavos from public.reservations where id = :'res_id') =
+  (select sum(fare_centavos) from public.tickets where reservation_id = :'res_id') + 120000, 'total = fares + motorcycle');
+select pg_temp.ok((select plate_number from public.reservation_services where reservation_id = :'res_id') = 'ABC 1234',
+  'plate upper-cased');
+select pg_temp.ok((select taken from public.trip_seat_counts where trip_id = :'trip_id' and class_id = :'eco') = 1,
+  'seat taken');
+
+select public.reservation_qr(:'res_id') as qr \gset
+select pg_temp.ok(:'qr' ~ '^BK1\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]{43}$', 'QR token format');
+select pg_temp.ok(length(:'qr') < 2953, 'QR fits');
+
+-- Editing a name sends the traveler back to pending; upcoming ticket follows.
+update public.travelers set address = 'Batangas City' where id = :'maria';
+select pg_temp.ok((select address from public.tickets where traveler_id = :'maria') = 'Batangas City',
+  'address change flows to the unpaid ticket');
+
+-- ------------------------------------------------------------ ID check
+select pg_temp.as_postgres();
+insert into storage.objects (bucket_id, name, owner_id)
+values ('id-photos', 'a0000000-0000-4000-8000-000000000001/juan/1.jpg', 'a0000000-0000-4000-8000-000000000001'),
+       ('id-photos', 'a0000000-0000-4000-8000-000000000001/maria/1.jpg', 'a0000000-0000-4000-8000-000000000001');
+select pg_temp.act_as('a0000000-0000-4000-8000-000000000001');
+
+select public.submit_id_reading(:'juan', 'philsys', 'a0000000-0000-4000-8000-000000000001/juan/1.jpg',
+  'DELA CRUZ, JUAN PEREZ', '1960-01-15') as idr \gset
+select pg_temp.ok(:'idr'::jsonb ->> 'result' = 'verified', 'matching ID verifies');
+select pg_temp.ok((select fare_centavos from public.tickets where traveler_id = :'juan') =
+  private.apply_discount(:eco_fare, 20), 'verified senior gets the discount on the unpaid ticket');
+
+-- Unreadable twice -> staff review.
+select public.submit_id_reading(:'maria', 'drivers_license', 'a0000000-0000-4000-8000-000000000001/maria/1.jpg',
+  null, null) ->> 'result' as r1 \gset
+select public.submit_id_reading(:'maria', 'drivers_license', 'a0000000-0000-4000-8000-000000000001/maria/1.jpg',
+  'MARIA', null) ->> 'result' as r2 \gset
+select pg_temp.ok(:'r1' = 'retake' and :'r2' = 'needs_review', 'unreadable: retake, then staff review');
+
+-- Mismatch replaces details and counts.
+select public.submit_id_reading(:'maria', 'drivers_license', 'a0000000-0000-4000-8000-000000000001/maria/1.jpg',
+  'SANTOS, MARIA CLARA', '1995-06-02') as mm \gset
+select pg_temp.ok(:'mm'::jsonb ->> 'result' = 'mismatch', 'mismatch detected');
+select pg_temp.ok((select full_name from public.travelers where id = :'maria') = 'Santos, Maria Clara'
+  and (select birth_date from public.travelers where id = :'maria') = '1995-06-02', 'ID details replace entries');
+select pg_temp.ok((select full_name from public.tickets where traveler_id = :'maria') = 'Santos, Maria Clara',
+  'ticket follows the corrected name');
+select pg_temp.ok((select mismatch_count from public.profiles where id = auth.uid()) = 1, 'mismatch counted');
+
+-- Passenger edits the name: back to pending.
+update public.travelers set full_name = 'Juan Dela Cruz' where id = :'juan';
+select pg_temp.ok((select id_status from public.travelers where id = :'juan') = 'pending', 'name edit -> pending');
+select pg_temp.ok((select fare_centavos from public.tickets where traveler_id = :'juan') = :eco_fare,
+  'pending traveler back at the regular fare');
+
+-- ------------------------------------------------------------ booth
+select public.reservation_qr(:'res_id') as qr \gset
+select pg_temp.act_as('a0000000-0000-4000-8000-000000000001');
+select pg_temp.fails(format('select public.booth_scan(%L)', :'qr'), 'passenger uses the booth');
+
+select pg_temp.act_as('a0000000-0000-4000-8000-000000000003');
+select pg_temp.ok((select count(*) from public.travelers) >= 2, 'staff read travelers');
+select public.booth_scan(:'qr' || E'\r\n') as scan \gset
+select pg_temp.ok((:'scan'::jsonb ->> 'action') = 'issue', 'valid code: issue');
+select pg_temp.ok(jsonb_array_length(:'scan'::jsonb -> 'tickets') = 2, 'scan shows the passengers');
+select pg_temp.ok(jsonb_array_length(:'scan'::jsonb -> 'payload' -> 'p') = 2, 'payload has the passengers');
+select pg_temp.ok((public.booth_scan(regexp_replace(:'qr', '.$', 'A')) ->> 'reason') = 'bad_signature'
+  or (public.booth_scan(regexp_replace(:'qr', '.$', 'B')) ->> 'reason') = 'bad_signature', 'edited code refused');
+select pg_temp.ok((public.booth_scan('hello') ->> 'reason') = 'malformed', 'garbage refused');
+
+select public.issue_reservation(:'res_id');
+select pg_temp.ok((select count(*) from public.tickets where reservation_id = :'res_id' and status = 'issued') = 2, 'issued');
+select pg_temp.ok((select issued_by from public.tickets where reservation_id = :'res_id' limit 1)
+  = 'a0000000-0000-4000-8000-000000000003', 'audit: issued_by');
+select pg_temp.ok((public.booth_scan(:'qr') ->> 'action') = 'board', 'second scan: board');
+select public.board_reservation(:'res_id');
+select pg_temp.ok((public.booth_scan(:'qr') ->> 'action') is null, 'third scan refused (used)');
+
+-- Staff review list.
+select id as review_id from public.id_verifications where traveler_id = :'maria' and result = 'needs_review' \gset
+select public.review_id(:'review_id', false);
+select pg_temp.ok((select result from public.id_verifications where id = :'review_id') = 'rejected', 'staff reject');
+
+-- Walk-ins.
+select public.create_walk_in(:'trip_id', json_build_array(
+  json_build_object('full_name', 'Walk In', 'address', 'Batangas', 'age', 65, 'class_id', :'eco', 'discount_type_id', :'senior'))::jsonb
+) as walk_id \gset
+select pg_temp.ok((select status from public.tickets where reservation_id = :'walk_id') = 'issued', 'walk-in issued');
+select pg_temp.ok((select fare_centavos from public.tickets where reservation_id = :'walk_id') =
+  private.apply_discount(:eco_fare, 20), 'walk-in senior fare');
+select pg_temp.fails(format('select public.create_walk_in(%L, %L)', :'trip_id', json_build_array(
+  json_build_object('full_name', 'Too Young', 'age', 59, 'class_id', :'eco', 'discount_type_id', :'senior'))),
+  'walk-in senior under 60');
+select pg_temp.fails(format('select public.admin_set_role(%L, %L)', 'a0000000-0000-4000-8000-000000000002', 'admin'),
+  'staff makes an admin');
+
+-- ------------------------------------------------------------ suspension, cancel, expiry
+select pg_temp.act_as('a0000000-0000-4000-8000-000000000001');
+select public.create_reservation(:'trip_id',
+  json_build_array(json_build_object('traveler_id', :'juan', 'class_id', :'eco'))::jsonb) as res2 \gset
+select public.cancel_reservation(:'res2');
+select pg_temp.ok((select status from public.tickets where reservation_id = :'res2') = 'cancelled', 'cancel frees tickets');
+select pg_temp.fails(format('select public.reservation_qr(%L)', :'res2'), 'no QR for a cancelled reservation');
+
+select pg_temp.as_postgres();
+update public.profiles set mismatch_count = 2 where id = 'a0000000-0000-4000-8000-000000000001';
+select pg_temp.act_as('a0000000-0000-4000-8000-000000000001');
+select public.submit_id_reading(:'juan', 'philsys', 'a0000000-0000-4000-8000-000000000001/juan/1.jpg',
+  'PEDRO SANTOS', '1960-01-15') ->> 'suspended' as susp \gset
+select pg_temp.ok(:'susp'::boolean, 'third mismatch suspends');
+select pg_temp.fails(format($$select public.create_reservation(%L, %L)$$, :'trip_id',
+  json_build_array(json_build_object('traveler_id', :'juan', 'class_id', :'eco'))), 'suspended account reserves');
+
+select pg_temp.act_as('a0000000-0000-4000-8000-000000000004');
+select public.admin_set_suspended('a0000000-0000-4000-8000-000000000001', false);
+select pg_temp.ok((select not suspended and mismatch_count = 0 from public.profiles
+  where id = 'a0000000-0000-4000-8000-000000000001'), 'admin reinstates');
+select pg_temp.ok((select count(*) from public.account_directory()) >= 4, 'admin lists accounts with emails');
+select pg_temp.fails(format('select public.admin_set_role(%L, %L)', 'a0000000-0000-4000-8000-000000000004', 'staff'),
+  'the last admin can''t demote themselves');
+update public.fares set price_centavos = price_centavos where route_id = :'route_id';
+
+select pg_temp.act_as('a0000000-0000-4000-8000-000000000001');
+select public.create_reservation(:'trip_id',
+  json_build_array(json_build_object('traveler_id', :'juan', 'class_id', :'eco'))::jsonb) as res3 \gset
+select pg_temp.as_postgres();
+update public.reservations set expires_at = now() - interval '1 minute' where id = :'res3';
+select private.run_maintenance();
+select pg_temp.ok((select status from public.reservations where id = :'res3') = 'expired', 'unpaid reservation expires');
+select pg_temp.ok((select status from public.tickets where reservation_id = :'res3') = 'cancelled', 'expired tickets free seats');
+
+-- ------------------------------------------------------------ anon
+select pg_temp.act_as(null);
+select pg_temp.ok((select count(*) from public.counter_board) > 0, 'anon reads the counter board');
+select pg_temp.ok((select count(*) from public.tickets) = 0, 'anon sees no tickets');
+select pg_temp.ok((select count(*) from public.profiles) = 0, 'anon sees no profiles');
+select pg_temp.fails('select public.create_reservation(gen_random_uuid(), ''[]'')', 'anon reserves');
+
+select pg_temp.as_postgres();
+select 'flows tests passed' as result;
+rollback;

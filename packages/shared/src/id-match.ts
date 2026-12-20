@@ -24,20 +24,22 @@ function nameTokens(name: string): string[] {
 }
 
 /**
- * True when every full word (2+ letters) the passenger entered appears on the ID, and the ID's full words
- * are all in the entry. Single letters (middle initials) are ignored, so "Juan P. Dela Cruz" matches
- * "DELA CRUZ, JUAN PEREZ".
+ * True when every full word (2+ letters) the passenger entered is on the ID, and each extra full word on
+ * the ID is covered by a middle initial the passenger typed. So "Juan P. Dela Cruz" matches
+ * "DELA CRUZ, JUAN PEREZ", but "Maria Clara" does not match "SANTOS, MARIA CLARA".
+ * Mirrors private.names_match() in the database.
  */
 export function namesMatch(entered: string, onId: string): boolean {
-  const a = nameTokens(entered).filter((t) => t.length > 1);
+  const enteredTokens = nameTokens(entered);
+  const a = enteredTokens.filter((t) => t.length > 1);
+  const initials = enteredTokens.filter((t) => t.length === 1);
   const b = nameTokens(onId).filter((t) => t.length > 1);
   if (a.length === 0 || b.length === 0) return false;
-  const setB = new Set(b);
   const setA = new Set(a);
-  const aInB = a.every((t) => setB.has(t));
-  // The ID may spell out a middle name the passenger wrote as an initial; allow one extra ID word.
-  const extraOnId = b.filter((t) => !setA.has(t)).length;
-  return aInB && extraOnId <= 1;
+  const setB = new Set(b);
+  if (!a.every((t) => setB.has(t))) return false;
+  const extra = [...setB].filter((t) => !setA.has(t));
+  return extra.length <= initials.length && extra.every((t) => initials.includes(t[0]!));
 }
 
 export interface IdComparison {
