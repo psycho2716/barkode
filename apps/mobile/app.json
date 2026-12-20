@@ -11,7 +11,7 @@
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#155e75",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -33,6 +33,19 @@
         {
           "cameraPermission": "barKode uses the camera to photograph travelers' valid IDs, so discounts can be verified.",
           "photosPermission": "barKode lets you pick a photo of a valid ID."
+        }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 200,
+          "resizeMode": "contain",
+          "backgroundColor": "#155e75",
+          "dark": {
+            "image": "./assets/splash-icon.png",
+            "backgroundColor": "#083344"
+          }
         }
       ]
     ],

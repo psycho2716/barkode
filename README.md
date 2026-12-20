@@ -1,3 +1,5 @@
+<p align="center"><img src="branding/barkode-logo.svg" width="120" alt="barKode logo"></p>
+
 # barKode
 
 **barKode: An Android-Based Automation System for Ferry Ticketing and Passenger Boarding using QR Code Technology**

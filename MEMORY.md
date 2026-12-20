@@ -62,7 +62,7 @@ initialisers) in already-applied functions; CI fails only on lint errors.
 
 - User pastes `SUPABASE_SECRET_KEY` into Vercel (Sensitive, Production) and redeploys.
 - EAS: the user creates the Expo project `barkode` and connects GitHub `psycho2716/barkode` (base directory `apps/mobile`); then add `extra.eas.projectId` + `owner` to `app.json` and run the `preview` build with the Expo connector (`build_run`, gitRef main). Then test ML Kit and QR scanning on 2–3 Android phones.
-- Supabase Auth for production: custom SMTP; consider leaked-password protection.
+- Supabase Auth for production: **custom SMTP** (user sets it in the Supabase dashboard; the password never goes through Claude). Then run `scripts/sb-auth-config.sh supabase/templates/auth-email-config.json` to apply the branded templates (refused until then: free tier + default mailer → `entitlement_required`). Consider leaked-password protection.
 - Replace sample seed data with the ferry company's real ports, routes, vessels, seats and fares (admin screens can do this).
 - Optional: admin cancel-trip flow that also notifies/cancels reservations (today a cancelled trip just refuses scans and closes booking); a Playwright check of the passenger web build in CI.
 
@@ -83,6 +83,8 @@ initialisers) in already-applied functions; CI fails only on lint errors.
 - **Mobile ID reading falls back gracefully:** where ML Kit isn't available (Expo Go, web) the reading is null, which the server treats as unreadable (retake, then staff review).
 - **Supabase nested selects:** very long embedded select strings make supabase-js types collapse to `never`; split them into several queries (see `apps/mobile/src/app/reservation/[id].tsx`).
 - **E2E tests refuse to run against a non-local Supabase** (`apps/web/e2e/env.ts`); they create and delete `barkode-test-*` accounts.
+- **Branded emails: only the two barKode sends** (user's instruction 2026-12-20): sign-up confirmation (link → dashboard `/welcome`) and password reset (link → `/reset-password`, which handles both the app's implicit-flow hash and the dashboard's PKCE `?code=`). Source: `scripts/build-email-templates.py` → `supabase/templates/*.html` + `auth-email-config.json`; the local stack uses them via `config.jsonc`. Invite, magic link, email change, reauthentication and the security notices keep Supabase defaults because barKode never triggers them.
+- **Logo** (2026-12-20): vector mark in `branding/glyph.svg.part` (three QR finder squares + a ferry on a wave, white on the sea-teal gradient `#0891b2 → #164e63`). `node branding/render.mjs` renders every asset: Android icon, adaptive foreground/background/monochrome, splash (on `#155e75`), in-app logo, web favicon/apple icon, `apps/web/public/logo.svg`, and the email header PNG served at https://barkode-ferry.vercel.app/email-logo.png.
 - **Open questions** were sent to the user on 2026-12-20. Until answered, these planned defaults apply: LED counter; pay at the booth; reservations expire 30 min before departure; Expo; USB keyboard-mode scanner; placeholder seed data; suspension at 3 mismatches (a mismatch re-prices but doesn't cancel); valid IDs PhilSys, driver's license, passport, UMID, postal, voter's, school, senior citizen and PWD IDs.
 
 ## Environment notes (Claude cloud sessions)
@@ -94,6 +96,7 @@ initialisers) in already-applied functions; CI fails only on lint errors.
 
 ## Log
 
+- 2026-12-20: Branded the two Auth emails the app sends (confirmation, recovery); hosted apply blocked until custom SMTP. Added dashboard `/welcome`, `/reset-password`, `/forgot-password`, and "Forgot password?" in the app; local auth redirect URLs. New barKode logo used for the Android icon/adaptive icon/splash, app sign-in, dashboard header/login/favicons, email header and README. Playwright now 12 tests (adds reset-email check via Mailpit).
 - 2026-12-20: Linked the app to the Expo project `@ejm/barkode` (owner in app.json) and started the first preview APK build.
 - 2026-12-20: Deployed the web dashboard to Vercel (project `barkode`, `sin1`, public domain barkode-ferry.vercel.app, health check 200 from sin1). Supabase Auth Site URL set to https://barkode-ferry.vercel.app with redirect allow-list `https://barkode-ferry.vercel.app/**, barkode://**`.
 - 2026-12-20: Passenger app (Expo Router, Realtime, reservations, QR, travelers, ML Kit ID check, Book again), ESP32 firmware, `eas.json`, README rewrite. All phases built; deploy/APK/hardware steps wait on the user.

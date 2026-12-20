@@ -10,6 +10,8 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
     <main className="flex flex-1 items-center justify-center px-4 py-16">
       <div className="w-full max-w-sm">
         <div className="mb-6 text-center">
+          {/* eslint-disable-next-line @next/next/no-img-element -- small static logo */}
+          <img src="/logo.svg" alt="barKode logo" className="mx-auto mb-3 h-16 w-16" />
           <p className="text-3xl font-bold tracking-tight text-sea-700 dark:text-sea-100">barKode</p>
           <p className="mt-1 text-sm text-slate-500">Ferry staff dashboard</p>
         </div>
@@ -27,7 +29,8 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
             <Button type="submit">Sign in</Button>
           </ActionForm>
         </div>
-        <p className="mt-4 text-center text-xs text-slate-500">Staff accounts are created by an admin.</p>
+        <p className="mt-4 text-center text-sm"><a href="/forgot-password" className="text-sea-700 hover:underline">Forgot password?</a></p>
+        <p className="mt-2 text-center text-xs text-slate-500">Staff accounts are created by an admin.</p>
       </div>
     </main>
   );

@@ -9,6 +9,9 @@ const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL ?? "https://lydwdekszne
 const supabasePublishableKey =
   process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? "sb_publishable_jLYelZ3l3cDrjt7rVaokeg_bL-fCTUL";
 
+/** The web dashboard, where email links (confirmation, password reset) land. */
+export const WEB_URL = process.env.EXPO_PUBLIC_WEB_URL ?? "https://barkode-ferry.vercel.app";
+
 export const supabase = createClient<Database>(supabaseUrl, supabasePublishableKey, {
   auth: {
     storage: AsyncStorage,

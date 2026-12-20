@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { phMobile } from "@barkode/shared";
 import { Button, Field, Notice, Screen, T } from "@/components/ui";
-import { errorText, supabase } from "@/lib/supabase";
+import { errorText, supabase, WEB_URL } from "@/lib/supabase";
 
 export default function SignUp() {
   const [fullName, setFullName] = useState("");
@@ -22,7 +22,7 @@ export default function SignUp() {
     const { data, error: e } = await supabase.auth.signUp({
       email: email.trim(),
       password,
-      options: { data: { full_name: fullName.trim(), phone: mobile.data } },
+      options: { data: { full_name: fullName.trim(), phone: mobile.data }, emailRedirectTo: `${WEB_URL}/welcome` },
     });
     setBusy(false);
     if (e) return setError(errorText(e));

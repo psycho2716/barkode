@@ -10,7 +10,9 @@ export default async function StaffLayout({ children }: LayoutProps<"/">) {
       <header className="no-print border-b border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-950">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3">
           <div className="flex flex-wrap items-center gap-4">
-            <Link href="/" className="text-lg font-bold tracking-tight text-sea-700 dark:text-sea-100">
+            <Link href="/" className="flex items-center gap-2 text-lg font-bold tracking-tight text-sea-700 dark:text-sea-100">
+              {/* eslint-disable-next-line @next/next/no-img-element -- small static logo */}
+              <img src="/logo.svg" alt="" className="h-8 w-8" />
               barKode
             </Link>
             <Nav isAdmin={session.profile.role === "admin"} />

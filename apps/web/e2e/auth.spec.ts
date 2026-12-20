@@ -25,3 +25,25 @@ test("admins land on analytics", async ({ page }) => {
   await expect(page).toHaveURL(/\/admin$/);
   await expect(page.getByRole("heading", { name: "Analytics" })).toBeVisible();
 });
+
+test("forgot password sends the branded reset email", async ({ page, request }) => {
+  await page.goto("/login");
+  await page.getByRole("link", { name: "Forgot password?" }).click();
+  await page.getByLabel("Email").fill(users.staff);
+  await page.getByRole("button", { name: "Email me a reset link" }).click();
+  await expect(page.getByRole("status")).toContainText("reset link is on its way");
+  // The local stack's mail catcher (Mailpit) receives it.
+  const mailpit = process.env.E2E_MAILPIT_URL ?? "http://127.0.0.1:54324";
+  await expect
+    .poll(async () => {
+      const res = await request.get(`${mailpit}/api/v1/search?query=${encodeURIComponent(`to:${users.staff}`)}`);
+      const body = await res.json();
+      return body.messages?.[0]?.Subject ?? "";
+    }, { timeout: 15_000 })
+    .toBe("Reset your barKode password");
+  const res = await request.get(`${mailpit}/api/v1/search?query=${encodeURIComponent(`to:${users.staff}`)}`);
+  const id = (await res.json()).messages[0].ID;
+  const html = (await (await request.get(`${mailpit}/api/v1/message/${id}`)).json()).HTML as string;
+  expect(html).toContain("Choose a new password");
+  expect(html).toContain("/reset-password");
+});
