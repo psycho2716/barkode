@@ -63,9 +63,9 @@ export default async function AnalyticsPage() {
           </div>
         ))}
       </div>
-      <div className="mt-6 grid gap-6 lg:grid-cols-2">
+      <div className="mt-6 grid grid-cols-1 gap-6 [&>*]:min-w-0 lg:grid-cols-2">
         <Card title="Daily revenue" description="App reservations and walk-ins, by trip date" className="lg:col-span-2">
-          {revenue === 0 ? <Empty>No paid tickets yet in this period.</Empty> : <DailyRevenueChart data={dailyRows} />}
+          {revenue === 0 ? <Empty>No paid tickets yet in this period. Revenue appears here as the booth issues tickets.</Empty> : <DailyRevenueChart data={dailyRows} />}
         </Card>
         <Card title="Passengers per route">
           {routeRows.length && passengers ? <SingleBarChart data={routeRows} valueLabel="Passengers" /> : <Empty>No passengers yet.</Empty>}

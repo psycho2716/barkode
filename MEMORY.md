@@ -64,7 +64,6 @@ initialisers) in already-applied functions; CI fails only on lint errors.
 - Install the preview APK on 2–3 Android phones and test sign-up, reservations, the QR code at the booth (USB scanner), and ML Kit ID reading. New APKs: Expo connector `build_run` (appId `d72fb560-494b-4d45-9ab6-d815916ddeb4`, profile `preview`, base directory `apps/mobile`, gitRef `main`).
 - Supabase Auth for production: **custom SMTP** (user sets it in the Supabase dashboard; the password never goes through Claude). Then run `scripts/sb-auth-config.sh supabase/templates/auth-email-config.json` to apply the branded templates (refused until then: free tier + default mailer → `entitlement_required`). Consider leaked-password protection.
 - Replace sample seed data with the ferry company's real ports, routes, vessels, seats and fares (admin screens can do this).
-- Apply the design review's Must fix and Should fix items (`.design/barkode-ui/DESIGN_REVIEW.md`).
 - Optional: admin cancel-trip flow that also notifies/cancels reservations (today a cancelled trip just refuses scans and closes booking); a Playwright check of the passenger web build in CI.
 
 ## Decisions and deviations from the plan
@@ -98,6 +97,7 @@ initialisers) in already-applied functions; CI fails only on lint errors.
 
 ## Log
 
+- 2026-12-20: Applied the design review fixes (all Must/Should, most Could): no sideways scrolling at 375 px, confirm-before-destructive buttons, a mobile menu, phone layouts for the booth and manifest, a route picker, an app checkbox, class order and birth-date typing. Playwright 12/12; unit tests 46.
 - 2026-12-20: Design review of the dashboard and app (skills `design-review` + `web-design-guidelines`): `.design/barkode-ui/DESIGN_REVIEW.md` with 53 screenshots. Top finding: dashboard pages overflow sideways on phones (cards in grids need `min-w-0`); also no confirmation on cancel trip / reject ID / suspend, unlabelled date filters, wrapping nav. Fixes not applied yet.
 - 2026-12-20: Installed the UI/UX design skills globally (19 skills from vercel-labs/agent-skills, google-labs-code/stitch-skills, julianoczkowski/designer-skills, nextlevelbuilder/ui-ux-pro-max-skill, anthropics/skills); standing rule added to AGENTS.md, `~/.claude/CLAUDE.md` and the cloud environment's new setup script.
 - 2026-12-20: First preview APK built on EAS through the Expo connector (build `24049265-fe05-4d8b-adcc-039c2dae41f1`, commit 393cbe6, v1.0.0 build 1): https://expo.dev/artifacts/eas/YdbGm1DuDHoof3beMUuY9z5O5CuAG5bJO4KGkv3BMuI.apk (EAS artifacts expire; the build page is under expo.dev → @ejm/barkode → Builds). Not yet installed on a phone.

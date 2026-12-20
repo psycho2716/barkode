@@ -1,7 +1,7 @@
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { Alert } from "react-native";
-import { travelerInput } from "@barkode/shared";
+import { formatDateTyping, travelerInput } from "@barkode/shared";
 import { Button, Card, Choice, Field, Loading, Notice, Screen, Status, T } from "@/components/ui";
 import type { Tables } from "@barkode/shared";
 import { useAuth } from "@/lib/auth";
@@ -102,7 +102,7 @@ function TravelerForm({ id, isNew, data }: { id: string; isNew: boolean; data: L
         </Card>
       ) : null}
       <Field label="Full name" value={form.fullName} onChangeText={(v) => setForm({ ...form, fullName: v })} error={errors.fullName} hint="As printed on the ID." autoComplete="name" />
-      <Field label="Birth date" value={form.birthDate} onChangeText={(v) => setForm({ ...form, birthDate: v })} error={errors.birthDate} placeholder="YYYY-MM-DD" keyboardType="numbers-and-punctuation" />
+      <Field label="Birth date" value={form.birthDate} onChangeText={(v) => setForm({ ...form, birthDate: formatDateTyping(v) })} error={errors.birthDate} placeholder="YYYY-MM-DD" hint="Type the digits, e.g. 19900115; the dashes are added for you." keyboardType="number-pad" maxLength={10} />
       <Field label="Address" value={form.address} onChangeText={(v) => setForm({ ...form, address: v })} error={errors.address} />
       <Field label="Mobile number" value={form.contactNumber} onChangeText={(v) => setForm({ ...form, contactNumber: v })} error={errors.contactNumber} keyboardType="phone-pad" placeholder="09171234567" />
       <Choice

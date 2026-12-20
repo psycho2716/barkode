@@ -1,6 +1,7 @@
 @import "tailwindcss";
 
 :root {
+  color-scheme: light dark;
   --background: #f8fafc;
   --foreground: #0f172a;
 }
@@ -22,6 +23,14 @@
     --background: #020617;
     --foreground: #e2e8f0;
   }
+}
+
+a,
+button,
+input,
+select,
+label {
+  touch-action: manipulation;
 }
 
 body {

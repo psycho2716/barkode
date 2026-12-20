@@ -57,7 +57,7 @@ export function WalkInForm({ trips, classes, discounts, fares, services }: { tri
   if (!trips.length) return <Card title="Walk-in"><p className="text-sm text-slate-500">No open trips today or tomorrow.</p></Card>;
 
   return (
-    <Card title="Walk-in passengers" description="For passengers without a QR code. Tickets are issued at once, so take payment first.">
+    <Card title="Walk-in passengers" description="For passengers without a QR code. Take payment first: walk-in tickets are issued at once.">
       <div className="flex flex-col gap-4">
         <Field label="Trip">
           <Select value={tripId} onChange={(e) => setTripId(e.target.value)}>
@@ -106,7 +106,7 @@ export function WalkInForm({ trips, classes, discounts, fares, services }: { tri
         </div>
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-3 dark:border-slate-800">
           <p className="text-lg font-semibold">Total due: {formatPeso(preview)}</p>
-          <Button onClick={submit} disabled={pending}>{pending ? "Saving…" : "Payment received: issue tickets"}</Button>
+          <Button onClick={submit} disabled={pending}>{pending ? "Saving…" : "Issue walk-in tickets"}</Button>
         </div>
         {result?.error && <p role="alert" className="text-sm text-red-700">{result.error}</p>}
         {result?.reservationId && (

@@ -16,7 +16,7 @@ async function loadSchedule() {
     supabase.from("trip_availability").select("trip_id, class_id, seats_left").gt("departs_at", now.toISOString()).lt("departs_at", until),
     supabase.from("fares").select("route_id, class_id, price_centavos"),
     supabase.from("service_rates").select("id, route_id, name, price_centavos").eq("active", true).order("price_centavos"),
-    supabase.from("accommodation_classes").select("id, name").order("sort_order"),
+    supabase.from("accommodation_classes").select("id, name, sort_order").order("sort_order"),
   ]);
   return { routes: must(routes), trips: must(trips), seats: must(seats), fares: must(fares), services: must(services), classes: must(classes) };
 }
@@ -74,7 +74,8 @@ export default function Schedule() {
         <View key={day} style={{ gap: 8 }}>
           <T bold muted>{formatManila(`${day}T04:00:00Z`, "weekday")}</T>
           {trips.map((t) => {
-            const seats = data!.seats.filter((s) => s.trip_id === t.id);
+            const order = (classId: string | null) => data!.classes.findIndex((c) => c.id === classId);
+            const seats = data!.seats.filter((s) => s.trip_id === t.id).sort((a, b) => order(a.class_id) - order(b.class_id));
             const total = seats.reduce((n, s) => n + (s.seats_left ?? 0), 0);
             return (
               <Card key={t.id} onPress={() => router.push({ pathname: "/trip/[id]", params: { id: t.id, ...(params.from ? { from: params.from } : {}) } })}>

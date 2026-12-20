@@ -48,7 +48,7 @@ test("a walk-in is issued and appears on the manifest", async ({ page }) => {
   await walkIn.getByLabel("Address").fill("Batangas City");
   await walkIn.getByLabel("Age").fill("34");
   const tripLabel = await walkIn.getByLabel("Trip").locator("option:checked").textContent();
-  await walkIn.getByRole("button", { name: "Payment received: issue tickets" }).click();
+  await walkIn.getByRole("button", { name: "Issue walk-in tickets" }).click();
   await expect(walkIn.getByRole("status")).toContainText("Issued 1 ticket");
   expect(tripLabel).toBeTruthy();
 

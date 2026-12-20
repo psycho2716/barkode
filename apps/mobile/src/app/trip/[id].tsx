@@ -2,7 +2,7 @@ import { Link, router, Stack, useLocalSearchParams } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 import { View } from "react-native";
 import { formatManila, formatPeso, MAX_PASSENGERS_PER_RESERVATION } from "@barkode/shared";
-import { Button, Card, Choice, Field, Loading, Notice, Pill, Screen, Status, T } from "@/components/ui";
+import { Button, Card, Checkbox, Choice, Field, Loading, Notice, Pill, Screen, Status, T } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import { must, useNow, useQuery, useRealtime } from "@/lib/hooks";
 import { errorText, supabase } from "@/lib/supabase";
@@ -114,7 +114,7 @@ function ReserveForm({ id, data, loading, refresh, suspended }: { id: string; da
 
   return (
     <Screen refreshing={loading} onRefresh={refresh}>
-      <Stack.Screen options={{ title: formatManila(trip.departs_at, "time") }} />
+      <Stack.Screen options={{ title: `Reserve · ${formatManila(trip.departs_at, "time")}` }} />
       <Card>
         <T bold size={18}>{trip.route?.origin?.name} → {trip.route?.destination?.name}</T>
         <T>{formatManila(trip.departs_at)} · {trip.vessel?.name}</T>
@@ -134,14 +134,14 @@ function ReserveForm({ id, data, loading, refresh, suspended }: { id: string; da
         const disc = data.discounts.find((d) => d.id === tr.discount_type_id);
         const q = shownQuote?.passengers.find((p) => p.traveler_id === tr.id);
         return (
-          <Card key={tr.id} onPress={() => setChosen((all) => {
+          <Card key={tr.id} accessibilityRole="checkbox" accessibilityState={{ checked: on }} accessibilityLabel={`${tr.full_name}, ${on ? "travelling" : "not travelling"}`} onPress={() => setChosen((all) => {
             const next = { ...all };
             if (on) delete next[tr.id];
             else if (Object.keys(next).length < MAX_PASSENGERS_PER_RESERVATION) next[tr.id] = classOptions.find((o) => o.left > 0)?.value ?? classOptions[0]?.value ?? "";
             return next;
           })}>
             <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
-              <T bold>{on ? "☑" : "☐"}  {tr.full_name}</T>
+              <Checkbox checked={on} label={tr.full_name} />
               <Status status={tr.id_status} />
             </View>
             <T muted size={13}>{disc?.name ?? "Regular"} fare requested</T>

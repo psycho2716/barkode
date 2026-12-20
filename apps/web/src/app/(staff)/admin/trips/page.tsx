@@ -1,5 +1,6 @@
 import { formatManila, manilaDate, manilaDayRange } from "@barkode/shared";
 import { ActionForm } from "@/components/action-form";
+import { ConfirmButton } from "@/components/confirm-button";
 import { Button, Card, Empty, Field, Input, PageHeader, Select, StatusBadge, Table, Td, Th } from "@/components/ui";
 import { requireAdmin } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
@@ -39,12 +40,12 @@ export default async function TripsPage({ searchParams }: PageProps<"/admin/trip
   return (
     <>
       <PageHeader title="Ferry schedules" description="Trips for the 7 days from the chosen date, in Philippine time." />
-      <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
+      <div className="grid grid-cols-1 gap-6 [&>*]:min-w-0 lg:grid-cols-[1fr_320px]">
         <Card
           title={`From ${formatManila(from, "date")}`}
           actions={
             <form className="flex gap-2">
-              <Input type="date" name="date" defaultValue={date} className="w-auto" />
+              <Input type="date" name="date" defaultValue={date} className="w-auto" aria-label="Show trips from" />
               <Button variant="secondary">Show</Button>
             </form>
           }
@@ -84,7 +85,7 @@ export default async function TripsPage({ searchParams }: PageProps<"/admin/trip
                           </a>
                           {t.status === "scheduled" && (
                             <form action={setTripStatus.bind(null, t.id, "cancelled")}>
-                              <Button variant="ghost" className="px-2 py-1 text-red-700">Cancel</Button>
+                              <ConfirmButton variant="ghost" className="px-2 py-1 text-red-700" confirmLabel="Confirm cancel?">Cancel trip</ConfirmButton>
                             </form>
                           )}
                           {t.status === "cancelled" && (

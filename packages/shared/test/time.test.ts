@@ -13,3 +13,15 @@ describe("Manila time", () => {
     expect(formatManila("2026-12-23T22:00:00Z", "time")).toMatch(/6:00/);
   });
 });
+
+describe("formatDateTyping", () => {
+  it("inserts dashes as digits are typed", async () => {
+    const { formatDateTyping } = await import("../src");
+    expect(formatDateTyping("1990")).toBe("1990");
+    expect(formatDateTyping("19900")).toBe("1990-0");
+    expect(formatDateTyping("199001")).toBe("1990-01");
+    expect(formatDateTyping("19900115")).toBe("1990-01-15");
+    expect(formatDateTyping("1990-01-15")).toBe("1990-01-15");
+    expect(formatDateTyping("1990011599")).toBe("1990-01-15");
+  });
+});

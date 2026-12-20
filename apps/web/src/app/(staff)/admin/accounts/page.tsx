@@ -22,7 +22,7 @@ export default async function AccountsPage({ searchParams }: PageProps<"/admin/a
   return (
     <>
       <PageHeader title="Accounts" description="Passengers sign up in the app. Staff and admin accounts are created here." />
-      <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
+      <div className="grid grid-cols-1 gap-6 [&>*]:min-w-0 lg:grid-cols-[1fr_320px]">
         <Card
           title={`${shown.length} account${shown.length === 1 ? "" : "s"}`}
           actions={

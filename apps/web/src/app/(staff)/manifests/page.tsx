@@ -25,7 +25,7 @@ export default async function ManifestsPage({ searchParams }: PageProps<"/manife
         title={formatManila(from, "date")}
         actions={
           <form className="flex gap-2">
-            <Input type="date" name="date" defaultValue={date} className="w-auto" />
+            <Input type="date" name="date" defaultValue={date} className="w-auto" aria-label="Manifest date" />
             <Button variant="secondary">Show</Button>
           </form>
         }

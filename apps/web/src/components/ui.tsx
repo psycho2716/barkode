@@ -26,15 +26,18 @@ export function Button({ variant = "primary", className, ...props }: ButtonHTMLA
 }
 
 const field =
-  "w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-xs placeholder:text-slate-400 focus:border-sea-600 focus:outline-none focus:ring-2 focus:ring-sea-600/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100";
+  "rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-xs placeholder:text-slate-400 focus:border-sea-600 focus:outline-none focus:ring-2 focus:ring-sea-600/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100";
+
+/** Full width unless the caller sets its own width (w-*). */
+const width = (className?: string) => (className && /(^|\s)(min-)?w-/.test(className) ? "" : "w-full");
 
 export function Input({ className, ...props }: ComponentProps<"input">) {
-  return <input className={cn(field, className)} {...props} />;
+  return <input className={cn(field, width(className), className)} {...props} />;
 }
 
 export function Select({ className, children, ...props }: ComponentProps<"select">) {
   return (
-    <select className={cn(field, "pr-8", className)} {...props}>
+    <select className={cn(field, width(className), "pr-8", className)} {...props}>
       {children}
     </select>
   );
@@ -52,7 +55,7 @@ export function Field({ label, hint, children, className }: { label: string; hin
 
 export function Card({ title, description, actions, children, className }: { title?: ReactNode; description?: ReactNode; actions?: ReactNode; children: ReactNode; className?: string }) {
   return (
-    <section className={cn("rounded-lg border border-slate-200 bg-white p-4 shadow-xs dark:border-slate-800 dark:bg-slate-900", className)}>
+    <section className={cn("min-w-0 rounded-lg border border-slate-200 bg-white p-4 shadow-xs dark:border-slate-800 dark:bg-slate-900", className)}>
       {(title || actions) && (
         <header className="mb-3 flex flex-wrap items-start justify-between gap-2">
           <div>

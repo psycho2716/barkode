@@ -121,3 +121,27 @@ After that, the main gaps are confirmation for destructive actions, a few unlabe
 
 Create `.design/barkode-ui/DESIGN_BRIEF.md` (skill `design-brief`) and a `DESIGN.md` (skill `design-md`) to record the direction this review
 assumed, so future reviews measure against a written brief.
+
+## Fixes applied (2026-12-20)
+
+All Must fix and Should fix items, plus Could improve 1–8, are done. Verified with the Playwright suite (12/12) and the `fixed-*` screenshots.
+
+- **Overflow:** cards and every grid child can shrink (`min-w-0`, `grid-cols-1`); `<main>` has `overflow-x-hidden`. Every dashboard page measures 375 px at 375 px. See `fixed-web-booth-scan-result-mobile-375.png`, `fixed-web-admin-accounts-mobile-375.png`.
+- **Confirmations:** `ConfirmButton` (first click arms it, a second click within 5 s acts) for Cancel trip, Reject ID and Suspend account.
+- **Labels:** the date filters have `aria-label`s, and the account role menu has a minimum width.
+- **Navigation:** below `lg`, a single Menu button opens a full-width panel grouped Operations / Admin, with the user and Sign out. Adds a skip link and `aria-current`. See `fixed-web-nav-menu-open-mobile-375.png`.
+- **Booth:**
+  - The walk-in button reads "Issue walk-in tickets".
+  - Phones get one row per passenger, with the amount due in its own row.
+  - The scan field clears after a successful issue or board, while the result stays usable.
+- **Manifest:** stacked passenger cards on phones; the table stays for tablets, desktop and print. See `fixed-web-manifest-detail-mobile-375.png`.
+- **ID review:** an empty state for recent checks, a formatted birth date, and photo dimensions.
+- **Routes & fares:** a route picker shows one route at a time, and explicit input widths now win over the base `w-full`. See `fixed-web-admin-routes-desktop-1280.png`.
+- **Theming:** `color-scheme: light dark`, per-scheme `theme-color`, `touch-action: manipulation`, image dimensions, "…" placeholders, and an analytics empty hint.
+- **App:**
+  - Classes in their configured order.
+  - A real checkbox with checkbox accessibility semantics.
+  - The birth date formats itself as you type (`formatDateTyping`, tested) on a number keypad.
+  - The reserve title reads "Reserve · 6:00 AM".
+
+Still open: Could improve 9 (check the tab bar on a real Android device) and 10 (record sentence case in a `DESIGN.md`).

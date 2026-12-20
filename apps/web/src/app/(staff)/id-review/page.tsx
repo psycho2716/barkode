@@ -1,4 +1,5 @@
 import { formatManila, ID_TYPE_LABELS, type IdType } from "@barkode/shared";
+import { ConfirmButton } from "@/components/confirm-button";
 import { Button, Card, Empty, PageHeader, StatusBadge } from "@/components/ui";
 import { requireStaff } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
@@ -35,11 +36,11 @@ export default async function IdReviewPage() {
       ) : (
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {queue.map((q) => (
-            <Card key={q.id} title={q.traveler?.full_name} description={`Born ${q.traveler?.birth_date} · ${ID_TYPE_LABELS[q.id_type as IdType]}`}>
+            <Card key={q.id} title={q.traveler?.full_name} description={`Born ${q.traveler?.birth_date ? formatManila(`${q.traveler.birth_date}T04:00:00Z`, "date") : "—"} · ${ID_TYPE_LABELS[q.id_type as IdType]}`}>
               {urlOf(q.id_photo_path) ? (
                 <a href={urlOf(q.id_photo_path)} target="_blank" rel="noreferrer">
                   {/* eslint-disable-next-line @next/next/no-img-element -- short-lived signed URL */}
-                  <img src={urlOf(q.id_photo_path)} alt={`ID photo of ${q.traveler?.full_name}`} className="mb-3 max-h-64 w-full rounded-md border object-contain" />
+                  <img src={urlOf(q.id_photo_path)} alt={`ID photo of ${q.traveler?.full_name}`} width={640} height={400} className="mb-3 h-auto max-h-64 w-full rounded-md border object-contain" />
                 </a>
               ) : (
                 <p className="mb-3 text-sm text-slate-500">Photo unavailable.</p>
@@ -47,13 +48,14 @@ export default async function IdReviewPage() {
               <p className="mb-3 text-xs text-slate-500">Submitted {formatManila(q.created_at)}</p>
               <div className="flex gap-2">
                 <form action={reviewId.bind(null, q.id, true)}><Button>Approve</Button></form>
-                <form action={reviewId.bind(null, q.id, false)}><Button variant="danger">Reject</Button></form>
+                <form action={reviewId.bind(null, q.id, false)}><ConfirmButton variant="secondary" confirmLabel="Confirm reject?">Reject</ConfirmButton></form>
               </div>
             </Card>
           ))}
         </div>
       )}
       <Card title="Recent ID checks" className="mt-6">
+        {!recent?.length ? <Empty>No ID checks yet.</Empty> : null}
         <ul className="divide-y divide-slate-100 text-sm dark:divide-slate-800">
           {recent?.map((r) => (
             <li key={r.id} className="flex flex-wrap items-center gap-2 py-2">

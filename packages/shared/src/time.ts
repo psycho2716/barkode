@@ -29,3 +29,11 @@ export function manilaDayRange(date: string): { from: string; to: string } {
   const to = new Date(new Date(from).getTime() + 24 * 3600 * 1000).toISOString();
   return { from, to };
 }
+
+/** Format typed digits as YYYY-MM-DD while the person types ("19900115" -> "1990-01-15"). */
+export function formatDateTyping(input: string): string {
+  const d = input.replace(/\D/g, "").slice(0, 8);
+  if (d.length <= 4) return d;
+  if (d.length <= 6) return `${d.slice(0, 4)}-${d.slice(4)}`;
+  return `${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6)}`;
+}

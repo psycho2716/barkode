@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { ConfirmButton } from "@/components/confirm-button";
 import { Button, Select } from "@/components/ui";
 import type { ActionResult } from "@/lib/actions";
 import { setRole, setSuspended } from "../actions";
@@ -18,7 +19,7 @@ export function AccountControls({ userId, role, suspended, self }: { userId: str
           aria-label="Role"
           defaultValue={role}
           disabled={pending}
-          className="w-32 py-1"
+          className="w-36 min-w-36 py-1"
           onChange={(e) => run(() => setRole(userId, e.target.value as Role))}
         >
           <option value="passenger">Passenger</option>
@@ -26,9 +27,15 @@ export function AccountControls({ userId, role, suspended, self }: { userId: str
           <option value="admin">Admin</option>
         </Select>
         {!self && (
-          <Button variant={suspended ? "secondary" : "ghost"} disabled={pending} className="px-2 py-1" onClick={() => run(() => setSuspended(userId, !suspended))}>
-            {suspended ? "Reinstate" : "Suspend"}
-          </Button>
+          suspended ? (
+            <Button variant="secondary" disabled={pending} className="px-2 py-1" onClick={() => run(() => setSuspended(userId, false))}>
+              Reinstate
+            </Button>
+          ) : (
+            <ConfirmButton variant="ghost" className="px-2 py-1" confirmLabel="Confirm suspend?" onConfirm={() => run(() => setSuspended(userId, true))}>
+              Suspend
+            </ConfirmButton>
+          )
         )}
       </div>
       {result && "error" in result && <span className="text-xs text-red-700">{result.error}</span>}

@@ -28,7 +28,7 @@ export default async function BoothPage() {
   return (
     <>
       <PageHeader title="Booth" description="Scan to check in (take payment and issue) and scan again at the gangway to board." />
-      <div className="grid gap-6 xl:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 [&>*]:min-w-0 xl:grid-cols-2">
         <Scanner />
         <WalkInForm
           trips={(trips ?? []).map((t) => ({ id: t.id, route_id: t.route_id, label: `${formatManila(t.departs_at)} · ${t.route?.origin?.name} → ${t.route?.destination?.name}` }))}

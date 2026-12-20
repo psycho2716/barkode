@@ -53,6 +53,29 @@ export default async function ManifestPage({ params, searchParams }: PageProps<"
         {!tickets?.length ? (
           <Empty>No passengers yet.</Empty>
         ) : (
+          <>
+          {/* Phones: one card per passenger, so no column hides off-screen. Print always uses the table. */}
+          <ol className="flex flex-col divide-y divide-slate-100 sm:hidden print:hidden dark:divide-slate-800">
+            {tickets.map((t, i) => (
+              <li key={t.id} className="flex flex-col gap-1 py-3">
+                <div className="flex items-start justify-between gap-3">
+                  <p className="min-w-0 font-medium break-words">
+                    <span className="mr-2 text-slate-400 tabular-nums">{i + 1}.</span>
+                    {t.full_name}
+                  </p>
+                  <StatusBadge status={t.status} />
+                </div>
+                <p className="text-sm text-slate-600 dark:text-slate-400">
+                  Age {t.age} · {t.class?.name} · {t.discount?.name} · <span className="tabular-nums">{formatPeso(t.fare_centavos)}</span>
+                </p>
+                <p className="text-xs break-words text-slate-500">
+                  {t.address}
+                  {t.contact_number ? ` · ${t.contact_number}` : ""} · {t.reservation?.source === "walk_in" ? "Walk-in" : "App"}
+                </p>
+              </li>
+            ))}
+          </ol>
+          <div className="hidden sm:block print:block">
           <Table>
             <thead>
               <tr><Th>#</Th><Th>Full name</Th><Th>Age</Th><Th>Address</Th><Th>Contact</Th><Th>Class</Th><Th>Fare type</Th><Th className="text-right">Fare</Th><Th>Source</Th><Th>Status</Th></tr>
@@ -62,7 +85,7 @@ export default async function ManifestPage({ params, searchParams }: PageProps<"
                 <tr key={t.id}>
                   <Td className="tabular-nums">{i + 1}</Td>
                   <Td className="font-medium">{t.full_name}</Td>
-                  <Td>{t.age}</Td>
+                  <Td className="tabular-nums">{t.age}</Td>
                   <Td>{t.address}</Td>
                   <Td>{t.contact_number ?? ""}</Td>
                   <Td>{t.class?.name}</Td>
@@ -74,6 +97,8 @@ export default async function ManifestPage({ params, searchParams }: PageProps<"
               ))}
             </tbody>
           </Table>
+          </div>
+          </>
         )}
       </Card>
       {vehicles.length > 0 && (

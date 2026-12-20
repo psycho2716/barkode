@@ -39,12 +39,32 @@ export function Title({ children, sub }: { children: ReactNode; sub?: ReactNode 
   );
 }
 
-export function Card({ children, style, onPress }: { children: ReactNode; style?: StyleProp<ViewStyle>; onPress?: () => void }) {
+export function Card({
+  children,
+  style,
+  onPress,
+  accessibilityRole = "button",
+  accessibilityState,
+  accessibilityLabel,
+}: {
+  children: ReactNode;
+  style?: StyleProp<ViewStyle>;
+  onPress?: () => void;
+  accessibilityRole?: "button" | "checkbox";
+  accessibilityState?: { checked?: boolean };
+  accessibilityLabel?: string;
+}) {
   const c = useColors();
   const base = [styles.card, { backgroundColor: c.card, borderColor: c.border }, style];
   if (!onPress) return <View style={base}>{children}</View>;
   return (
-    <Pressable onPress={onPress} style={({ pressed }) => [base, pressed && { opacity: 0.7 }]} accessibilityRole="button">
+    <Pressable
+      onPress={onPress}
+      style={({ pressed }) => [base, pressed && { opacity: 0.7 }]}
+      accessibilityRole={accessibilityRole}
+      accessibilityState={accessibilityState}
+      accessibilityLabel={accessibilityLabel}
+    >
       {children}
     </Pressable>
   );
@@ -117,6 +137,30 @@ export function Choice<V extends string>({ label, value, options, onChange }: { 
           );
         })}
       </View>
+    </View>
+  );
+}
+
+/** A visual checkbox with its label; the row it sits in handles the press and carries the a11y role. */
+export function Checkbox({ checked, label }: { checked: boolean; label: string }) {
+  const c = useColors();
+  return (
+    <View style={{ flexDirection: "row", alignItems: "center", gap: 10, flexShrink: 1 }}>
+      <View
+        style={{
+          width: 24,
+          height: 24,
+          borderRadius: 6,
+          borderWidth: 2,
+          borderColor: checked ? c.primary : c.muted,
+          backgroundColor: checked ? c.primary : "transparent",
+          alignItems: "center",
+          justifyContent: "center",
+        }}
+      >
+        {checked ? <Text style={{ color: c.primaryText, fontSize: 15, fontWeight: "800", lineHeight: 18 }}>✓</Text> : null}
+      </View>
+      <Text style={{ color: c.text, fontSize: 16, fontWeight: "600", flexShrink: 1 }}>{label}</Text>
     </View>
   );
 }

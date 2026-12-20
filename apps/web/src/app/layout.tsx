@@ -7,7 +7,12 @@ export const metadata: Metadata = {
   applicationName: "barKode",
 };
 
-export const viewport = { themeColor: "#155e75" };
+export const viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#f8fafc" },
+    { media: "(prefers-color-scheme: dark)", color: "#020617" },
+  ],
+};
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (

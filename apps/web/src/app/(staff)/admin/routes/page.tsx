@@ -8,8 +8,9 @@ export const metadata = { title: "Routes & fares · barKode" };
 
 const pesos = (centavos: number | undefined) => (centavos === undefined ? "" : (centavos / 100).toFixed(2));
 
-export default async function RoutesPage() {
+export default async function RoutesPage({ searchParams }: PageProps<"/admin/routes">) {
   await requireAdmin();
+  const { route: routeParam } = await searchParams;
   const supabase = await createClient();
   const [{ data: ports }, { data: routes }, { data: classes }, { data: fares }, { data: services }] = await Promise.all([
     supabase.from("ports").select("*").order("name"),
@@ -21,13 +22,14 @@ export default async function RoutesPage() {
     supabase.from("fares").select("*"),
     supabase.from("service_rates").select("*").order("price_centavos"),
   ]);
+  const selected = routes?.find((r) => r.id === routeParam) ?? routes?.[0];
   const fareOf = (routeId: string, classId: string) =>
     fares?.find((f) => f.route_id === routeId && f.class_id === classId)?.price_centavos;
 
   return (
     <>
       <PageHeader title="Routes, fares and services" description="Ticket prices per class and vehicle or cargo rates per route. Prices are in pesos." />
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 [&>*]:min-w-0 lg:grid-cols-2">
         <Card title="Ports">
           <ul className="mb-4 flex flex-wrap gap-2">
             {ports?.map((p) => (
@@ -68,8 +70,26 @@ export default async function RoutesPage() {
         </Card>
       </div>
 
-      <div className="mt-6 flex flex-col gap-6">
-        {routes?.map((r) => (
+      {routes?.length ? (
+        <nav aria-label="Routes" className="mt-6 flex flex-wrap gap-2">
+          {routes.map((r) => {
+            const on = r.id === selected?.id;
+            return (
+              <a
+                key={r.id}
+                href={`?route=${r.id}`}
+                aria-current={on ? "page" : undefined}
+                className={`rounded-full border px-3 py-1.5 text-sm ${on ? "border-sea-700 bg-sea-50 font-semibold text-sea-800 dark:bg-sea-900 dark:text-sea-100" : "border-slate-300 hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800"}`}
+              >
+                {r.origin?.name?.replace(" Port", "")} → {r.destination?.name?.replace(" Port", "")}
+                {!r.active && " (inactive)"}
+              </a>
+            );
+          })}
+        </nav>
+      ) : null}
+      <div className="mt-4 flex flex-col gap-6">
+        {routes?.filter((r) => r.id === selected?.id).map((r) => (
           <Card
             key={r.id}
             title={`${r.origin?.name} → ${r.destination?.name}`}
@@ -81,7 +101,7 @@ export default async function RoutesPage() {
               </form>
             }
           >
-            <div className="grid gap-6 lg:grid-cols-2">
+            <div className="grid grid-cols-1 gap-6 [&>*]:min-w-0 lg:grid-cols-2">
               <div>
                 <h3 className="mb-2 text-sm font-semibold">Fares per passenger</h3>
                 <ActionForm action={saveFares} resetOnSuccess={false}>
@@ -123,7 +143,7 @@ export default async function RoutesPage() {
                 </Table>
                 <ActionForm action={addService} className="mt-3 sm:flex-row sm:items-end">
                   <input type="hidden" name="route_id" value={r.id} />
-                  <Field label="New service" className="flex-1"><Input name="name" placeholder="e.g. Van" required /></Field>
+                  <Field label="New service" className="flex-1"><Input name="name" placeholder="e.g. Van…" required /></Field>
                   <Field label="Price (₱)"><Input name="price" inputMode="decimal" className="w-28" required /></Field>
                   <label className="flex items-center gap-1 pb-2 text-sm"><input type="checkbox" name="needs_plate_number" defaultChecked /> Plate</label>
                   <Button type="submit" variant="secondary">Add</Button>

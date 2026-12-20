@@ -11,7 +11,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
       <div className="w-full max-w-sm">
         <div className="mb-6 text-center">
           {/* eslint-disable-next-line @next/next/no-img-element -- small static logo */}
-          <img src="/logo.svg" alt="barKode logo" className="mx-auto mb-3 h-16 w-16" />
+          <img src="/logo.svg" alt="barKode logo" width={64} height={64} className="mx-auto mb-3 h-16 w-16" />
           <p className="text-3xl font-bold tracking-tight text-sea-700 dark:text-sea-100">barKode</p>
           <p className="mt-1 text-sm text-slate-500">Ferry staff dashboard</p>
         </div>

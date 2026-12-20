@@ -14,6 +14,8 @@ import type { ScanResponse } from "./types";
 export function Scanner() {
   const input = useRef<HTMLInputElement>(null);
   const [token, setToken] = useState("");
+  // The code the shown result belongs to; the input clears for the next passenger while this stays.
+  const [scanned, setScanned] = useState("");
   const [scan, setScan] = useState<ScanResponse | null>(null);
   const [done, setDone] = useState<ActionResult>(null);
   const [pending, start] = useTransition();
@@ -25,6 +27,7 @@ export function Scanner() {
   const lookup = (value: string) =>
     start(async () => {
       setDone(null);
+      setScanned(value);
       setScan(await scanToken(value));
     });
 
@@ -34,7 +37,9 @@ export function Scanner() {
       if (!id) return;
       const r = await fn(id);
       setDone(r);
-      setScan(await scanToken(token));
+      setScan(await scanToken(scanned));
+      // Ready for the next passenger: clear the field once the action went through.
+      if (r && "ok" in r) setToken("");
     });
 
   const result = scan?.result;
@@ -93,6 +98,39 @@ export function Scanner() {
 
       {result?.tickets && result.tickets.length > 0 && (
         <Card title={`${result.tickets.length} passenger${result.tickets.length === 1 ? "" : "s"}`} description="Check each physical ID against the photo on file.">
+          {/* Phones: one row per passenger so the fare and amount due never scroll out of view. */}
+          <ul className="flex flex-col divide-y divide-slate-100 sm:hidden dark:divide-slate-800">
+            {result.tickets.map((t) => (
+              <li key={t.id} className="flex items-start gap-3 py-3">
+                {t.id_photo_path && scan?.photos[t.id_photo_path] ? (
+                  <a href={scan.photos[t.id_photo_path]} target="_blank" rel="noreferrer" className="shrink-0">
+                    {/* eslint-disable-next-line @next/next/no-img-element -- short-lived signed URL */}
+                    <img src={scan.photos[t.id_photo_path]} alt={`ID of ${t.full_name}`} width={64} height={40} className="h-10 w-16 rounded border object-cover" />
+                  </a>
+                ) : null}
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-start justify-between gap-2">
+                    <p className="font-medium break-words">{t.full_name}</p>
+                    <p className="shrink-0 tabular-nums">{formatPeso(t.fare)}</p>
+                  </div>
+                  <p className="text-sm text-slate-600 dark:text-slate-400">
+                    Age {t.age} · {t.class} · {t.discount_code === "regular" ? "Regular" : t.discount}
+                  </p>
+                  <div className="mt-1 flex flex-wrap gap-1">
+                    <StatusBadge status={t.status} />
+                    {t.id_status && <StatusBadge status={t.id_status} />}
+                  </div>
+                </div>
+              </li>
+            ))}
+            {result.services?.map((s, i) => (
+              <li key={`s${i}`} className="flex justify-between gap-3 py-3 text-sm">
+                <span>{s.name} × {s.quantity}{s.plate_number ? ` · ${s.plate_number}` : ""}</span>
+                <span className="tabular-nums">{formatPeso(s.price * s.quantity)}</span>
+              </li>
+            ))}
+          </ul>
+          <div className="hidden sm:block">
           <Table>
             <thead>
               <tr><Th>Passenger</Th><Th>Age</Th><Th>Class</Th><Th>Fare type</Th><Th>ID on file</Th><Th className="text-right">Fare</Th><Th>Ticket</Th></tr>
@@ -111,7 +149,7 @@ export function Scanner() {
                     {t.id_photo_path && scan?.photos[t.id_photo_path] ? (
                       <a href={scan.photos[t.id_photo_path]} target="_blank" rel="noreferrer" className="flex items-center gap-2">
                         {/* eslint-disable-next-line @next/next/no-img-element -- short-lived signed URL */}
-                        <img src={scan.photos[t.id_photo_path]} alt={`ID of ${t.full_name}`} className="h-12 w-20 rounded border object-cover" />
+                        <img src={scan.photos[t.id_photo_path]} alt={`ID of ${t.full_name}`} width={80} height={48} className="h-12 w-20 rounded border object-cover" />
                         <span className="text-xs">
                           {t.verified_id_type ? ID_TYPE_LABELS[t.verified_id_type as IdType] : ""}
                           <br />
@@ -136,13 +174,13 @@ export function Scanner() {
                   <Td />
                 </tr>
               ))}
-              <tr>
-                <Td colSpan={5} className="text-right font-semibold">Amount due</Td>
-                <Td className="text-right text-lg font-semibold tabular-nums">{formatPeso(result.reservation?.total ?? 0)}</Td>
-                <Td />
-              </tr>
             </tbody>
           </Table>
+          </div>
+          <div className="mt-3 flex items-baseline justify-between gap-3 border-t border-slate-200 pt-3 dark:border-slate-800">
+            <span className="font-semibold">Amount due</span>
+            <span className="text-xl font-semibold tabular-nums">{formatPeso(result.reservation?.total ?? 0)}</span>
+          </div>
           <div className="mt-4 flex flex-wrap items-center gap-3">
             {result.action === "issue" && (
               <Button onClick={() => act(issueTickets)} disabled={pending}>

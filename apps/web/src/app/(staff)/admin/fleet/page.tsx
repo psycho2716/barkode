@@ -20,25 +20,25 @@ export default async function FleetPage() {
   return (
     <>
       <PageHeader title="Vessels and accommodation classes" description="Seats per class decide how many tickets each trip can sell." />
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 [&>*]:min-w-0 lg:grid-cols-2">
         <Card title="Accommodation classes">
           <ul className="mb-4 flex flex-wrap gap-2">
             {classes?.map((c) => <li key={c.id}><Badge>{c.name}</Badge></li>)}
           </ul>
           <ActionForm action={addClass} className="sm:flex-row sm:items-end">
-            <Field label="Class name" className="flex-1"><Input name="name" placeholder="e.g. Cabin" required /></Field>
+            <Field label="Class name" className="flex-1"><Input name="name" placeholder="e.g. Cabin…" required /></Field>
             <Field label="Order"><Input name="sort_order" type="number" className="w-20" defaultValue={(classes?.length ?? 0) + 1} /></Field>
             <Button type="submit">Add class</Button>
           </ActionForm>
         </Card>
         <Card title="Add a vessel">
           <ActionForm action={addVessel} className="sm:flex-row sm:items-end">
-            <Field label="Vessel name" className="flex-1"><Input name="name" placeholder="MV …" required /></Field>
+            <Field label="Vessel name" className="flex-1"><Input name="name" placeholder="MV Sample Star…" required /></Field>
             <Button type="submit">Add vessel</Button>
           </ActionForm>
         </Card>
       </div>
-      <div className="mt-6 grid gap-6 lg:grid-cols-2">
+      <div className="mt-6 grid grid-cols-1 gap-6 [&>*]:min-w-0 lg:grid-cols-2">
         {vessels?.map((v) => (
           <Card
             key={v.id}

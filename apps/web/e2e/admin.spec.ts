@@ -22,6 +22,7 @@ test("schedule a trip", async ({ page }) => {
 
 test("change a fare and a discount", async ({ page }) => {
   await page.getByRole("link", { name: "Routes & fares" }).click();
+  await page.getByRole("navigation", { name: "Routes" }).getByRole("link", { name: "Matnog → Allen" }).click();
   const card = page.locator("section", { hasText: "Matnog Port → Allen Port" }).first();
   const economy = card.getByLabel("Economy (₱)");
   const before = await economy.inputValue();
