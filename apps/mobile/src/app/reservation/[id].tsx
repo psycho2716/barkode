@@ -1,0 +1,121 @@
+import { router, useLocalSearchParams } from "expo-router";
+import { useEffect, useState } from "react";
+import { Alert, useWindowDimensions, View } from "react-native";
+import QRCode from "react-native-qrcode-svg";
+import { formatManila, formatPeso } from "@barkode/shared";
+import { Button, Card, Loading, Notice, Screen, Status, T } from "@/components/ui";
+import { must, useQuery, useRealtime } from "@/lib/hooks";
+import { errorText, supabase } from "@/lib/supabase";
+
+export default function ReservationScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const { width } = useWindowDimensions();
+  const { data, error, loading, refresh } = useQuery(async () => {
+    const [reservation, tickets, services] = await Promise.all([
+      supabase
+        .from("reservations")
+        .select("*, trip:trips(id, route_id, departs_at, status, vessel:vessels(name), route:routes(origin:ports!routes_origin_port_id_fkey(name), destination:ports!routes_destination_port_id_fkey(name)))")
+        .eq("id", id)
+        .single(),
+      supabase.from("tickets").select("id, full_name, age, fare_centavos, status, class:accommodation_classes(name), discount:discount_types(name, code)").eq("reservation_id", id).order("created_at"),
+      supabase.from("reservation_services").select("name, quantity, plate_number, price_centavos").eq("reservation_id", id),
+    ]);
+    return { ...must(reservation), tickets: must(tickets), reservation_services: must(services) };
+  }, [id]);
+  const [token, setToken] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  // Issued at the booth, boarded, or a traveler's details changed: refresh, and the QR code is rebuilt.
+  useRealtime(`reservation-${id}`, ["reservations", "tickets"], refresh);
+
+  const usable = data && ["reserved", "issued"].includes(data.status);
+  useEffect(() => {
+    if (!usable) return;
+    let live = true;
+    supabase.rpc("reservation_qr", { p_reservation_id: id }).then(({ data: t }) => {
+      if (live) setToken((t as string) ?? null);
+    });
+    return () => {
+      live = false;
+    };
+  }, [usable, id, data?.updated_at, data?.total_centavos]);
+  const qr = usable ? token : null;
+
+  const cancel = () =>
+    Alert.alert("Cancel this reservation?", "The seats go back on sale.", [
+      { text: "Keep it", style: "cancel" },
+      {
+        text: "Cancel reservation",
+        style: "destructive",
+        onPress: async () => {
+          setBusy(true);
+          const { error: e } = await supabase.rpc("cancel_reservation", { p_reservation_id: id });
+          setBusy(false);
+          if (e) Alert.alert("Couldn't cancel", errorText(e));
+          else void refresh();
+        },
+      },
+    ]);
+
+  if (loading && !data) return <Loading />;
+  if (!data) return <Screen><Notice tone="danger">{error ?? "Reservation not found."}</Notice></Screen>;
+  const tickets = (data.tickets ?? []).filter((t) => t.status !== "cancelled" || data.status === "cancelled");
+  const allBoarded = tickets.length > 0 && tickets.every((t) => t.status === "boarded");
+
+  return (
+    <Screen refreshing={loading} onRefresh={refresh}>
+      <Card>
+        <T bold size={18}>{data.trip?.route?.origin?.name} → {data.trip?.route?.destination?.name}</T>
+        <T>{data.trip ? formatManila(data.trip.departs_at) : ""} · {data.trip?.vessel?.name}</T>
+        <View style={{ flexDirection: "row", gap: 8 }}><Status status={data.status} />{data.trip?.status !== "scheduled" ? <Status status={data.trip?.status ?? ""} /> : null}</View>
+      </Card>
+
+      {qr && !allBoarded ? (
+        <Card style={{ alignItems: "center", backgroundColor: "#ffffff" }}>
+          <View accessible accessibilityLabel="Reservation QR code">
+            <QRCode value={qr} size={Math.min(width - 64, 360)} ecl="L" quietZone={12} />
+          </View>
+          <T muted size={13} color="#475569">
+            {data.status === "reserved"
+              ? "Show this at the booth. Turn your screen brightness up."
+              : "Paid. Show it again at the gangway to board."}
+          </T>
+        </Card>
+      ) : null}
+      {data.status === "reserved" && data.expires_at ? (
+        <Notice>Pay at the booth before {formatManila(data.expires_at, "time")} on {formatManila(data.expires_at, "date")}, or the reservation expires.</Notice>
+      ) : null}
+      {allBoarded ? <Notice tone="success">Everyone is on board. Have a good trip!</Notice> : null}
+
+      <Card>
+        <T bold>Passengers</T>
+        {tickets.map((t) => (
+          <View key={t.id} style={{ flexDirection: "row", justifyContent: "space-between", gap: 8 }}>
+            <View style={{ flex: 1 }}>
+              <T>{t.full_name}</T>
+              <T muted size={13}>{t.class?.name} · {t.discount?.name} · age {t.age}</T>
+            </View>
+            <View style={{ alignItems: "flex-end", gap: 2 }}>
+              <T>{formatPeso(t.fare_centavos)}</T>
+              <Status status={t.status} />
+            </View>
+          </View>
+        ))}
+        {(data.reservation_services ?? []).map((s, i) => (
+          <View key={i} style={{ flexDirection: "row", justifyContent: "space-between" }}>
+            <T>{s.name} × {s.quantity}{s.plate_number ? ` · ${s.plate_number}` : ""}</T>
+            <T>{formatPeso(s.price_centavos * s.quantity)}</T>
+          </View>
+        ))}
+        <View style={{ flexDirection: "row", justifyContent: "space-between", marginTop: 6 }}>
+          <T bold>Total</T>
+          <T bold>{formatPeso(data.total_centavos)}</T>
+        </View>
+      </Card>
+
+      {data.status === "reserved" ? <Button title="Cancel reservation" variant="danger" onPress={cancel} busy={busy} /> : null}
+      {data.status === "completed" && data.trip ? (
+        <Button title="Book again" onPress={() => router.push({ pathname: "/", params: { route: data.trip!.route_id, from: data.id } })} />
+      ) : null}
+    </Screen>
+  );
+}

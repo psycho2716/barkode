@@ -4,69 +4,88 @@
 
 Passengers reserve ferry tickets in an Android app and get a signed QR code per reservation. At the booth, one scan fills in the trip manifest. The ferry company runs schedules, fares and analytics from a web dashboard, and an ESP32 LED counter shows walk-ins how many seats are left.
 
-The full plan (scope, data model, flows, roles and phases) is the Notion page *barKode implementation plan*. Project state and the working log are in [`MEMORY.md`](MEMORY.md).
+The full plan (scope, data model, flows, roles and phases) is the Notion page *barKode implementation plan*. Project state, decisions and the working log are in [`MEMORY.md`](MEMORY.md).
 
-## Repository layout
+## What's in it
 
-| Path | What it is |
-| --- | --- |
-| `apps/web` | Next.js 16 + Tailwind dashboard for the ferry company: admin screens, booth screen, manifests. Deployed on Vercel. |
-| `apps/mobile` | Expo (React Native) passenger app, built to an APK with EAS Build. |
-| `packages/shared` | Zod schemas, types, and the fare, discount, age, ID-matching and QR payload rules shared by both apps. `@barkode/shared/server` holds the HMAC-SHA256 QR signing (server only). |
-| `supabase/migrations` | Postgres schema, applied in order. |
-| `supabase/seed.sql` | Sample ports, routes, vessels, classes, fares, discounts, service rates and 14 days of trips. |
-| `supabase/tests` | SQL tests (seat counts, no overbooking). |
-| `scripts` | Helpers for applying migrations to the hosted project through the Supabase Management API. |
-| `firmware` | ESP32 seat counter (Phase 6; not created yet). |
+| Part | Path | Highlights |
+| --- | --- | --- |
+| Passenger app (Android) | `apps/mobile` | Expo SDK 58 + Expo Router. Sign-up and sign-in, live schedules with seats left (Realtime), fares and services, travelers, reservations of 1–10 tickets with vehicles, signed QR code, cancel, My trips, Book again, ID photo upload with on-device ML Kit reading. |
+| Web dashboard | `apps/web` | Next.js 16 + Tailwind on Vercel. Booth screen (USB scanner → verify → issue → board, walk-ins), trip manifests with a print view, ID review list, and for admins: analytics (Recharts), schedules, routes and fares, services, vessels and seats, discounts, accounts. |
+| Shared rules | `packages/shared` | Zod schemas, generated database types, fare/discount/age rules, ID name matching, ML Kit ID-text parser, QR payload codec and verifier, Manila time helpers. |
+| Database | `supabase/` | Postgres schema, RLS on every table, booking and booth functions, QR signing with a Vault-held key, scheduled maintenance, analytics views, seed data, SQL tests. |
+| Seat counter | `firmware/` | ESP32 + MAX7219 sketch reading the public `counter_board` view every 3 s. |
 
-## Stack
+## How it works
 
-TypeScript everywhere except the counter firmware (Arduino C++). Supabase (Postgres, Auth, Storage, Realtime) in Singapore (`ap-southeast-1`) is the only backend. Money is stored as integer centavos; times as UTC, shown in Asia/Manila.
+- **Reservations** go through `create_reservation`, which locks the trip, checks the traveler belongs to the caller, prices each ticket with the fare rules (discounts only for verified IDs) and inserts tickets. Seat counts are kept by triggers, and a check constraint makes overbooking impossible.
+- **QR codes** are `BK1.<base64url JSON>.<HMAC-SHA256>`, signed inside Postgres with a key generated into Supabase Vault (no one ever handles it). The booth's `booth_scan` checks the signature, then the reservation's current status, so edited, foreign, cancelled, expired and used codes are refused.
+- **ID checks**: the app reads the name and birth date with ML Kit on the phone; `submit_id_reading` compares them. A match verifies the traveler. A mismatch replaces the details with the ID's, drops unsupported discounts, re-prices unpaid tickets, and counts toward suspension at 3. Unreadable twice goes to staff review.
+- **Maintenance** (pg_cron, every 5 min): boarding opens an hour before departure, unpaid reservations expire 30 minutes before it, no-shows are marked at departure, and trips complete on arrival.
+- **Roles**: passenger, staff and admin, enforced by Row Level Security and checked again in every function.
 
 ## Getting started
 
-Requirements: Node 22+, pnpm 10 (`corepack enable`).
+Requirements: Node 22+, pnpm 10 (`corepack enable`). Docker is needed only for the local Supabase stack.
 
 ```bash
 pnpm install
-cp apps/web/.env.example apps/web/.env.local     # then fill in the server secrets
+cp apps/web/.env.example apps/web/.env.local     # hosted project's public values
 pnpm dev:web                                       # http://localhost:3000
 pnpm dev:mobile                                    # Expo dev server
 ```
 
-Checks (the same ones CI runs):
+The app's camera ID reading (ML Kit) is a native module, so test it in a development build or the APK, not Expo Go. In Expo Go, ID photos are treated as unreadable (retake, then staff review).
+
+### Checks
 
 ```bash
-pnpm typecheck
-pnpm lint
-pnpm test          # Vitest
+pnpm typecheck && pnpm lint && pnpm test           # TypeScript, ESLint, Vitest (shared rules)
 pnpm build:web
 ```
 
-### Database
+With a local Supabase stack (Docker):
 
-Hosted project: `barKode` (`lydwdeksznektmfqhvbs`, Singapore).
+```bash
+pnpm exec supabase start -x studio,imgproxy,edge-runtime,logflare,vector,supavisor,postgres-meta
+pnpm db:test                                        # SQL tests: every flow as the real API roles
+# point apps/web/.env.local at the local stack (see .github/workflows/ci.yml, job e2e), then:
+pnpm build:web && pnpm --filter @barkode/web test:e2e   # Playwright: booth and admin flows
+```
 
-- **Local:** `pnpm exec supabase db start && pnpm exec supabase db reset` (needs Docker) applies the migrations and seed. Then run `psql postgresql://postgres:postgres@127.0.0.1:54322/postgres -f supabase/tests/seat_counts.test.sql`.
-- **Hosted:** add a migration file under `supabase/migrations/`, then run `scripts/apply-migration.sh supabase/migrations/<file>.sql`. It runs the file in a transaction and records it in `supabase_migrations.schema_migrations`. Use `scripts/sb-query.sh <file.sql>` for ad-hoc SQL. Both need `SUPABASE_ACCESS_TOKEN` (a personal access token). After any schema change, run the Supabase security and performance advisors.
+The Playwright suite creates and deletes `barkode-test-*` accounts and refuses to run against anything but a local stack. CI runs all of the above on every push and pull request.
+
+### Database changes
+
+Hosted project: `barKode` (`lydwdeksznektmfqhvbs`, Singapore). Add a new file under `supabase/migrations/` (never edit an applied one), test it locally with `supabase db reset` and `pnpm db:test`, then apply it with `scripts/apply-migration.sh supabase/migrations/<file>.sql` (needs `SUPABASE_ACCESS_TOKEN`), run the Supabase security and performance advisors, and regenerate types with `pnpm gen:types`.
+
+### First admin
+
+New accounts are passengers. To make the first admin, sign up (for example in the app), then run in the Supabase SQL editor:
+
+```sql
+update public.profiles set role = 'admin'
+where id = (select id from auth.users where email = 'you@example.com');
+```
+
+After that, admins create staff accounts and change roles on the dashboard's Accounts page.
 
 ### Environment variables
 
 | Variable | Where | Secret? |
 | --- | --- | --- |
 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | web | No |
-| `SUPABASE_SECRET_KEY` | web (server) | **Yes**: on Vercel, mark it Sensitive |
-| `QR_SIGNING_KEY` | web (server) | **Yes**: generate with `openssl rand -base64 48`; on Vercel, mark it Sensitive |
-| `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | mobile (optional overrides) | No |
+| `SUPABASE_SECRET_KEY` | web (server), only for "Create staff account" | **Yes**: on Vercel, mark it Sensitive |
+| `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | mobile (defaults to the hosted project) | No |
 
-Never commit secrets. `.env*` files are git-ignored except `.env.example`.
+Never commit secrets. `.env*` files and `firmware/**/config.h` are git-ignored.
 
-## Phases
+### Releasing
 
-1. Setup: monorepo, Supabase project, schema and seed, tests, CI.
-2. Accounts and shipping information: Auth, roles, RLS, admin screens.
-3. Passenger app core: live schedules, travelers, reservations, signed QR.
-4. Booth screen and manifest: scan, issue, board, walk-ins, print view (demo gate).
-5. Discounts and re-reservation: ID upload, ML Kit reading, mismatch handling, staff review.
-6. IoT ticket counter: ESP32 + MAX7219 firmware.
-7. Analytics, Playwright tests, acceptance testing, APK release.
+- **Web**: Vercel project with root directory `apps/web`, region `sin1`, and the variables above.
+- **Android APK**: `cd apps/mobile && npx eas-cli@latest build -p android --profile preview` (internal APK) or `--profile production`. Needs an Expo account (`eas login`, then `eas init` once).
+- **Counter**: see [`firmware/README.md`](firmware/README.md).
+
+## Privacy
+
+Passenger names, birth dates and ID photos are personal information under the Data Privacy Act of 2012 (RA 10173). Passengers see only their own data. ID photos are in a private bucket that staff open through 10-minute signed links. QR codes carry only manifest fields (never ID numbers or photos), and every ticket records who entered, issued and boarded it, and when.

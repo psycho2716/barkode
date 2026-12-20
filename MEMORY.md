@@ -4,10 +4,9 @@ Read this at the start of every session. Update it in the same commit as any cha
 
 ## Current state (2026-12-20)
 
-- **Phase 1 (Setup): done**, except the Vercel project (deploying needs the user's OK) and EAS (needs the user's Expo account).
-- **Phases 2–7, database side: done and applied to hosted** (migrations 200–600): roles, RLS, reservations, QR signing, booth, ID checks, counter view, analytics views. Covered by `supabase/tests/flows.test.sql`.
-- **Web dashboard: done** (`apps/web`): staff sign-in, admin (analytics, schedules, routes & fares & services, vessels & classes & seats, discounts, accounts), booth (scan → issue → board, walk-ins), manifests with print view, ID review. 11 Playwright tests pass against a local stack (also in CI).
-- **In progress:** passenger app screens, ESP32 firmware.
+- **All seven phases are built.** Database (migrations 100–600, applied to hosted), web dashboard, passenger app, ESP32 firmware, tests and CI.
+- **Waiting on the user:** (1) OK to create the Vercel project and deploy; (2) an Expo account to build the APK with EAS; (3) answers to the open questions (defaults in force, see Decisions); (4) the first admin account (see README "First admin"); (5) custom SMTP before real passengers sign up (Supabase's built-in mailer only reaches org members).
+- **Needs real hardware or people (can't be done from the cloud session):** flashing and mounting the ESP32 counter, a USB QR scanner test at the booth (especially dense 10-passenger codes), ML Kit ID reading on real Android phones, acceptance testing with staff and passengers.
 
 ## Infrastructure
 
@@ -49,25 +48,22 @@ initialisers) in already-applied functions; CI fails only on lint errors.
 
 ## Done
 
-- Monorepo: pnpm workspaces (`nodeLinker: hoisted` for Metro), `apps/web` (Next.js 16.5, Tailwind 4, React 19.3), `apps/mobile` (Expo SDK 58, RN 0.88, TS 6), `packages/shared`.
-- `packages/shared`: constants, Zod schemas (traveler, reservation, walk-in, ID reading), fares (Manila-date age, discount eligibility, centavo rounding, totals), ID name matching, QR payload codec (base64url, no Buffer) and `@barkode/shared/server` HMAC-SHA256 signing/verification. 36 Vitest tests.
-- Supabase schema: the plan's 15 tables + `trip_seat_counts`, the views `trip_availability` and `counter_board`, triggers that keep seat counts, RLS on every table with public read access to reference data, schedules and seat counts. Realtime publication on trips, trip_seat_counts, fares and service_rates.
-- Seed: 4 ports, 4 routes (Batangas–Calapan, Matnog–Allen, both ways), 3 vessels, 3 classes, fares, 4 discount types, 4 service rates per route, 14 days of trips relative to the seed date.
-- SQL test `supabase/tests/seat_counts.test.sql` (passes on hosted, rolled back).
-- Web: Supabase SSR clients (`src/lib/supabase`), env helpers, `/api/health`, placeholder home page. Builds.
-- Mobile: Supabase client with AsyncStorage, placeholder screen importing `@barkode/shared`. Android bundle exports.
-- CI (`.github/workflows/ci.yml`): typecheck, lint, test and web build; plus a database job (Supabase CLI `db start` + `db reset`, SQL tests, `db lint` on the public schema only, because Supabase's own `extensions` schema fails the linter).
-- README, AGENTS.md (with CLAUDE.md importing it) and this file.
+- **Phase 1:** pnpm monorepo (`nodeLinker: hoisted` for Metro), Supabase project, schema and seed, Vitest, CI, README, AGENTS.md, MEMORY.md.
+- **Phase 2:** profile-on-signup, roles (`private.is_staff/is_admin`), RLS on every table plus column grants, admin RPCs; web staff sign-in (Supabase SSR + `proxy.ts`), admin screens for schedules, routes & fares & services, vessels & classes & seats, discounts, accounts (roles, suspension, staff creation with the secret key).
+- **Phase 3:** `quote_reservation` / `create_reservation` (trip row lock + seat check) / `cancel_reservation`, `reservation_qr` (Vault key), traveler edits flow to unpaid tickets; app with Expo Router: sign-up/in, live schedule (Realtime seats, fares, services), travelers, reserve with vehicles, QR screen, My trips, cancel.
+- **Phase 4:** `booth_scan` / `issue_reservation` / `board_reservation` / `create_walk_in`; booth screen (USB-scanner field), walk-ins, manifests with print view.
+- **Phase 5:** ID photo bucket, ML Kit reading in the app (`src/lib/id-scan.ts` + shared `readIdText`), `submit_id_reading` (retake → staff review; mismatch → replace details, drop unsupported discount, re-price, count, suspend at 3), staff ID review screen, Book again.
+- **Phase 6:** `firmware/barkode-counter` sketch (Wi-Fi, 3 s poll of `counter_board`, MAX7219 via MD_Parola), wiring and enclosure notes. Hosted endpoint checked with the publishable key (2026-12-20). Not compiled here (no Arduino toolchain download access).
+- **Phase 7:** analytics views + Recharts dashboard; Playwright suite (11 tests: auth, booth scan/issue/board, forged codes, walk-ins, admin schedules/fares/discounts/accounts/analytics, ID review); `eas.json` with APK profiles.
+- **Verified 2026-12-20:** Vitest 45/45; SQL tests (`flows`, `seat_counts`) pass on a local stack; Playwright 11/11 against a local stack; web build; Android Metro bundle; a web export of the passenger app driven in Playwright against the local stack (sign-in, add traveler, ID upload → retake, reserve, QR shown, no page errors); a SQL-signed QR token verifies with the TypeScript verifier.
 
-## Left (by phase)
+## Left
 
-- **Phase 2:** profile-on-signup trigger; `is_staff()`/`is_admin()` helpers; RLS policies for all personal tables; re-grant insert/update/delete to `authenticated` where policies allow (Phase 1 revoked all writes from anon/authenticated); staff sign-in on web + `proxy.ts` session refresh; shadcn/ui init; admin CRUD screens; app sign-up/sign-in. Custom SMTP is needed before real passengers can sign up (the built-in mailer only reaches org members).
-- **Phase 3:** Expo Router; `create_reservation` function (lock the trip, check seats, insert tickets and services, compute totals with shared rules); QR signing route on web; schedule screens with Realtime; reservation expiry (default 30 min before departure).
-- **Phase 4:** booth screen (scan field, verify, issue, board), walk-ins, manifest print view. **Check real-phone scanning of a dense 10-passenger QR.** If it scans poorly, cap passengers lower or add a compact mode (reservation id + signature only, details loaded from the DB).
-- **Phase 5:** ID upload (private bucket), ML Kit, mismatch flow and suspension, staff review list, Book again.
-- **Phase 6:** ESP32 firmware reading `counter_board` (anon, publishable key) every 3 s.
-- **Phase 7:** Recharts analytics views, Playwright, APK release.
-- Mobile lint (`expo lint`) is not set up yet.
+- Deploy web to Vercel (ask first): project root `apps/web`, region `sin1`, env `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, and `SUPABASE_SECRET_KEY` (Sensitive, user pastes it).
+- EAS: `eas init` with the user's account, then a `preview` APK; test ML Kit and QR scanning on 2–3 Android phones.
+- Supabase Auth for production: custom SMTP; set Site URL / redirect URLs once the web URL exists; consider leaked-password protection.
+- Replace sample seed data with the ferry company's real ports, routes, vessels, seats and fares (admin screens can do this).
+- Optional: admin cancel-trip flow that also notifies/cancels reservations (today a cancelled trip just refuses scans and closes booking); a Playwright check of the passenger web build in CI.
 
 ## Decisions and deviations from the plan
 
@@ -83,18 +79,21 @@ initialisers) in already-applied functions; CI fails only on lint errors.
 - **Maintenance job** (pg_cron, every 5 min): boarding opens 60 min before departure; unpaid reservations expire 30 min before; at departure issued-but-not-boarded tickets become no-shows; after arrival issued reservations complete.
 - **UI components are hand-written in the shadcn/ui style** (`apps/web/src/components/ui.tsx`) rather than generated by the shadcn CLI, whose registry isn't reachable from the cloud session; same Tailwind approach, no Radix dependency needed so far.
 - **`cacheComponents` is off** in `next.config.ts`: every dashboard page is per-user and dynamic.
+- **Mobile ID reading falls back gracefully:** where ML Kit isn't available (Expo Go, web) the reading is null, which the server treats as unreadable (retake, then staff review).
+- **Supabase nested selects:** very long embedded select strings make supabase-js types collapse to `never`; split them into several queries (see `apps/mobile/src/app/reservation/[id].tsx`).
 - **E2E tests refuse to run against a non-local Supabase** (`apps/web/e2e/env.ts`); they create and delete `barkode-test-*` accounts.
 - **Open questions** were sent to the user on 2026-12-20. Until answered, these planned defaults apply: LED counter; pay at the booth; reservations expire 30 min before departure; Expo; USB keyboard-mode scanner; placeholder seed data; suspension at 3 mismatches (a mismatch re-prices but doesn't cancel); valid IDs PhilSys, driver's license, passport, UMID, postal, voter's, school, senior citizen and PWD IDs.
 
 ## Environment notes (Claude cloud sessions)
 
-- The Supabase Management API is reachable (the proxy injects the token). `<ref>.supabase.co` is **not** on the "biosched" environment's allow-list yet; propose adding it when the apps need to talk to the project from here.
-- api.expo.dev is blocked: use `EXPO_OFFLINE=1` with `expo install` / `expo export`.
+- The Supabase Management API is reachable (the proxy injects the token).
+- api.expo.dev is blocked: use `EXPO_OFFLINE=1` with `expo install` / `expo export`. To exercise the passenger app here, `expo export --platform web` (react-native-web is installed) and drive it with Playwright; set `EXPO_PUBLIC_SUPABASE_*` in `apps/mobile/.env.local` (git-ignored) to the local stack.
 - Docker works if you start it: `dockerd &`, then `pnpm exec supabase start -x studio,imgproxy,edge-runtime,logflare,vector,supavisor,postgres-meta`. Test locally with `pnpm db:test`; never run `flows.test.sql` against hosted (it inserts auth users, though it rolls back).
 - `lydwdeksznektmfqhvbs.supabase.co` was added to the "My Projects" cloud environment's allow-list on 2026-12-20.
 
 ## Log
 
+- 2026-12-20: Passenger app (Expo Router, Realtime, reservations, QR, travelers, ML Kit ID check, Book again), ESP32 firmware, `eas.json`, README rewrite. All phases built; deploy/APK/hardware steps wait on the user.
 - 2026-12-20: Web dashboard built (Next 16, hand-written shadcn-style components, Recharts); Playwright e2e suite (11 tests) passing locally; CI e2e job added; `QR_SIGNING_KEY` dropped from env.
 - 2026-12-20: Phases 2–7 database work: migrations 200–600 applied to hosted and recorded; advisors run (see above); flows test added; shared ID-text parser and Manila time helpers; TS rules aligned with SQL.
 - 2026-12-20: Phase 1. Created the Supabase project `lydwdeksznektmfqhvbs` (Singapore). Scaffolded the monorepo, shared package and tests, applied `20261220000100_initial_schema` and the seed, and ran the advisors (INFO only). Added CI, README, AGENTS.md and MEMORY.md. Sent the open questions to the user.
