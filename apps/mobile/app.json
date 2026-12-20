@@ -40,6 +40,11 @@
       "typedRoutes": true
     },
     "description": "Reserve ferry tickets and board with a QR code.",
-    "owner": "ejm"
+    "owner": "ejm",
+    "extra": {
+      "eas": {
+        "projectId": "d72fb560-494b-4d45-9ab6-d815916ddeb4"
+      }
+    }
   }
 }
