@@ -12,7 +12,7 @@ test("reserve in the app, then scan, issue and board at the booth", async ({ pag
   await field.fill(r.token);
   await field.press("Enter");
   await expect(page.getByRole("status").first()).toContainText("Valid reservation");
-  await expect(page.getByText("Juan Booth Test")).toBeVisible();
+  await expect(page.getByRole("table").getByText("Juan Booth Test")).toBeVisible();
   await expect(page.getByText("Amount due")).toBeVisible();
 
   await page.getByRole("button", { name: "Payment received: issue tickets" }).first().click();
