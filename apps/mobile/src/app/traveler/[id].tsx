@@ -1,24 +1,22 @@
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { Alert } from "react-native";
-import { formatDateTyping, travelerInput } from "@barkode/shared";
+import { DISCOUNT_CODES, DISCOUNT_LABELS, formatDateTyping, travelerInput, type DiscountCode, type Tables } from "@barkode/shared";
 import { Button, Card, Choice, Field, Loading, Notice, Screen, Status, T } from "@/components/ui";
-import type { Tables } from "@barkode/shared";
 import { useAuth } from "@/lib/auth";
-import { must, useQuery } from "@/lib/hooks";
+import { useQuery } from "@/lib/hooks";
 import { errorText, supabase } from "@/lib/supabase";
 
 export default function TravelerScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const isNew = id === "new";
   const { data, loading } = useQuery(async () => {
-    const [discounts, traveler, holder, checks] = await Promise.all([
-      supabase.from("discount_types").select("id, name, code, percent").order("sort_order"),
+    const [traveler, holder, checks] = await Promise.all([
       isNew ? Promise.resolve({ data: null, error: null }) : supabase.from("travelers").select("*").eq("id", id).single(),
       supabase.from("travelers").select("id").eq("is_account_holder", true).maybeSingle(),
       isNew ? Promise.resolve({ data: [], error: null }) : supabase.from("id_verifications").select("result, reason, created_at").eq("traveler_id", id).order("created_at", { ascending: false }).limit(1),
     ]);
-    return { discounts: must(discounts), traveler: traveler.data, hasHolder: !!holder.data, lastCheck: (checks.data ?? [])[0] ?? null };
+    return { traveler: traveler.data, hasHolder: !!holder.data, lastCheck: (checks.data ?? [])[0] ?? null };
   }, [id]);
 
   if (loading && !data) return <Loading />;
@@ -27,7 +25,6 @@ export default function TravelerScreen() {
 }
 
 type Loaded = {
-  discounts: { id: string; name: string; code: string; percent: number }[];
   traveler: Tables<"travelers"> | null;
   hasHolder: boolean;
   lastCheck: { result: string; reason: string | null; created_at: string } | null;
@@ -41,7 +38,7 @@ function TravelerForm({ id, isNew, data }: { id: string; isNew: boolean; data: L
     address: data.traveler?.address ?? "",
     birthDate: data.traveler?.birth_date ?? "",
     contactNumber: data.traveler?.contact_number ?? (first ? profile?.phone ?? "" : ""),
-    discountTypeId: data.traveler?.discount_type_id ?? data.discounts.find((d) => d.code === "regular")?.id ?? "",
+    discountCode: (data.traveler?.discount_code ?? "regular") as DiscountCode,
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
@@ -62,7 +59,7 @@ function TravelerForm({ id, isNew, data }: { id: string; isNew: boolean; data: L
       address: parsed.data.address,
       birth_date: parsed.data.birthDate,
       contact_number: parsed.data.contactNumber,
-      discount_type_id: parsed.data.discountTypeId,
+      discount_code: parsed.data.discountCode,
     };
     const res = isNew
       ? await supabase.from("travelers").insert({ ...row, account_id: session!.user.id, is_account_holder: !data.hasHolder }).select("id").single()
@@ -107,11 +104,11 @@ function TravelerForm({ id, isNew, data }: { id: string; isNew: boolean; data: L
       <Field label="Mobile number" value={form.contactNumber} onChangeText={(v) => setForm({ ...form, contactNumber: v })} error={errors.contactNumber} keyboardType="phone-pad" placeholder="09171234567" />
       <Choice
         label="Fare type"
-        value={form.discountTypeId}
-        onChange={(v) => setForm({ ...form, discountTypeId: v })}
-        options={(data.discounts ?? []).map((d) => ({ value: d.id, label: d.percent > 0 ? `${d.name} −${d.percent}%` : d.name }))}
+        value={form.discountCode}
+        onChange={(v) => setForm({ ...form, discountCode: v })}
+        options={DISCOUNT_CODES.map((code) => ({ value: code, label: DISCOUNT_LABELS[code] }))}
       />
-      <T muted size={13}>Discounts need a verified ID: a school ID for students, a PWD ID for PWDs, and any valid ID showing age 60+ for seniors.</T>
+      <T muted size={13}>Each ferry company sets its discount (usually 20%). Discounts need a verified ID: a school ID for students, a PWD ID for PWDs, and any valid ID showing age 60+ for seniors.</T>
       {message ? <Notice tone={/Saved/.test(message) ? "success" : "danger"}>{message}</Notice> : null}
       <Button title={isNew ? "Save and verify ID" : "Save changes"} onPress={save} busy={busy} />
       {!isNew && !t?.is_account_holder ? <Button title="Remove traveler" variant="secondary" onPress={remove} /> : null}

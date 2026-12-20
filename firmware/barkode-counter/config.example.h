@@ -12,6 +12,10 @@
 // https://lydwdeksznektmfqhvbs.supabase.co/rest/v1/ports?select=id,name  (with the apikey header)
 #define ORIGIN_PORT_ID "59e5c8b6-4e1d-4863-ab6d-6acf239e656f"  // Batangas Port (sample data)
 
+// Your ferry company, since several companies can sail from the same port. The id is on the dashboard's
+// Company page URL or: /rest/v1/companies?select=id,name  (with the apikey header)
+#define COMPANY_ID "5a3b1e00-0000-4000-8000-000000000001"  // Sample Ferry Lines (sample data)
+
 // MAX7219 wiring (VSPI pins on an ESP32 DevKit V1). VCC -> VIN (5 V), GND -> GND.
 #define PIN_DIN 23
 #define PIN_CLK 18

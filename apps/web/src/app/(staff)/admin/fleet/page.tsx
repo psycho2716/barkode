@@ -7,12 +7,12 @@ import { addClass, addVessel, saveSeats, setVesselActive } from "../actions";
 export const metadata = { title: "Vessels & classes · barKode" };
 
 export default async function FleetPage() {
-  await requireAdmin();
+  const { companyId } = await requireAdmin();
   const supabase = await createClient();
   const [{ data: classes }, { data: vessels }, { data: seats }] = await Promise.all([
-    supabase.from("accommodation_classes").select("*").order("sort_order"),
-    supabase.from("vessels").select("*").order("name"),
-    supabase.from("vessel_seats").select("*"),
+    supabase.from("accommodation_classes").select("*").eq("company_id", companyId).order("sort_order"),
+    supabase.from("vessels").select("*").eq("company_id", companyId).order("name"),
+    supabase.from("vessel_seats").select("*, vessel:vessels!inner(company_id)").eq("vessel.company_id", companyId),
   ]);
   const seatsOf = (vesselId: string, classId: string) =>
     seats?.find((s) => s.vessel_id === vesselId && s.class_id === classId)?.seats;

@@ -4,9 +4,9 @@ Read this at the start of every session. Update it in the same commit as any cha
 
 ## Current state (2026-12-20)
 
-- **All seven phases are built.** Database (migrations 100–600, applied to hosted), web dashboard, passenger app, ESP32 firmware, tests and CI.
+- **All seven phases are built, now multi-company.** Ferry companies self-register at `/register`; every company sees only its own data. Database (migrations 100–800, applied to hosted), web dashboard, passenger app, ESP32 firmware, tests and CI.
 - **Web dashboard is live** at https://barkode-ferry.vercel.app (deployed 2026-12-20).
-- **Waiting on the user:** (1) `SUPABASE_SECRET_KEY` in Vercel (only for creating staff accounts); (2) testing the preview APK on real phones to build the APK with EAS; (3) answers to the open questions (defaults in force, see Decisions); (4) the first admin account (see README "First admin"); (5) custom SMTP before real passengers sign up (Supabase's built-in mailer only reaches org members).
+- **Waiting on the user:** (1) `SUPABASE_SECRET_KEY` in Vercel (only for creating staff accounts); (2) testing the preview APK on real phones to build the APK with EAS; (3) answers to the open questions (defaults in force, see Decisions); (4) registering their ferry company at https://barkode-ferry.vercel.app/register (the old sample data belongs to "Sample Ferry Lines"); (5) custom SMTP before real passengers sign up (Supabase's built-in mailer only reaches org members).
 - **Needs real hardware or people (can't be done from the cloud session):** flashing and mounting the ESP32 counter, a USB QR scanner test at the booth (especially dense 10-passenger codes), ML Kit ID reading on real Android phones, acceptance testing with staff and passengers.
 
 ## Infrastructure
@@ -34,6 +34,8 @@ Secret still to be set by the user when the web app is deployed: `SUPABASE_SECRE
 | 20261220000400 | booth | 2026-12-20: `booth_scan`, `issue_reservation`, `board_reservation`, `create_walk_in` |
 | 20261220000500 | id_verification | 2026-12-20: name matching, `submit_id_reading` (retake → staff review, mismatch → replace + count + suspend at 3), `review_id` |
 | 20261220000600 | counter_analytics | 2026-12-20: `counter_board` with Manila time and only upcoming trips; `analytics_trips`, `analytics_daily`, `analytics_discounts` |
+| 20261220000700 | multi_company | 2026-12-20: `companies` table (sample data backfilled to "Sample Ferry Lines" `5a3b1e00-…0001`); `company_id` on profiles and every operational table; `private.my_company()`; per-company RLS, unique keys and RPCs (`booth_scan` refuses `other_company`); signup with `company` metadata creates the company + admin + default fare types/classes; travelers pick a `discount_code`; `company_name_available()` |
+| 20261220000800 | routes_origin_index | 2026-12-20: index on `routes.origin_port_id` (lost its covering index to the per-company unique key) |
 
 Advisors after 20261220000100: no WARN/ERROR. INFO only:
 - `rls_enabled_no_policy` on profiles, travelers, id_verifications, reservations, reservation_services and tickets: intentional, locked until Phase 2 policies.
@@ -46,6 +48,10 @@ issue_reservation, board_reservation, create_walk_in, submit_id_reading, review_
 app's only write path; each checks `auth.uid()` ownership or `private.is_staff()/is_admin()` first, `anon` has no
 EXECUTE, and the flows test proves the refusals. `db lint` reports 5 harmless warnings (untyped `'[]'`/`'{}'`
 initialisers) in already-applied functions; CI fails only on lint errors.
+
+Advisors after 20261220000800 (2026-12-20): performance only `unused_index` (INFO; no traffic yet). Security: the same 13
+intentional definer-RPC WARNs (each now also checks the caller's company) plus `auth_leaked_password_protection`
+(a Supabase Auth setting, Pro plan; left for the user).
 
 ## Done
 
@@ -63,7 +69,9 @@ initialisers) in already-applied functions; CI fails only on lint errors.
 - User pastes `SUPABASE_SECRET_KEY` into Vercel (Sensitive, Production) and redeploys.
 - Install the preview APK on 2–3 Android phones and test sign-up, reservations, the QR code at the booth (USB scanner), and ML Kit ID reading. New APKs: Expo connector `build_run` (appId `d72fb560-494b-4d45-9ab6-d815916ddeb4`, profile `preview`, base directory `apps/mobile`, gitRef `main`).
 - Supabase Auth for production: **custom SMTP** (user sets it in the Supabase dashboard; the password never goes through Claude). Then run `scripts/sb-auth-config.sh supabase/templates/auth-email-config.json` to apply the branded templates (refused until then: free tier + default mailer → `entitlement_required`). Consider leaked-password protection.
-- Replace sample seed data with the ferry company's real ports, routes, vessels, seats and fares (admin screens can do this).
+- Real companies register at `/register` and enter their own vessels, routes, seats and fares. Decide whether to delete "Sample Ferry Lines" (its trips show in the app) once a real company is live: `delete from public.companies where id = '5a3b1e00-0000-4000-8000-000000000001'` cascades to its data.
+- Rebrand both apps (user request 2026-12-20, "professional, not AI slop") with the UI/UX design skills.
+- Rebuild the APK after the multi-company app changes.
 - Optional: admin cancel-trip flow that also notifies/cancels reservations (today a cancelled trip just refuses scans and closes booking); a Playwright check of the passenger web build in CI.
 
 ## Decisions and deviations from the plan
@@ -86,6 +94,7 @@ initialisers) in already-applied functions; CI fails only on lint errors.
 - **Branded emails: only the two barKode sends** (user's instruction 2026-12-20): sign-up confirmation (link → dashboard `/welcome`) and password reset (link → `/reset-password`, which handles both the app's implicit-flow hash and the dashboard's PKCE `?code=`). Source: `scripts/build-email-templates.py` → `supabase/templates/*.html` + `auth-email-config.json`; the local stack uses them via `config.jsonc`. Invite, magic link, email change, reauthentication and the security notices keep Supabase defaults because barKode never triggers them.
 - **Logo** (2026-12-20): vector mark in `branding/glyph.svg.part` (three QR finder squares + a ferry on a wave, white on the sea-teal gradient `#0891b2 → #164e63`). `node branding/render.mjs` renders every asset: Android icon, adaptive foreground/background/monochrome, splash (on `#155e75`), in-app logo, web favicon/apple icon, `apps/web/public/logo.svg`, and the email header PNG served at https://barkode-ferry.vercel.app/email-logo.png.
 - **Standing rule (user, 2026-12-20): use the UI/UX design skills for any UI/UX work** in this and every project (see AGENTS.md "UI/UX work"). Installed globally with the `skills` CLI; the "My Projects" cloud environment's setup script reinstalls them and appends the rule to `~/.claude/CLAUDE.md` in every fresh session. Name clash: designer-skills and anthropics/skills both ship `frontend-design`; Anthropic's is installed (the user listed it).
+- **Multi-company (user, 2026-12-20):** the plan assumed one operator; barKode now serves many. Companies self-register (company name unique, case-insensitive); the registering user becomes its admin. Staff/admins have exactly one `company_id` (check constraint), passengers none. Catalog tables (vessels, classes, discount types, routes, trips) are publicly readable so the app lists every company's trips, but writes, tickets, reservations, travelers, ID checks, manifests and analytics are scoped to `private.my_company()`. **Ports are shared** across companies (any admin may add one; none may edit or delete). Travelers store a `discount_code` instead of a company-specific discount id; pricing resolves it against the trip's company. Staff see a passenger's travelers and ID checks only once they have a ticket with their company, so the ID review queue is per company. A company's standard fare types can only be deleted together with the company. The ESP32 counter filters by `COMPANY_ID` as well as port.
 - **Open questions** were sent to the user on 2026-12-20. Until answered, these planned defaults apply: LED counter; pay at the booth; reservations expire 30 min before departure; Expo; USB keyboard-mode scanner; placeholder seed data; suspension at 3 mismatches (a mismatch re-prices but doesn't cancel); valid IDs PhilSys, driver's license, passport, UMID, postal, voter's, school, senior citizen and PWD IDs.
 
 ## Environment notes (Claude cloud sessions)
@@ -96,6 +105,8 @@ initialisers) in already-applied functions; CI fails only on lint errors.
 - `lydwdeksznektmfqhvbs.supabase.co` was added to the "My Projects" cloud environment's allow-list on 2026-12-20.
 
 ## Log
+
+- 2026-12-20: Multi-company support. Migrations 700 (multi_company) and 800 (routes origin index) applied to hosted and recorded; advisors re-run. Dashboard: `/register` company sign-up, Company profile page (with the counter's company id), company name in the header, every admin/booth/manifest query scoped to the company, accounts list shows members and passengers who booked. App: trips show the operating company, schedule filters by port pair, travelers use discount codes. Firmware: `COMPANY_ID`. Tests: SQL isolation checks, Playwright 13/13 (adds registration), Vitest 47.
 
 - 2026-12-20: Applied the design review fixes (all Must/Should, most Could): no sideways scrolling at 375 px, confirm-before-destructive buttons, a mobile menu, phone layouts for the booth and manifest, a route picker, an app checkbox, class order and birth-date typing. Playwright 12/12; unit tests 46.
 - 2026-12-20: Design review of the dashboard and app (skills `design-review` + `web-design-guidelines`): `.design/barkode-ui/DESIGN_REVIEW.md` with 53 screenshots. Top finding: dashboard pages overflow sideways on phones (cards in grids need `min-w-0`); also no confirmation on cancel trip / reject ID / suspend, unlabelled date filters, wrapping nav. Fixes not applied yet.

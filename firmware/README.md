@@ -32,7 +32,7 @@ The display normally reads the ESP32's 3.3 V signals without a level shifter; ad
 1. Install the Arduino IDE (2.x), then **Boards Manager → esp32 by Espressif** (3.x) and **Library Manager →
    MD_Parola, MD_MAX72XX, ArduinoJson (7.x)**.
 2. Copy `barkode-counter/config.example.h` to `barkode-counter/config.h` and set the booth Wi-Fi, and the
-   `ORIGIN_PORT_ID` of the port this booth sells from. `config.h` is git-ignored; never commit Wi-Fi passwords.
+   `ORIGIN_PORT_ID` of the port this booth sells from and your `COMPANY_ID` (shown on the dashboard's Company page). `config.h` is git-ignored; never commit Wi-Fi passwords.
 3. Open `barkode-counter/barkode-counter.ino`, choose **ESP32 Dev Module** and the USB port, and upload.
 
 ## What it shows

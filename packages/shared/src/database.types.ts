@@ -7,31 +7,57 @@ export type Database = {
           Tables: {
             "accommodation_classes": {
                   Row: {
-                    "created_at": string,"id": string,"name": string,"sort_order": number
+                    "company_id": string,"created_at": string,"id": string,"name": string,"sort_order": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"id"?: string,"name": string,"sort_order"?: number
+                    "company_id"?: string,"created_at"?: string,"id"?: string,"name": string,"sort_order"?: number
                   }
                   Update: {
-                    "created_at"?: string,"id"?: string,"name"?: string,"sort_order"?: number
+                    "company_id"?: string,"created_at"?: string,"id"?: string,"name"?: string,"sort_order"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "accommodation_classes_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"companies": {
+                  Row: {
+                    "address": string | null,"contact_email": string,"contact_phone": string | null,"created_at": string,"created_by": string | null,"id": string,"name": string,"registration_no": string | null,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "address"?: string | null,"contact_email": string,"contact_phone"?: string | null,"created_at"?: string,"created_by"?: string | null,"id"?: string,"name": string,"registration_no"?: string | null,"updated_at"?: string
+                  }
+                  Update: {
+                    "address"?: string | null,"contact_email"?: string,"contact_phone"?: string | null,"created_at"?: string,"created_by"?: string | null,"id"?: string,"name"?: string,"registration_no"?: string | null,"updated_at"?: string
                   }
                   Relationships: [
                     
                   ]
                 },"discount_types": {
                   Row: {
-                    "code": string,"id": string,"min_age": number | null,"name": string,"percent": number,"required_id_type": Database["public"]['Enums']["id_type"] | null,"requires_id": boolean,"sort_order": number,"updated_at": string
+                    "code": string,"company_id": string,"id": string,"min_age": number | null,"name": string,"percent": number,"required_id_type": Database["public"]['Enums']["id_type"] | null,"requires_id": boolean,"sort_order": number,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "code": string,"id"?: string,"min_age"?: number | null,"name": string,"percent"?: number,"required_id_type"?: Database["public"]['Enums']["id_type"] | null,"requires_id"?: boolean,"sort_order"?: number,"updated_at"?: string
+                    "code": string,"company_id"?: string,"id"?: string,"min_age"?: number | null,"name": string,"percent"?: number,"required_id_type"?: Database["public"]['Enums']["id_type"] | null,"requires_id"?: boolean,"sort_order"?: number,"updated_at"?: string
                   }
                   Update: {
-                    "code"?: string,"id"?: string,"min_age"?: number | null,"name"?: string,"percent"?: number,"required_id_type"?: Database["public"]['Enums']["id_type"] | null,"requires_id"?: boolean,"sort_order"?: number,"updated_at"?: string
+                    "code"?: string,"company_id"?: string,"id"?: string,"min_age"?: number | null,"name"?: string,"percent"?: number,"required_id_type"?: Database["public"]['Enums']["id_type"] | null,"requires_id"?: boolean,"sort_order"?: number,"updated_at"?: string
                   }
                   Relationships: [
-                    
+                    {
+      foreignKeyName: "discount_types_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    }
                   ]
                 },"fares": {
                   Row: {
@@ -101,17 +127,23 @@ isOneToOne: false
                   ]
                 },"profiles": {
                   Row: {
-                    "created_at": string,"full_name": string,"id": string,"mismatch_count": number,"phone": string | null,"role": Database["public"]['Enums']["user_role"],"suspended": boolean,"updated_at": string
+                    "company_id": string | null,"created_at": string,"full_name": string,"id": string,"mismatch_count": number,"phone": string | null,"role": Database["public"]['Enums']["user_role"],"suspended": boolean,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"full_name"?: string,"id": string,"mismatch_count"?: number,"phone"?: string | null,"role"?: Database["public"]['Enums']["user_role"],"suspended"?: boolean,"updated_at"?: string
+                    "company_id"?: string | null,"created_at"?: string,"full_name"?: string,"id": string,"mismatch_count"?: number,"phone"?: string | null,"role"?: Database["public"]['Enums']["user_role"],"suspended"?: boolean,"updated_at"?: string
                   }
                   Update: {
-                    "created_at"?: string,"full_name"?: string,"id"?: string,"mismatch_count"?: number,"phone"?: string | null,"role"?: Database["public"]['Enums']["user_role"],"suspended"?: boolean,"updated_at"?: string
+                    "company_id"?: string | null,"created_at"?: string,"full_name"?: string,"id"?: string,"mismatch_count"?: number,"phone"?: string | null,"role"?: Database["public"]['Enums']["user_role"],"suspended"?: boolean,"updated_at"?: string
                   }
                   Relationships: [
-                    
+                    {
+      foreignKeyName: "profiles_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    }
                   ]
                 },"reservation_services": {
                   Row: {
@@ -141,14 +173,14 @@ isOneToOne: false
                   ]
                 },"reservations": {
                   Row: {
-                    "account_id": string | null,"created_at": string,"created_by": string | null,"expires_at": string | null,"id": string,"source": Database["public"]['Enums']["reservation_source"],"status": Database["public"]['Enums']["reservation_status"],"total_centavos": number,"trip_id": string,"updated_at": string
+                    "account_id": string | null,"company_id": string,"created_at": string,"created_by": string | null,"expires_at": string | null,"id": string,"source": Database["public"]['Enums']["reservation_source"],"status": Database["public"]['Enums']["reservation_status"],"total_centavos": number,"trip_id": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "account_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"expires_at"?: string | null,"id"?: string,"source": Database["public"]['Enums']["reservation_source"],"status"?: Database["public"]['Enums']["reservation_status"],"total_centavos"?: number,"trip_id": string,"updated_at"?: string
+                    "account_id"?: string | null,"company_id": string,"created_at"?: string,"created_by"?: string | null,"expires_at"?: string | null,"id"?: string,"source": Database["public"]['Enums']["reservation_source"],"status"?: Database["public"]['Enums']["reservation_status"],"total_centavos"?: number,"trip_id": string,"updated_at"?: string
                   }
                   Update: {
-                    "account_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"expires_at"?: string | null,"id"?: string,"source"?: Database["public"]['Enums']["reservation_source"],"status"?: Database["public"]['Enums']["reservation_status"],"total_centavos"?: number,"trip_id"?: string,"updated_at"?: string
+                    "account_id"?: string | null,"company_id"?: string,"created_at"?: string,"created_by"?: string | null,"expires_at"?: string | null,"id"?: string,"source"?: Database["public"]['Enums']["reservation_source"],"status"?: Database["public"]['Enums']["reservation_status"],"total_centavos"?: number,"trip_id"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -156,6 +188,12 @@ isOneToOne: false
       columns: ["account_id"]
 isOneToOne: false
       referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "reservations_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
       referencedColumns: ["id"]
     },{
       foreignKeyName: "reservations_created_by_fkey"
@@ -185,17 +223,23 @@ isOneToOne: false
                   ]
                 },"routes": {
                   Row: {
-                    "active": boolean,"created_at": string,"destination_port_id": string,"duration_min": number,"id": string,"origin_port_id": string
+                    "active": boolean,"company_id": string,"created_at": string,"destination_port_id": string,"duration_min": number,"id": string,"origin_port_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "active"?: boolean,"created_at"?: string,"destination_port_id": string,"duration_min": number,"id"?: string,"origin_port_id": string
+                    "active"?: boolean,"company_id"?: string,"created_at"?: string,"destination_port_id": string,"duration_min": number,"id"?: string,"origin_port_id": string
                   }
                   Update: {
-                    "active"?: boolean,"created_at"?: string,"destination_port_id"?: string,"duration_min"?: number,"id"?: string,"origin_port_id"?: string
+                    "active"?: boolean,"company_id"?: string,"created_at"?: string,"destination_port_id"?: string,"duration_min"?: number,"id"?: string,"origin_port_id"?: string
                   }
                   Relationships: [
                     {
+      foreignKeyName: "routes_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    },{
       foreignKeyName: "routes_destination_port_id_fkey"
       columns: ["destination_port_id"]
 isOneToOne: false
@@ -231,14 +275,14 @@ isOneToOne: false
                   ]
                 },"tickets": {
                   Row: {
-                    "address": string,"age": number,"boarded_at": string | null,"boarded_by": string | null,"class_id": string,"contact_number": string | null,"created_at": string,"discount_type_id": string,"entered_by": string | null,"fare_centavos": number,"full_name": string,"id": string,"issued_at": string | null,"issued_by": string | null,"reservation_id": string,"status": Database["public"]['Enums']["ticket_status"],"traveler_id": string | null,"trip_id": string,"updated_at": string
+                    "address": string,"age": number,"boarded_at": string | null,"boarded_by": string | null,"class_id": string,"company_id": string,"contact_number": string | null,"created_at": string,"discount_type_id": string,"entered_by": string | null,"fare_centavos": number,"full_name": string,"id": string,"issued_at": string | null,"issued_by": string | null,"reservation_id": string,"status": Database["public"]['Enums']["ticket_status"],"traveler_id": string | null,"trip_id": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "address"?: string,"age": number,"boarded_at"?: string | null,"boarded_by"?: string | null,"class_id": string,"contact_number"?: string | null,"created_at"?: string,"discount_type_id": string,"entered_by"?: string | null,"fare_centavos": number,"full_name": string,"id"?: string,"issued_at"?: string | null,"issued_by"?: string | null,"reservation_id": string,"status"?: Database["public"]['Enums']["ticket_status"],"traveler_id"?: string | null,"trip_id": string,"updated_at"?: string
+                    "address"?: string,"age": number,"boarded_at"?: string | null,"boarded_by"?: string | null,"class_id": string,"company_id": string,"contact_number"?: string | null,"created_at"?: string,"discount_type_id": string,"entered_by"?: string | null,"fare_centavos": number,"full_name": string,"id"?: string,"issued_at"?: string | null,"issued_by"?: string | null,"reservation_id": string,"status"?: Database["public"]['Enums']["ticket_status"],"traveler_id"?: string | null,"trip_id": string,"updated_at"?: string
                   }
                   Update: {
-                    "address"?: string,"age"?: number,"boarded_at"?: string | null,"boarded_by"?: string | null,"class_id"?: string,"contact_number"?: string | null,"created_at"?: string,"discount_type_id"?: string,"entered_by"?: string | null,"fare_centavos"?: number,"full_name"?: string,"id"?: string,"issued_at"?: string | null,"issued_by"?: string | null,"reservation_id"?: string,"status"?: Database["public"]['Enums']["ticket_status"],"traveler_id"?: string | null,"trip_id"?: string,"updated_at"?: string
+                    "address"?: string,"age"?: number,"boarded_at"?: string | null,"boarded_by"?: string | null,"class_id"?: string,"company_id"?: string,"contact_number"?: string | null,"created_at"?: string,"discount_type_id"?: string,"entered_by"?: string | null,"fare_centavos"?: number,"full_name"?: string,"id"?: string,"issued_at"?: string | null,"issued_by"?: string | null,"reservation_id"?: string,"status"?: Database["public"]['Enums']["ticket_status"],"traveler_id"?: string | null,"trip_id"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -252,6 +296,12 @@ isOneToOne: false
       columns: ["class_id"]
 isOneToOne: false
       referencedRelation: "accommodation_classes"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "tickets_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
       referencedColumns: ["id"]
     },{
       foreignKeyName: "tickets_discount_type_id_fkey"
@@ -305,14 +355,14 @@ isOneToOne: false
                   ]
                 },"travelers": {
                   Row: {
-                    "account_id": string,"address": string,"birth_date": string,"contact_number": string | null,"created_at": string,"discount_type_id": string | null,"full_name": string,"id": string,"id_status": Database["public"]['Enums']["id_status"],"is_account_holder": boolean,"updated_at": string,"verified_id_type": Database["public"]['Enums']["id_type"] | null
+                    "account_id": string,"address": string,"birth_date": string,"contact_number": string | null,"created_at": string,"discount_code": string,"full_name": string,"id": string,"id_status": Database["public"]['Enums']["id_status"],"is_account_holder": boolean,"updated_at": string,"verified_id_type": Database["public"]['Enums']["id_type"] | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "account_id": string,"address"?: string,"birth_date": string,"contact_number"?: string | null,"created_at"?: string,"discount_type_id"?: string | null,"full_name": string,"id"?: string,"id_status"?: Database["public"]['Enums']["id_status"],"is_account_holder"?: boolean,"updated_at"?: string,"verified_id_type"?: Database["public"]['Enums']["id_type"] | null
+                    "account_id": string,"address"?: string,"birth_date": string,"contact_number"?: string | null,"created_at"?: string,"discount_code"?: string,"full_name": string,"id"?: string,"id_status"?: Database["public"]['Enums']["id_status"],"is_account_holder"?: boolean,"updated_at"?: string,"verified_id_type"?: Database["public"]['Enums']["id_type"] | null
                   }
                   Update: {
-                    "account_id"?: string,"address"?: string,"birth_date"?: string,"contact_number"?: string | null,"created_at"?: string,"discount_type_id"?: string | null,"full_name"?: string,"id"?: string,"id_status"?: Database["public"]['Enums']["id_status"],"is_account_holder"?: boolean,"updated_at"?: string,"verified_id_type"?: Database["public"]['Enums']["id_type"] | null
+                    "account_id"?: string,"address"?: string,"birth_date"?: string,"contact_number"?: string | null,"created_at"?: string,"discount_code"?: string,"full_name"?: string,"id"?: string,"id_status"?: Database["public"]['Enums']["id_status"],"is_account_holder"?: boolean,"updated_at"?: string,"verified_id_type"?: Database["public"]['Enums']["id_type"] | null
                   }
                   Relationships: [
                     {
@@ -320,12 +370,6 @@ isOneToOne: false
       columns: ["account_id"]
 isOneToOne: false
       referencedRelation: "profiles"
-      referencedColumns: ["id"]
-    },{
-      foreignKeyName: "travelers_discount_type_id_fkey"
-      columns: ["discount_type_id"]
-isOneToOne: false
-      referencedRelation: "discount_types"
       referencedColumns: ["id"]
     }
                   ]
@@ -369,17 +413,23 @@ isOneToOne: false
                   ]
                 },"trips": {
                   Row: {
-                    "created_at": string,"departs_at": string,"id": string,"route_id": string,"status": Database["public"]['Enums']["trip_status"],"updated_at": string,"vessel_id": string
+                    "company_id": string,"created_at": string,"departs_at": string,"id": string,"route_id": string,"status": Database["public"]['Enums']["trip_status"],"updated_at": string,"vessel_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"departs_at": string,"id"?: string,"route_id": string,"status"?: Database["public"]['Enums']["trip_status"],"updated_at"?: string,"vessel_id": string
+                    "company_id": string,"created_at"?: string,"departs_at": string,"id"?: string,"route_id": string,"status"?: Database["public"]['Enums']["trip_status"],"updated_at"?: string,"vessel_id": string
                   }
                   Update: {
-                    "created_at"?: string,"departs_at"?: string,"id"?: string,"route_id"?: string,"status"?: Database["public"]['Enums']["trip_status"],"updated_at"?: string,"vessel_id"?: string
+                    "company_id"?: string,"created_at"?: string,"departs_at"?: string,"id"?: string,"route_id"?: string,"status"?: Database["public"]['Enums']["trip_status"],"updated_at"?: string,"vessel_id"?: string
                   }
                   Relationships: [
                     {
+      foreignKeyName: "trips_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    },{
       foreignKeyName: "trips_route_id_fkey"
       columns: ["route_id"]
 isOneToOne: false
@@ -421,17 +471,23 @@ isOneToOne: false
                   ]
                 },"vessels": {
                   Row: {
-                    "active": boolean,"created_at": string,"id": string,"name": string
+                    "active": boolean,"company_id": string,"created_at": string,"id": string,"name": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "active"?: boolean,"created_at"?: string,"id"?: string,"name": string
+                    "active"?: boolean,"company_id"?: string,"created_at"?: string,"id"?: string,"name": string
                   }
                   Update: {
-                    "active"?: boolean,"created_at"?: string,"id"?: string,"name"?: string
+                    "active"?: boolean,"company_id"?: string,"created_at"?: string,"id"?: string,"name"?: string
                   }
                   Relationships: [
-                    
+                    {
+      foreignKeyName: "vessels_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    }
                   ]
                 }
           }
@@ -468,7 +524,7 @@ isOneToOne: false
                   ]
                 },"counter_board": {
                   Row: {
-                    "departs_at": string,"departs_local": string | null,"origin_port_id": string,"seats_left": number,"trip_id": string
+                    "company_id": string,"departs_at": string,"departs_local": string | null,"origin_port_id": string,"seats_left": number,"trip_id": string
                   }
                   ComputedFields: never
                   Relationships: [
@@ -477,6 +533,12 @@ isOneToOne: false
       columns: ["origin_port_id"]
 isOneToOne: false
       referencedRelation: "ports"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "trips_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
       referencedColumns: ["id"]
     }
                   ]
@@ -523,7 +585,7 @@ isOneToOne: false
           Functions: {
             "account_directory":
 { Args: Record<PropertyKey, never>; Returns: {
-              "created_at": string,"email": string,"full_name": string,"id": string,"mismatch_count": number,"phone": string,"role": Database["public"]['Enums']["user_role"],"suspended": boolean
+              "created_at": string,"email": string,"full_name": string,"id": string,"is_member": boolean,"mismatch_count": number,"phone": string,"role": Database["public"]['Enums']["user_role"],"suspended": boolean
             }[]
                            },
 "admin_set_role":
@@ -540,6 +602,9 @@ isOneToOne: false
                            },
 "cancel_reservation":
 { Args: { "p_reservation_id": string }; Returns: undefined
+                           },
+"company_name_available":
+{ Args: { "p_name": string }; Returns: boolean
                            },
 "create_reservation":
 { Args: { "p_passengers": Json,"p_services"?: Json,"p_trip_id": string }; Returns: string

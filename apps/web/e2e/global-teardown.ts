@@ -15,4 +15,6 @@ export default async function globalTeardown() {
     }
     await admin.auth.admin.deleteUser(u.id);
   }
+  // Companies registered by the tests (their admin was deleted above). Cascades to their routes, vessels and trips.
+  await admin.from("companies").delete().like("contact_email", "barkode-test-%");
 }

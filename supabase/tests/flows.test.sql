@@ -69,16 +69,17 @@ values
 
 select pg_temp.ok((select role from public.profiles where id = 'a0000000-0000-4000-8000-000000000001') = 'passenger',
   'sign-up makes a passenger, ignoring a role in metadata');
-update public.profiles set role = 'staff' where id = 'a0000000-0000-4000-8000-000000000003';
-update public.profiles set role = 'admin' where id = 'a0000000-0000-4000-8000-000000000004';
+-- Staff and admin of the sample company.
+update public.profiles set role = 'staff', company_id = '5a3b1e00-0000-4000-8000-000000000001' where id = 'a0000000-0000-4000-8000-000000000003';
+update public.profiles set role = 'admin', company_id = '5a3b1e00-0000-4000-8000-000000000001' where id = 'a0000000-0000-4000-8000-000000000004';
 
 -- Pick a trip a few days out and its classes.
 select t.id as trip_id, t.route_id from public.trips t join public.vessels v on v.id = t.vessel_id
 where v.name = 'MV Sample Voyager' and t.departs_at > now() + interval '2 days' order by t.departs_at limit 1 \gset
 select id as eco from public.accommodation_classes where name = 'Economy' \gset
 select id as tour from public.accommodation_classes where name = 'Tourist' \gset
-select id as senior from public.discount_types where code = 'senior' \gset
-select id as regular from public.discount_types where code = 'regular' \gset
+select id as senior from public.discount_types where code = 'senior' and company_id = '5a3b1e00-0000-4000-8000-000000000001' \gset
+select id as regular from public.discount_types where code = 'regular' and company_id = '5a3b1e00-0000-4000-8000-000000000001' \gset
 select price_centavos as eco_fare from public.fares where route_id = :'route_id' and class_id = :'eco' \gset
 select id as moto from public.service_rates where route_id = :'route_id' and name = 'Motorcycle' \gset
 
@@ -90,11 +91,11 @@ select pg_temp.ok((select min(price_centavos) from public.fares) > 1, 'passenger
 select pg_temp.ok((select count(*) from public.fares) > 0, 'passenger reads fares');
 update public.profiles set phone = '09171234567' where id = auth.uid();
 
-insert into public.travelers (account_id, is_account_holder, full_name, address, birth_date, contact_number, discount_type_id)
-values (auth.uid(), true, 'Juan P. Dela Cruz', 'Calapan City', '1960-01-15', '09171234567', :'senior')
+insert into public.travelers (account_id, is_account_holder, full_name, address, birth_date, contact_number, discount_code)
+values (auth.uid(), true, 'Juan P. Dela Cruz', 'Calapan City', '1960-01-15', '09171234567', 'senior')
 returning id as juan \gset
-insert into public.travelers (account_id, full_name, address, birth_date, discount_type_id)
-values (auth.uid(), 'Maria Clara', 'Calapan City', '1995-06-01', :'regular')
+insert into public.travelers (account_id, full_name, address, birth_date, discount_code)
+values (auth.uid(), 'Maria Clara', 'Calapan City', '1995-06-01', 'regular')
 returning id as maria \gset
 select pg_temp.fails($$update public.travelers set id_status = 'verified'$$, 'passenger verifies own ID');
 
@@ -236,7 +237,9 @@ select pg_temp.act_as('a0000000-0000-4000-8000-000000000004');
 select public.admin_set_suspended('a0000000-0000-4000-8000-000000000001', false);
 select pg_temp.ok((select not suspended and mismatch_count = 0 from public.profiles
   where id = 'a0000000-0000-4000-8000-000000000001'), 'admin reinstates');
-select pg_temp.ok((select count(*) from public.account_directory()) >= 4, 'admin lists accounts with emails');
+select pg_temp.ok((select count(*) from public.account_directory()) = 3, 'admin lists company members and passengers who booked with it');
+select pg_temp.ok(not exists (select 1 from public.account_directory() where id = 'a0000000-0000-4000-8000-000000000002'),
+  'passengers who never booked with the company are not listed');
 select pg_temp.fails(format('select public.admin_set_role(%L, %L)', 'a0000000-0000-4000-8000-000000000004', 'staff'),
   'the last admin can''t demote themselves');
 update public.fares set price_centavos = price_centavos where route_id = :'route_id';
@@ -249,6 +252,38 @@ update public.reservations set expires_at = now() - interval '1 minute' where id
 select private.run_maintenance();
 select pg_temp.ok((select status from public.reservations where id = :'res3') = 'expired', 'unpaid reservation expires');
 select pg_temp.ok((select status from public.tickets where reservation_id = :'res3') = 'cancelled', 'expired tickets free seats');
+
+-- ------------------------------------------------------------ multi-company
+-- A ferry company registers itself: sign-up metadata with "company" makes a company and its admin.
+select pg_temp.as_postgres();
+insert into auth.users (id, instance_id, aud, role, email, raw_user_meta_data, created_at, updated_at)
+values ('a0000000-0000-4000-8000-000000000005', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
+  'barkode-test-otherco@example.com', '{"full_name":"Other Owner","company":{"name":"Other Ferries Inc.","contact_phone":"09170000000"}}', now(), now());
+select company_id as otherco from public.profiles where id = 'a0000000-0000-4000-8000-000000000005' \gset
+select pg_temp.ok((select role from public.profiles where id = 'a0000000-0000-4000-8000-000000000005') = 'admin'
+  and :'otherco' is not null, 'company sign-up makes the user that company''s admin');
+select pg_temp.ok((select count(*) from public.discount_types where company_id = :'otherco') = 4
+  and (select count(*) from public.accommodation_classes where company_id = :'otherco') = 3, 'new company gets default fare types and classes');
+select pg_temp.ok(not public.company_name_available('other ferries inc.'), 'company names are unique, ignoring case');
+
+-- The other company sees none of the sample company's passengers and can't use its tickets.
+select pg_temp.act_as('a0000000-0000-4000-8000-000000000005');
+select pg_temp.ok((select count(*) from public.tickets) = 0, 'other company sees no foreign tickets');
+select pg_temp.ok((select count(*) from public.travelers) = 0, 'other company sees no foreign travelers');
+select pg_temp.ok((select count(*) from public.analytics_trips) = 0, 'other company analytics are empty');
+select pg_temp.ok((public.booth_scan(:'qr') ->> 'reason') = 'other_company', 'foreign ticket refused at the booth');
+select pg_temp.fails(format('select public.issue_reservation(%L)', :'res_id'), 'issue a foreign reservation');
+select pg_temp.fails(format('select public.admin_set_role(%L, %L)', 'a0000000-0000-4000-8000-000000000003', 'admin'), 'promote another company''s staff');
+update public.fares set price_centavos = 1;
+update public.routes set duration_min = 1;
+select pg_temp.as_postgres();
+select pg_temp.ok((select min(price_centavos) from public.fares) > 1 and (select min(duration_min) from public.routes) > 1,
+  'another company can''t change the sample company''s fares or routes');
+select pg_temp.act_as('a0000000-0000-4000-8000-000000000005');
+insert into public.vessels (name) values ('MV Other Star') returning company_id as vessel_co \gset
+select pg_temp.ok(:'vessel_co' = :'otherco', 'new vessel defaults to the admin''s company');
+select pg_temp.fails(format($$insert into public.vessel_seats (vessel_id, class_id, seats) select id, %L, 10 from public.vessels where name = 'MV Other Star'$$, :'eco'),
+  'seats in another company''s class');
 
 -- ------------------------------------------------------------ anon
 select pg_temp.act_as(null);

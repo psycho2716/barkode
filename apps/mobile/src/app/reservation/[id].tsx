@@ -14,7 +14,7 @@ export default function ReservationScreen() {
     const [reservation, tickets, services] = await Promise.all([
       supabase
         .from("reservations")
-        .select("*, trip:trips(id, route_id, departs_at, status, vessel:vessels(name), route:routes(origin:ports!routes_origin_port_id_fkey(name), destination:ports!routes_destination_port_id_fkey(name)))")
+        .select("*, company:companies(name, contact_phone), trip:trips(id, route_id, departs_at, status, vessel:vessels(name), route:routes(origin:ports!routes_origin_port_id_fkey(name), destination:ports!routes_destination_port_id_fkey(name)))")
         .eq("id", id)
         .single(),
       supabase.from("tickets").select("id, full_name, age, fare_centavos, status, class:accommodation_classes(name), discount:discount_types(name, code)").eq("reservation_id", id).order("created_at"),
@@ -66,6 +66,7 @@ export default function ReservationScreen() {
       <Card>
         <T bold size={18}>{data.trip?.route?.origin?.name} → {data.trip?.route?.destination?.name}</T>
         <T>{data.trip ? formatManila(data.trip.departs_at) : ""} · {data.trip?.vessel?.name}</T>
+        <T muted size={13}>{data.company?.name}{data.company?.contact_phone ? ` · ${data.company.contact_phone}` : ""}</T>
         <View style={{ flexDirection: "row", gap: 8 }}><Status status={data.status} />{data.trip?.status !== "scheduled" ? <Status status={data.trip?.status ?? ""} /> : null}</View>
       </Card>
 

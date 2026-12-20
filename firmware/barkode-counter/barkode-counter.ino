@@ -56,6 +56,7 @@ bool poll() {
   HTTPClient http;
   String url = String(SUPABASE_URL) +
                "/rest/v1/counter_board?select=seats_left,departs_local&origin_port_id=eq." + ORIGIN_PORT_ID +
+               "&company_id=eq." + COMPANY_ID +
                "&order=departs_at.asc&limit=1";
   if (!http.begin(client, url)) return false;
   http.addHeader("apikey", SUPABASE_PUBLISHABLE_KEY);

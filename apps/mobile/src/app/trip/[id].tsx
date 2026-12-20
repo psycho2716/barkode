@@ -17,15 +17,15 @@ interface ServiceLine { serviceRateId: string; quantity: string; plate: string }
 function useReserveData(id: string, from: string | undefined) {
   return useQuery(async () => {
     const trip = must(
-      await supabase.from("trips").select("id, route_id, departs_at, status, vessel:vessels(name), route:routes(origin:ports!routes_origin_port_id_fkey(name), destination:ports!routes_destination_port_id_fkey(name))").eq("id", id).single(),
+      await supabase.from("trips").select("id, route_id, company_id, departs_at, status, company:companies(name), vessel:vessels(name), route:routes(origin:ports!routes_origin_port_id_fkey(name), destination:ports!routes_destination_port_id_fkey(name))").eq("id", id).single(),
     );
     const [seats, fares, travelers, services, classes, discounts, previous] = await Promise.all([
       supabase.from("trip_availability").select("class_id, seats_left").eq("trip_id", id),
       supabase.from("fares").select("class_id, price_centavos").eq("route_id", trip.route_id),
       supabase.from("travelers").select("*").order("is_account_holder", { ascending: false }).order("created_at"),
       supabase.from("service_rates").select("id, name, price_centavos, needs_plate_number").eq("route_id", trip.route_id).eq("active", true).order("price_centavos"),
-      supabase.from("accommodation_classes").select("id, name").order("sort_order"),
-      supabase.from("discount_types").select("id, name, code"),
+      supabase.from("accommodation_classes").select("id, name").eq("company_id", trip.company_id).order("sort_order"),
+      supabase.from("discount_types").select("id, name, code, percent").eq("company_id", trip.company_id),
       from
         ? supabase.from("reservations").select("tickets(traveler_id, class_id, status), reservation_services(service_rate_id, quantity, plate_number, service:service_rates(name))").eq("id", from).single()
         : Promise.resolve({ data: null, error: null }),
@@ -118,6 +118,7 @@ function ReserveForm({ id, data, loading, refresh, suspended }: { id: string; da
       <Card>
         <T bold size={18}>{trip.route?.origin?.name} → {trip.route?.destination?.name}</T>
         <T>{formatManila(trip.departs_at)} · {trip.vessel?.name}</T>
+        <T muted size={13}>Operated by {trip.company?.name}</T>
         {!open ? <Notice>Reservations for this trip are closed. Walk-ins may still be possible at the booth.</Notice> : null}
       </Card>
       {suspended ? <Notice tone="danger">Your account is suspended from reserving after 3 ID mismatches. Ask the ferry office to review it.</Notice> : null}
@@ -131,7 +132,7 @@ function ReserveForm({ id, data, loading, refresh, suspended }: { id: string; da
       ) : null}
       {data.travelers.map((tr) => {
         const on = tr.id in chosen;
-        const disc = data.discounts.find((d) => d.id === tr.discount_type_id);
+        const disc = data.discounts.find((d) => d.code === tr.discount_code);
         const q = shownQuote?.passengers.find((p) => p.traveler_id === tr.id);
         return (
           <Card key={tr.id} accessibilityRole="checkbox" accessibilityState={{ checked: on }} accessibilityLabel={`${tr.full_name}, ${on ? "travelling" : "not travelling"}`} onPress={() => setChosen((all) => {
@@ -144,7 +145,7 @@ function ReserveForm({ id, data, loading, refresh, suspended }: { id: string; da
               <Checkbox checked={on} label={tr.full_name} />
               <Status status={tr.id_status} />
             </View>
-            <T muted size={13}>{disc?.name ?? "Regular"} fare requested</T>
+            <T muted size={13}>{disc?.name ?? "Regular"} fare requested{disc && Number(disc.percent) > 0 ? ` (−${Number(disc.percent)}% with a verified ID)` : ""}</T>
             {on ? (
               <>
                 <Choice value={chosen[tr.id] ?? ""} onChange={(v) => setChosen((all) => ({ ...all, [tr.id]: v }))} options={classOptions} />

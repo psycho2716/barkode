@@ -16,9 +16,19 @@ describe("phMobile", () => {
 
 describe("travelerInput", () => {
   it("trims and validates", () => {
-    const t = travelerInput.parse({ fullName: "  Juan Dela Cruz ", address: "Calapan City", birthDate: "1990-01-02", contactNumber: "09171234567", discountTypeId: uuid(1) });
+    const t = travelerInput.parse({ fullName: "  Juan Dela Cruz ", address: "Calapan City", birthDate: "1990-01-02", contactNumber: "09171234567", discountCode: "senior" });
     expect(t.fullName).toBe("Juan Dela Cruz");
     expect(travelerInput.safeParse({ ...t, birthDate: "01/02/1990" }).success).toBe(false);
+  });
+});
+
+describe("companyRegistrationInput", () => {
+  it("needs a company name, address, admin and a strong password", async () => {
+    const { companyRegistrationInput } = await import("../src");
+    const ok = { companyName: "Island Ferries Inc.", address: "Pier 1, Calapan City", adminName: "Ana Cruz", email: "ana@island.ph", password: "long-enough-pw" };
+    expect(companyRegistrationInput.safeParse(ok).success).toBe(true);
+    expect(companyRegistrationInput.safeParse({ ...ok, password: "short" }).success).toBe(false);
+    expect(companyRegistrationInput.safeParse({ ...ok, companyName: " " }).success).toBe(false);
   });
 });
 

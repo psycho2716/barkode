@@ -16,6 +16,7 @@ const adminLinks = [
   { href: "/admin/fleet", label: "Vessels & classes" },
   { href: "/admin/discounts", label: "Discounts" },
   { href: "/admin/accounts", label: "Accounts" },
+  { href: "/admin/company", label: "Company" },
 ];
 
 function isActive(path: string, href: string) {

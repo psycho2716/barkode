@@ -74,3 +74,13 @@ export type IdVerificationMethod = (typeof ID_VERIFICATION_METHODS)[number];
 /** Codes of the seeded discount types. Admins may change percents but not codes. */
 export const DISCOUNT_CODES = ["regular", "student", "senior", "pwd"] as const;
 export type DiscountCode = (typeof DISCOUNT_CODES)[number];
+
+export const DISCOUNT_LABELS: Record<DiscountCode, string> = {
+  regular: "Regular",
+  student: "Student",
+  senior: "Senior citizen",
+  pwd: "Person with disability",
+};
+
+/** The sample company that owns the seed data (migration 700). */
+export const SAMPLE_COMPANY_ID = "5a3b1e00-0000-4000-8000-000000000001";

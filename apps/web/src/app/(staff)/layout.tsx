@@ -8,7 +8,7 @@ export default async function StaffLayout({ children }: LayoutProps<"/">) {
   const user = (
     <form action={signOut} className="flex items-center justify-between gap-3 px-1 text-sm text-slate-500">
       <span className="min-w-0 truncate">
-        {session.profile.full_name || session.email} · {session.profile.role}
+        <span className="font-medium text-slate-700 dark:text-slate-200">{session.company.name}</span> · {session.profile.full_name || session.email} · {session.profile.role}
       </span>
       <button className="shrink-0 rounded-md px-2 py-1 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-sea-600 dark:hover:bg-slate-800">
         Sign out

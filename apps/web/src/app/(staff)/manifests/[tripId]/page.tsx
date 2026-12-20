@@ -8,7 +8,7 @@ import { PrintButton } from "./print-button";
 export const metadata = { title: "Manifest · barKode" };
 
 export default async function ManifestPage({ params, searchParams }: PageProps<"/manifests/[tripId]">) {
-  await requireStaff();
+  const { companyId } = await requireStaff();
   const { tripId } = await params;
   const { all } = await searchParams;
   const supabase = await createClient();
@@ -16,6 +16,7 @@ export default async function ManifestPage({ params, searchParams }: PageProps<"
     .from("trips")
     .select("id, departs_at, status, vessel:vessels(name), route:routes(origin:ports!routes_origin_port_id_fkey(name), destination:ports!routes_destination_port_id_fkey(name))")
     .eq("id", tripId)
+    .eq("company_id", companyId)
     .maybeSingle();
   if (!trip) notFound();
   const statuses = all ? ["reserved", "issued", "boarded", "no_show", "cancelled"] : ["reserved", "issued", "boarded", "no_show"];

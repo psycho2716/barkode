@@ -15,19 +15,22 @@ export default async function AccountsPage({ searchParams }: PageProps<"/admin/a
   const supabase = await createClient();
   const { data: accounts } = await supabase.rpc("account_directory");
   const shown = (accounts ?? []).filter((a) =>
-    filter === "staff" ? a.role !== "passenger" : filter === "suspended" ? a.suspended : true,
+    filter === "staff" ? a.is_member : filter === "passengers" ? !a.is_member : filter === "suspended" ? a.suspended : true,
   );
   const canCreate = supabaseSecretKey() !== null;
 
   return (
     <>
-      <PageHeader title="Accounts" description="Passengers sign up in the app. Staff and admin accounts are created here." />
+      <PageHeader
+        title="Accounts"
+        description={`${session.company.name} staff, and the passengers who have booked with you. Passengers sign up in the app; staff accounts are created here.`}
+      />
       <div className="grid grid-cols-1 gap-6 [&>*]:min-w-0 lg:grid-cols-[1fr_320px]">
         <Card
           title={`${shown.length} account${shown.length === 1 ? "" : "s"}`}
           actions={
             <nav className="flex gap-1 text-sm">
-              {[["", "All"], ["staff", "Staff"], ["suspended", "Suspended"]].map(([v, label]) => (
+              {[["", "All"], ["staff", "Staff"], ["passengers", "Passengers"], ["suspended", "Suspended"]].map(([v, label]) => (
                 <a key={v} href={v ? `?filter=${v}` : "?"} className={`rounded-md px-2 py-1 ${(filter ?? "") === v ? "bg-slate-200 dark:bg-slate-800" : "hover:bg-slate-100 dark:hover:bg-slate-800"}`}>
                   {label}
                 </a>

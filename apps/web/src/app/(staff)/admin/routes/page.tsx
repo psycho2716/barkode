@@ -9,7 +9,7 @@ export const metadata = { title: "Routes & fares · barKode" };
 const pesos = (centavos: number | undefined) => (centavos === undefined ? "" : (centavos / 100).toFixed(2));
 
 export default async function RoutesPage({ searchParams }: PageProps<"/admin/routes">) {
-  await requireAdmin();
+  const { companyId } = await requireAdmin();
   const { route: routeParam } = await searchParams;
   const supabase = await createClient();
   const [{ data: ports }, { data: routes }, { data: classes }, { data: fares }, { data: services }] = await Promise.all([
@@ -17,10 +17,11 @@ export default async function RoutesPage({ searchParams }: PageProps<"/admin/rou
     supabase
       .from("routes")
       .select("*, origin:ports!routes_origin_port_id_fkey(name), destination:ports!routes_destination_port_id_fkey(name)")
+      .eq("company_id", companyId)
       .order("created_at"),
-    supabase.from("accommodation_classes").select("*").order("sort_order"),
-    supabase.from("fares").select("*"),
-    supabase.from("service_rates").select("*").order("price_centavos"),
+    supabase.from("accommodation_classes").select("*").eq("company_id", companyId).order("sort_order"),
+    supabase.from("fares").select("*, route:routes!inner(company_id)").eq("route.company_id", companyId),
+    supabase.from("service_rates").select("*, route:routes!inner(company_id)").eq("route.company_id", companyId).order("price_centavos"),
   ]);
   const selected = routes?.find((r) => r.id === routeParam) ?? routes?.[0];
   const fareOf = (routeId: string, classId: string) =>

@@ -1,4 +1,5 @@
--- barKode sample data (placeholder until the ferry company supplies real routes, vessels and fares).
+-- barKode sample data: one sample company, "Sample Ferry Lines" (created by migration 700 with a fixed id),
+-- with its routes, vessels, fares and trips. Real companies register on the dashboard and enter their own.
 -- Safe to run more than once: reference rows upsert by name, and trips skip existing (vessel, departure) pairs.
 -- Prices are integer centavos. Departure times are Asia/Manila wall-clock times.
 
@@ -9,17 +10,17 @@ insert into public.ports (name, city) values
   ('Allen Port', 'Allen, Northern Samar')
 on conflict (name) do update set city = excluded.city;
 
-insert into public.accommodation_classes (name, sort_order) values
-  ('Economy', 1),
-  ('Tourist', 2),
-  ('Business', 3)
-on conflict (name) do update set sort_order = excluded.sort_order;
+insert into public.accommodation_classes (company_id, name, sort_order) values
+  ('5a3b1e00-0000-4000-8000-000000000001', 'Economy', 1),
+  ('5a3b1e00-0000-4000-8000-000000000001', 'Tourist', 2),
+  ('5a3b1e00-0000-4000-8000-000000000001', 'Business', 3)
+on conflict (company_id, name) do update set sort_order = excluded.sort_order;
 
-insert into public.vessels (name) values
-  ('MV Sample Voyager'),
-  ('MV Sample Horizon'),
-  ('MV Sample Pearl')
-on conflict (name) do nothing;
+insert into public.vessels (company_id, name) values
+  ('5a3b1e00-0000-4000-8000-000000000001', 'MV Sample Voyager'),
+  ('5a3b1e00-0000-4000-8000-000000000001', 'MV Sample Horizon'),
+  ('5a3b1e00-0000-4000-8000-000000000001', 'MV Sample Pearl')
+on conflict (company_id, name) do nothing;
 
 insert into public.vessel_seats (vessel_id, class_id, seats)
 select v.id, c.id, s.seats
@@ -28,12 +29,12 @@ from (values
   ('MV Sample Horizon', 'Economy', 250), ('MV Sample Horizon', 'Tourist', 100), ('MV Sample Horizon', 'Business', 30),
   ('MV Sample Pearl', 'Economy', 200), ('MV Sample Pearl', 'Tourist', 80)
 ) as s (vessel, class, seats)
-join public.vessels v on v.name = s.vessel
-join public.accommodation_classes c on c.name = s.class
+join public.vessels v on v.name = s.vessel and v.company_id = '5a3b1e00-0000-4000-8000-000000000001'
+join public.accommodation_classes c on c.name = s.class and c.company_id = '5a3b1e00-0000-4000-8000-000000000001'
 on conflict (vessel_id, class_id) do update set seats = excluded.seats;
 
-insert into public.routes (origin_port_id, destination_port_id, duration_min)
-select o.id, d.id, r.duration_min
+insert into public.routes (company_id, origin_port_id, destination_port_id, duration_min)
+select '5a3b1e00-0000-4000-8000-000000000001', o.id, d.id, r.duration_min
 from (values
   ('Batangas Port', 'Calapan Port', 150),
   ('Calapan Port', 'Batangas Port', 150),
@@ -42,7 +43,7 @@ from (values
 ) as r (origin, destination, duration_min)
 join public.ports o on o.name = r.origin
 join public.ports d on d.name = r.destination
-on conflict (origin_port_id, destination_port_id) do update set duration_min = excluded.duration_min;
+on conflict (company_id, origin_port_id, destination_port_id) do update set duration_min = excluded.duration_min;
 
 -- Fares per route and class.
 insert into public.fares (route_id, class_id, price_centavos)
@@ -56,18 +57,17 @@ from (values
 join public.ports o on o.name = f.origin
 join public.ports d on d.name = f.destination
 join public.routes rt on rt.origin_port_id = o.id and rt.destination_port_id = d.id
-join public.accommodation_classes c on c.name = f.class
+  and rt.company_id = '5a3b1e00-0000-4000-8000-000000000001'
+join public.accommodation_classes c on c.name = f.class and c.company_id = '5a3b1e00-0000-4000-8000-000000000001'
 on conflict (route_id, class_id) do update set price_centavos = excluded.price_centavos;
 
 -- Discounts: 20% for students (RA 11314), seniors (RA 9994) and PWDs (RA 10754). Admins can change percents.
-insert into public.discount_types (code, name, percent, requires_id, min_age, required_id_type, sort_order) values
-  ('regular', 'Regular', 0, false, null, null, 1),
-  ('student', 'Student', 20, true, null, 'school_id', 2),
-  ('senior', 'Senior citizen', 20, true, 60, null, 3),
-  ('pwd', 'Person with disability', 20, true, null, 'pwd_id', 4)
-on conflict (code) do update set
-  name = excluded.name, requires_id = excluded.requires_id, min_age = excluded.min_age,
-  required_id_type = excluded.required_id_type, sort_order = excluded.sort_order;
+insert into public.discount_types (company_id, code, name, percent, requires_id, min_age, required_id_type, sort_order) values
+  ('5a3b1e00-0000-4000-8000-000000000001', 'regular', 'Regular', 0, false, null, null, 1),
+  ('5a3b1e00-0000-4000-8000-000000000001', 'student', 'Student', 20, true, null, 'school_id', 2),
+  ('5a3b1e00-0000-4000-8000-000000000001', 'senior', 'Senior citizen', 20, true, 60, null, 3),
+  ('5a3b1e00-0000-4000-8000-000000000001', 'pwd', 'Person with disability', 20, true, null, 'pwd_id', 4)
+on conflict (company_id, code) do nothing;
 
 -- Vehicle and cargo rates per route.
 insert into public.service_rates (route_id, name, price_centavos, needs_plate_number)
@@ -102,5 +102,6 @@ cross join (values
 join public.ports o on o.name = s.origin
 join public.ports dp on dp.name = s.destination
 join public.routes rt on rt.origin_port_id = o.id and rt.destination_port_id = dp.id
-join public.vessels v on v.name = s.vessel
+  and rt.company_id = '5a3b1e00-0000-4000-8000-000000000001'
+join public.vessels v on v.name = s.vessel and v.company_id = '5a3b1e00-0000-4000-8000-000000000001'
 on conflict (vessel_id, departs_at) do nothing;

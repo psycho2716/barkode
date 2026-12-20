@@ -30,7 +30,10 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
           </ActionForm>
         </div>
         <p className="mt-4 text-center text-sm"><a href="/forgot-password" className="text-sea-700 hover:underline">Forgot password?</a></p>
-        <p className="mt-2 text-center text-xs text-slate-500">Staff accounts are created by an admin.</p>
+        <p className="mt-2 text-center text-sm text-slate-600 dark:text-slate-400">
+          Run a ferry line? <a href="/register" className="text-sea-700 hover:underline dark:text-sea-100">Register your company</a>
+        </p>
+        <p className="mt-2 text-center text-xs text-slate-500">Staff accounts are created by their company&rsquo;s admin.</p>
       </div>
     </main>
   );

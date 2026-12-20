@@ -12,6 +12,11 @@ async function db() {
   return createClient();
 }
 
+async function dbWithCompany() {
+  const { companyId } = await requireAdmin();
+  return { supabase: await createClient(), companyId };
+}
+
 // ------------------------------------------------------------------ ports and routes
 export async function addPort(_p: ActionResult, form: FormData): Promise<ActionResult> {
   const name = str(form, "name");
@@ -179,12 +184,14 @@ export async function createTrips(_p: ActionResult, form: FormData): Promise<Act
     return fail("Check the date and time.");
   }
   if (new Date(first) < new Date()) return fail("That departure is in the past.");
+  const { supabase, companyId } = await dbWithCompany();
   const rows = Array.from({ length: days }, (_, i) => ({
+    company_id: companyId,
     route_id: routeId,
     vessel_id: vesselId,
     departs_at: new Date(new Date(first).getTime() + i * 86_400_000).toISOString(),
   }));
-  const { error, count } = await (await db())
+  const { error, count } = await supabase
     .from("trips")
     .upsert(rows, { onConflict: "vessel_id,departs_at", ignoreDuplicates: true, count: "exact" });
   if (error) return fail(error);
@@ -212,7 +219,7 @@ export async function setSuspended(userId: string, suspended: boolean): Promise<
 
 /** Create a confirmed staff or admin account with a temporary password (needs SUPABASE_SECRET_KEY). */
 export async function createStaffAccount(_p: ActionResult, form: FormData): Promise<ActionResult> {
-  await requireAdmin();
+  const { companyId } = await requireAdmin();
   const email = str(form, "email");
   const fullName = str(form, "full_name");
   const password = str(form, "password");
@@ -228,8 +235,30 @@ export async function createStaffAccount(_p: ActionResult, form: FormData): Prom
     user_metadata: { full_name: fullName },
   });
   if (error) return fail(error);
-  const { error: roleError } = await service.from("profiles").update({ role }).eq("id", data.user.id);
+  const { error: roleError } = await service.from("profiles").update({ role, company_id: companyId }).eq("id", data.user.id);
   if (roleError) return fail(roleError);
   revalidatePath("/admin/accounts");
   return ok(`Created ${email} as ${role}. Give them the temporary password in person.`);
+}
+
+// ------------------------------------------------------------------ company profile
+export async function saveCompany(_p: ActionResult, form: FormData): Promise<ActionResult> {
+  const { supabase, companyId } = await dbWithCompany();
+  const name = str(form, "name");
+  const contactEmail = str(form, "contact_email");
+  if (!name || name.length < 2) return fail("Enter the company name.");
+  if (!contactEmail || !/^[^@\s]+@[^@\s]+$/.test(contactEmail)) return fail("Enter a valid contact email.");
+  const { error } = await supabase
+    .from("companies")
+    .update({
+      name,
+      registration_no: str(form, "registration_no"),
+      contact_email: contactEmail,
+      contact_phone: str(form, "contact_phone"),
+      address: str(form, "address"),
+    })
+    .eq("id", companyId);
+  if (error) return fail(/duplicate key/.test(error.message) ? "Another company already uses that name." : error);
+  revalidatePath("/", "layout");
+  return ok("Company details saved. Passengers see the new name in the app.");
 }

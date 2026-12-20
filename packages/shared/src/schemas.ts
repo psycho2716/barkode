@@ -1,6 +1,6 @@
 /** Zod schemas for input shared by the app (reservations) and the dashboard (booth, walk-ins, admin). */
 import { z } from "zod";
-import { ID_TYPES, MAX_PASSENGERS_PER_RESERVATION } from "./constants";
+import { DISCOUNT_CODES, ID_TYPES, MAX_PASSENGERS_PER_RESERVATION } from "./constants";
 
 export const uuid = z.uuid();
 /** YYYY-MM-DD */
@@ -20,7 +20,8 @@ export const travelerInput = z.object({
   address: z.string().trim().min(5, "Enter the address").max(300),
   birthDate: isoDate,
   contactNumber: phMobile,
-  discountTypeId: uuid,
+  /** The fare type the traveler asks for; each ferry company sets its percent. */
+  discountCode: z.enum(DISCOUNT_CODES),
 });
 export type TravelerInput = z.infer<typeof travelerInput>;
 
@@ -41,6 +42,18 @@ export const reservationInput = z.object({
   services: z.array(reservationServiceInput).max(10).default([]),
 });
 export type ReservationInput = z.infer<typeof reservationInput>;
+
+/** A ferry company registering itself on the dashboard, with its first admin account. */
+export const companyRegistrationInput = z.object({
+  companyName: z.string().trim().min(2, "Enter the company name").max(120),
+  registrationNo: z.string().trim().max(80).optional(),
+  companyPhone: z.string().trim().max(30).optional(),
+  address: z.string().trim().min(5, "Enter the office address").max(300),
+  adminName: z.string().trim().min(2, "Enter your full name").max(120),
+  email: z.email("Enter a valid email"),
+  password: z.string().min(10, "Use at least 10 characters"),
+});
+export type CompanyRegistrationInput = z.infer<typeof companyRegistrationInput>;
 
 /** Walk-in entry at the booth: no account, details typed by staff. */
 export const walkInInput = z.object({

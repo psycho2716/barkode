@@ -9,7 +9,7 @@ import { createTrips, setTripStatus } from "../actions";
 export const metadata = { title: "Schedules · barKode" };
 
 export default async function TripsPage({ searchParams }: PageProps<"/admin/trips">) {
-  await requireAdmin();
+  const { companyId } = await requireAdmin();
   const { date: dateParam } = await searchParams;
   const date = typeof dateParam === "string" && /^\d{4}-\d{2}-\d{2}$/.test(dateParam) ? dateParam : manilaDate(new Date());
   const from = manilaDayRange(date).from;
@@ -19,14 +19,16 @@ export default async function TripsPage({ searchParams }: PageProps<"/admin/trip
     supabase
       .from("trips")
       .select("id, departs_at, status, route:routes(origin:ports!routes_origin_port_id_fkey(name), destination:ports!routes_destination_port_id_fkey(name)), vessel:vessels(name)")
+      .eq("company_id", companyId)
       .gte("departs_at", from)
       .lt("departs_at", to)
       .order("departs_at"),
     supabase
       .from("routes")
       .select("id, active, origin:ports!routes_origin_port_id_fkey(name), destination:ports!routes_destination_port_id_fkey(name)")
+      .eq("company_id", companyId)
       .eq("active", true),
-    supabase.from("vessels").select("id, name").eq("active", true).order("name"),
+    supabase.from("vessels").select("id, name").eq("company_id", companyId).eq("active", true).order("name"),
     supabase.from("trip_availability").select("trip_id, capacity, seats_left").gte("departs_at", from).lt("departs_at", to),
   ]);
   const seatTotals = new Map<string, { capacity: number; left: number }>();

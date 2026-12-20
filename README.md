@@ -24,7 +24,7 @@ The full plan (scope, data model, flows, roles and phases) is the Notion page *b
 - **QR codes** are `BK1.<base64url JSON>.<HMAC-SHA256>`, signed inside Postgres with a key generated into Supabase Vault (no one ever handles it). The booth's `booth_scan` checks the signature, then the reservation's current status, so edited, foreign, cancelled, expired and used codes are refused.
 - **ID checks**: the app reads the name and birth date with ML Kit on the phone; `submit_id_reading` compares them. A match verifies the traveler. A mismatch replaces the details with the ID's, drops unsupported discounts, re-prices unpaid tickets, and counts toward suspension at 3. Unreadable twice goes to staff review.
 - **Maintenance** (pg_cron, every 5 min): boarding opens an hour before departure, unpaid reservations expire 30 minutes before it, no-shows are marked at departure, and trips complete on arrival.
-- **Roles**: passenger, staff and admin, enforced by Row Level Security and checked again in every function.
+- **Companies and roles**: every vessel, route, trip and ticket belongs to a ferry company. Staff and admins belong to one company and see only its data; passengers belong to none and can book with any company. Enforced by Row Level Security and checked again in every function (a booth refuses another company's QR codes).
 
 ## Getting started
 
@@ -61,16 +61,13 @@ The Playwright suite creates and deletes `barkode-test-*` accounts and refuses t
 
 Hosted project: `barKode` (`lydwdeksznektmfqhvbs`, Singapore). Add a new file under `supabase/migrations/` (never edit an applied one), test it locally with `supabase db reset` and `pnpm db:test`, then apply it with `scripts/apply-migration.sh supabase/migrations/<file>.sql` (needs `SUPABASE_ACCESS_TOKEN`), run the Supabase security and performance advisors, and regenerate types with `pnpm gen:types`.
 
-### First admin
+### Ferry companies
 
-New accounts are passengers. To make the first admin, sign up (for example in the app), then run in the Supabase SQL editor:
-
-```sql
-update public.profiles set role = 'admin'
-where id = (select id from auth.users where email = 'you@example.com');
-```
-
-After that, admins create staff accounts and change roles on the dashboard's Accounts page.
+barKode serves many ferry companies. A company registers itself at **/register** on the dashboard
+(https://barkode-ferry.vercel.app/register): the form creates the company and its first admin account, and seeds the
+standard fare types (regular, student, senior, PWD) and three accommodation classes. That admin then adds vessels,
+routes, fares and schedules and creates booth staff accounts on the Accounts page. Each company's staff see only
+their own trips, tickets, passengers and analytics; passengers see every company's trips in the app.
 
 ### Environment variables
 

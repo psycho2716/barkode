@@ -1,4 +1,5 @@
 import { expect, type Page } from "@playwright/test";
+import { SAMPLE_COMPANY_ID } from "@barkode/shared";
 import { E2E_PASSWORD, serviceClient, signedInClient, users } from "./env";
 
 export async function signIn(page: Page, email: string) {
@@ -14,6 +15,7 @@ export async function upcomingTrip() {
     .from("trips")
     .select("id, route_id")
     .eq("status", "scheduled")
+    .eq("company_id", SAMPLE_COMPANY_ID)
     .gt("departs_at", new Date(Date.now() + 2 * 86_400_000).toISOString())
     .order("departs_at")
     .limit(1)
@@ -28,13 +30,12 @@ export async function passengerReservation(names: string[]) {
   const passenger = await signedInClient(users.passenger);
   const { data: me } = await passenger.auth.getUser();
   const svc = serviceClient();
-  const { data: regular } = await svc.from("discount_types").select("id").eq("code", "regular").single();
-  const { data: economy } = await svc.from("accommodation_classes").select("id").eq("name", "Economy").single();
+  const { data: economy } = await svc.from("accommodation_classes").select("id").eq("name", "Economy").eq("company_id", SAMPLE_COMPANY_ID).single();
   const travelerIds: string[] = [];
   for (const name of names) {
     const { data, error } = await passenger
       .from("travelers")
-      .insert({ account_id: me.user!.id, full_name: name, address: "Calapan City", birth_date: "1990-01-15", contact_number: "09171234567", discount_type_id: regular!.id })
+      .insert({ account_id: me.user!.id, full_name: name, address: "Calapan City", birth_date: "1990-01-15", contact_number: "09171234567", discount_code: "regular" })
       .select("id")
       .single();
     if (error) throw error;

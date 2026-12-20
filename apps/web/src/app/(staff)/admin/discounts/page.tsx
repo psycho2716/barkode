@@ -8,9 +8,9 @@ import { saveDiscount } from "../actions";
 export const metadata = { title: "Discounts · barKode" };
 
 export default async function DiscountsPage() {
-  await requireAdmin();
+  const { companyId } = await requireAdmin();
   const supabase = await createClient();
-  const { data: discounts } = await supabase.from("discount_types").select("*").order("sort_order");
+  const { data: discounts } = await supabase.from("discount_types").select("*").eq("company_id", companyId).order("sort_order");
   return (
     <>
       <PageHeader
