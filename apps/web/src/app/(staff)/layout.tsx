@@ -1,44 +1,74 @@
-import Link from "next/link";
-import { Nav } from "@/components/nav";
+import { LogOut } from "lucide-react";
+import { BrandLink } from "@/components/brand";
+import { MobileNav, SidebarNav } from "@/components/nav";
+import { focusRing, cn } from "@/components/ui";
 import { requireStaff } from "@/lib/auth";
 import { signOut } from "../login/actions";
 
+const roleLabel = { admin: "Admin", staff: "Booth staff", passenger: "Passenger" } as const;
+
 export default async function StaffLayout({ children }: LayoutProps<"/">) {
   const session = await requireStaff();
-  const user = (
-    <form action={signOut} className="flex items-center justify-between gap-3 px-1 text-sm text-slate-500">
-      <span className="min-w-0 truncate">
-        <span className="font-medium text-slate-700 dark:text-slate-200">{session.company.name}</span> · {session.profile.full_name || session.email} · {session.profile.role}
-      </span>
-      <button className="shrink-0 rounded-md px-2 py-1 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-sea-600 dark:hover:bg-slate-800">
-        Sign out
-      </button>
-    </form>
+  const isAdmin = session.profile.role === "admin";
+  const name = session.profile.full_name || session.email;
+  const account = (
+    <div className="flex items-center justify-between gap-3 px-6">
+      <div className="min-w-0 text-sm">
+        <p className="truncate font-medium text-ink">{name}</p>
+        <p className="truncate text-xs text-muted">{roleLabel[session.profile.role]}</p>
+      </div>
+      <form action={signOut}>
+        <button
+          aria-label="Sign out"
+          title="Sign out"
+          className={cn("inline-flex size-9 cursor-pointer items-center justify-center rounded-md text-muted hover:bg-surface-2 hover:text-ink", focusRing)}
+        >
+          <LogOut aria-hidden className="size-4" strokeWidth={1.75} />
+        </button>
+      </form>
+    </div>
   );
+  const company = (
+    <div className="px-6">
+      <p className="text-[11px] font-medium tracking-wider text-muted uppercase">Company</p>
+      <p className="mt-0.5 truncate text-sm font-medium text-ink" title={session.company.name}>{session.company.name}</p>
+    </div>
+  );
+
   return (
-    <div className="flex min-h-full flex-1 flex-col">
+    <div className="min-h-full flex-1 lg:grid lg:grid-cols-[248px_minmax(0,1fr)]">
       <a
         href="#main"
-        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-white focus:px-3 focus:py-2 focus:text-sm focus:shadow"
+        className="sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 focus:z-50 focus:rounded-md focus:bg-surface focus:px-3 focus:py-2 focus:text-sm focus:shadow"
       >
         Skip to content
       </a>
-      <header className="no-print border-b border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-950">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3">
-          <div className="flex min-w-0 items-center gap-4">
-            <Link href="/" className="flex shrink-0 items-center gap-2 text-lg font-bold tracking-tight text-sea-700 dark:text-sea-100" translate="no">
-              {/* eslint-disable-next-line @next/next/no-img-element -- small static logo */}
-              <img src="/logo.svg" alt="" width={32} height={32} className="h-8 w-8" />
-              barKode
-            </Link>
-            <Nav isAdmin={session.profile.role === "admin"} user={user} />
-          </div>
-          <div className="hidden lg:block">{user}</div>
+
+      <div className="no-print hidden border-r border-line bg-surface lg:block">
+      <aside className="sticky top-0 flex h-dvh flex-col">
+        <div className="flex h-14 items-center border-b border-line px-6">
+          <BrandLink />
         </div>
-      </header>
-      <main id="main" className="mx-auto w-full max-w-7xl min-w-0 flex-1 overflow-x-hidden px-4 py-6">
-        {children}
-      </main>
+        <div className="border-b border-line py-3">{company}</div>
+        <div className="flex-1 overflow-y-auto pb-4">
+          <SidebarNav isAdmin={isAdmin} />
+        </div>
+        <div className="border-t border-line py-3 [&>div]:pr-4">{account}</div>
+      </aside>
+      </div>
+
+      <div className="flex min-w-0 flex-col">
+        <header className="no-print sticky top-0 z-20 flex h-14 items-center justify-between gap-3 border-b border-line bg-surface px-4 lg:hidden">
+          <BrandLink />
+          <MobileNav
+            isAdmin={isAdmin}
+            footer={<div className="flex flex-col gap-4">{company}{account}</div>}
+          />
+        </header>
+        <main id="main" className="mx-auto w-full max-w-[1200px] min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+          {children}
+        </main>
+      </div>
     </div>
   );
 }

@@ -1,18 +1,28 @@
+import {
+  IBMPlexSans_400Regular,
+  IBMPlexSans_500Medium,
+  IBMPlexSans_600SemiBold,
+  useFonts,
+} from "@expo-google-fonts/ibm-plex-sans";
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { AuthProvider, useAuth } from "@/lib/auth";
 import { Loading } from "@/components/ui";
-import { useColors } from "@/lib/theme";
+import { fonts, useColors } from "@/lib/theme";
 
 function RootStack() {
   const { session, loading } = useAuth();
+  const [fontsLoaded, fontError] = useFonts({ IBMPlexSans_400Regular, IBMPlexSans_500Medium, IBMPlexSans_600SemiBold });
   const c = useColors();
-  if (loading) return <Loading />;
+  // Fall back to the system font if the bundled fonts fail to load rather than blocking the app.
+  if (loading || (!fontsLoaded && !fontError)) return <Loading />;
   return (
     <Stack
       screenOptions={{
         headerStyle: { backgroundColor: c.card },
         headerTintColor: c.text,
+        headerTitleStyle: { fontFamily: fonts.semibold, fontSize: 17 },
+        headerShadowVisible: false,
         contentStyle: { backgroundColor: c.background },
         headerBackButtonDisplayMode: "minimal",
       }}

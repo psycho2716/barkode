@@ -52,16 +52,16 @@ export function ResetForm() {
     setStage("done");
   };
 
-  if (stage === "checking") return <p className="text-sm text-slate-500">Checking your link…</p>;
+  if (stage === "checking") return <p className="text-sm text-muted">Checking your link…</p>;
   if (stage === "invalid")
     return (
-      <p role="alert" className="text-sm text-red-700">
+      <p role="alert" className="text-sm text-bad">
         {message ?? "This reset link is invalid or has expired."} Request a new one from the app or the sign-in page.
       </p>
     );
   if (stage === "done")
     return (
-      <p role="status" className="text-sm text-emerald-700">
+      <p role="status" className="text-sm text-ok">
         Your password is updated. Passengers: sign in in the barKode app. Staff: <a className="underline" href="/login">sign in to the dashboard</a>.
       </p>
     );
@@ -73,7 +73,7 @@ export function ResetForm() {
       <Field label="Confirm new password">
         <Input type="password" autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} required />
       </Field>
-      {message && <p role="alert" className="text-sm text-red-700">{message}</p>}
+      {message && <p role="alert" className="text-sm text-bad">{message}</p>}
       <Button type="submit" disabled={busy}>{busy ? "Saving…" : "Save new password"}</Button>
     </form>
   );

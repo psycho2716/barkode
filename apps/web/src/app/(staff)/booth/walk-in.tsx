@@ -54,7 +54,7 @@ export function WalkInForm({ trips, classes, discounts, fares, services }: { tri
       }
     });
 
-  if (!trips.length) return <Card title="Walk-in"><p className="text-sm text-slate-500">No open trips today or tomorrow.</p></Card>;
+  if (!trips.length) return <Card title="Walk-in"><p className="text-sm text-muted">No open trips today or tomorrow.</p></Card>;
 
   return (
     <Card title="Walk-in passengers" description="For passengers without a QR code. Take payment first: walk-in tickets are issued at once.">
@@ -65,13 +65,13 @@ export function WalkInForm({ trips, classes, discounts, fares, services }: { tri
           </Select>
         </Field>
         {pax.map((p, i) => (
-          <fieldset key={i} className="grid grid-cols-2 gap-2 rounded-md border border-slate-200 p-3 sm:grid-cols-6 dark:border-slate-800">
-            <legend className="px-1 text-xs text-slate-500">Passenger {i + 1}</legend>
+          <fieldset key={i} className="grid grid-cols-2 gap-3 rounded-md border border-line p-3 sm:grid-cols-4">
+            <legend className="px-1 text-xs font-medium text-muted">Passenger {i + 1}</legend>
             <Field label="Full name" className="col-span-2"><Input value={p.fullName} onChange={(e) => update(i, { fullName: e.target.value })} /></Field>
             <Field label="Address" className="col-span-2"><Input value={p.address} onChange={(e) => update(i, { address: e.target.value })} /></Field>
             <Field label="Age"><Input inputMode="numeric" value={p.age} onChange={(e) => update(i, { age: e.target.value })} /></Field>
             <Field label="Mobile"><Input value={p.contactNumber} placeholder="Optional" onChange={(e) => update(i, { contactNumber: e.target.value })} /></Field>
-            <Field label="Class" className="col-span-2 sm:col-span-3">
+            <Field label="Class" className="col-span-2">
               <Select value={p.classId} onChange={(e) => update(i, { classId: e.target.value })}>
                 {classes.filter((c) => fareOf(c.id) !== undefined).map((c) => <option key={c.id} value={c.id}>{c.name} · {formatPeso(fareOf(c.id)!)}</option>)}
               </Select>
@@ -104,13 +104,13 @@ export function WalkInForm({ trips, classes, discounts, fares, services }: { tri
             <Button variant="secondary" onClick={() => setSvcs([...svcs, { serviceRateId: routeServices[0]!.id, quantity: "1", plateNumber: "" }])}>Add vehicle or cargo</Button>
           )}
         </div>
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-3 dark:border-slate-800">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3">
           <p className="text-lg font-semibold">Total due: {formatPeso(preview)}</p>
           <Button onClick={submit} disabled={pending}>{pending ? "Saving…" : "Issue walk-in tickets"}</Button>
         </div>
-        {result?.error && <p role="alert" className="text-sm text-red-700">{result.error}</p>}
+        {result?.error && <p role="alert" className="text-sm text-bad">{result.error}</p>}
         {result?.reservationId && (
-          <p role="status" className="text-sm text-emerald-700">
+          <p role="status" className="text-sm text-ok">
             Issued {result.passengers} ticket(s), {formatPeso(result.total ?? 0)}. They are on the trip manifest.
           </p>
         )}

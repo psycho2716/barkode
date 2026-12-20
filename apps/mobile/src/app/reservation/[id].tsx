@@ -70,12 +70,18 @@ export default function ReservationScreen() {
         <View style={{ flexDirection: "row", gap: 8 }}><Status status={data.status} />{data.trip?.status !== "scheduled" ? <Status status={data.trip?.status ?? ""} /> : null}</View>
       </Card>
 
+      {/* The pass is always light, so scanners read it in dark mode too. */}
       {qr && !allBoarded ? (
-        <Card style={{ alignItems: "center", backgroundColor: "#ffffff" }}>
-          <View accessible accessibilityLabel="Reservation QR code">
-            <QRCode value={qr} size={Math.min(width - 64, 360)} ecl="L" quietZone={12} />
+        <Card style={{ alignItems: "center", backgroundColor: "#ffffff", borderColor: "#e1e5ea", padding: 0, gap: 0 }}>
+          <View style={{ alignSelf: "stretch", flexDirection: "row", justifyContent: "space-between", paddingHorizontal: 16, paddingVertical: 12, backgroundColor: "#0a2f4a" }}>
+            <T size={13} bold color="#ffffff">Boarding pass</T>
+            <T size={13} color="#9fc9ea">{tickets.length} passenger{tickets.length === 1 ? "" : "s"}</T>
           </View>
-          <T muted size={13} color="#475569">
+          <View accessible accessibilityLabel="Reservation QR code" style={{ padding: 16 }}>
+            <QRCode value={qr} size={Math.min(width - 80, 340)} ecl="L" quietZone={8} />
+          </View>
+          <View style={{ alignSelf: "stretch", borderTopWidth: 1, borderStyle: "dashed", borderColor: "#c6cdd5", marginHorizontal: 16 }} />
+          <T size={13} color="#3b4855" style={{ padding: 16, textAlign: "center" }}>
             {data.status === "reserved"
               ? "Show this at the booth. Turn your screen brightness up."
               : "Paid. Show it again at the gangway to board."}

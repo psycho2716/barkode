@@ -1,8 +1,16 @@
 import { NativeTabs } from "expo-router/unstable-native-tabs";
+import { fonts, useColors } from "@/lib/theme";
 
 export default function TabsLayout() {
+  const c = useColors();
   return (
-    <NativeTabs>
+    <NativeTabs
+      backgroundColor={c.card}
+      tintColor={c.primary}
+      indicatorColor={c.soft}
+      iconColor={{ default: c.muted, selected: c.link }}
+      labelStyle={{ default: { color: c.muted, fontFamily: fonts.medium }, selected: { color: c.link, fontFamily: fonts.medium } }}
+    >
       <NativeTabs.Trigger name="index">
         <NativeTabs.Trigger.Icon sf="ferry" md="directions_boat" />
         <NativeTabs.Trigger.Label>Trips</NativeTabs.Trigger.Label>

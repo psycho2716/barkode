@@ -1,5 +1,5 @@
 import { formatManila, formatPeso, manilaDate, manilaDayRange } from "@barkode/shared";
-import { Card, Empty, PageHeader, StatusBadge, Table, Td, Th } from "@/components/ui";
+import { Card, Empty, PageHeader, Stat, StatusBadge, Table, Td, Th } from "@/components/ui";
 import { requireAdmin } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { DailyRevenueChart, SingleBarChart, VizStyle } from "./charts";
@@ -56,12 +56,7 @@ export default async function AnalyticsPage() {
       <VizStyle />
       <PageHeader title="Analytics" description={`Last ${DAYS} days, ${formatManila(start, "date")} to ${formatManila(new Date(), "date")}. Paid tickets only.`} />
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        {tiles.map((t) => (
-          <div key={t.label} className="rounded-lg border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
-            <p className="text-sm text-slate-500">{t.label}</p>
-            <p className="mt-1 text-2xl font-semibold tabular-nums">{t.value}</p>
-          </div>
-        ))}
+        {tiles.map((t) => <Stat key={t.label} label={t.label} value={t.value} />)}
       </div>
       <div className="mt-6 grid grid-cols-1 gap-6 [&>*]:min-w-0 lg:grid-cols-2">
         <Card title="Daily revenue" description="App reservations and walk-ins, by trip date" className="lg:col-span-2">
@@ -74,27 +69,27 @@ export default async function AnalyticsPage() {
           {discountRows.length ? <SingleBarChart data={discountRows} valueLabel="Tickets" /> : <Empty>No tickets sold yet.</Empty>}
         </Card>
       </div>
-      <Card title="Trips" description="Load factor = paid passengers ÷ seats" className="mt-6">
-        <Table>
+      <Card title="Trips with passengers" description="Load factor = paid passengers ÷ seats" className="mt-6">
+        {!(trips ?? []).some((t) => (t.paid_passengers ?? 0) + (t.reserved_passengers ?? 0) > 0) ? <Empty>No trips with passengers in this period.</Empty> : <Table>
           <thead>
             <tr><Th>Departure</Th><Th>Route</Th><Th>Vessel</Th><Th className="text-right">Paid</Th><Th className="text-right">Boarded</Th><Th className="text-right">Seats</Th><Th className="text-right">Load</Th><Th className="text-right">Fare revenue</Th><Th>Status</Th></tr>
           </thead>
           <tbody>
             {(trips ?? []).filter((t) => (t.paid_passengers ?? 0) + (t.reserved_passengers ?? 0) > 0).slice(0, 50).map((t) => (
               <tr key={t.trip_id}>
-                <Td>{formatManila(t.departs_at!)}</Td>
+                <Td className="tnum whitespace-nowrap">{formatManila(t.departs_at!)}</Td>
                 <Td>{t.route_name}</Td>
                 <Td>{t.vessel_name}</Td>
-                <Td className="text-right tabular-nums">{t.paid_passengers}</Td>
-                <Td className="text-right tabular-nums">{t.boarded_passengers}</Td>
-                <Td className="text-right tabular-nums">{t.capacity}</Td>
-                <Td className="text-right tabular-nums">{t.capacity ? `${Math.round(((t.paid_passengers ?? 0) / t.capacity) * 100)}%` : "—"}</Td>
-                <Td className="text-right tabular-nums">{formatPeso(t.fare_revenue ?? 0)}</Td>
+                <Td className="text-right tnum">{t.paid_passengers}</Td>
+                <Td className="text-right tnum">{t.boarded_passengers}</Td>
+                <Td className="text-right tnum">{t.capacity}</Td>
+                <Td className="text-right tnum">{t.capacity ? `${Math.round(((t.paid_passengers ?? 0) / t.capacity) * 100)}%` : "—"}</Td>
+                <Td className="text-right tnum">{formatPeso(t.fare_revenue ?? 0)}</Td>
                 <Td><StatusBadge status={t.trip_status!} /></Td>
               </tr>
             ))}
           </tbody>
-        </Table>
+        </Table>}
       </Card>
     </>
   );

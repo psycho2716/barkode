@@ -14,8 +14,8 @@ export function LinkError({ fallback }: { fallback: ReactNode }) {
   if (!error) return <>{fallback}</>;
   return (
     <>
-      <h1 className="text-2xl font-semibold">This link didn&apos;t work</h1>
-      <p className="mt-3 text-slate-600 dark:text-slate-400">
+      <h2 className="text-lg font-semibold text-bad">This link didn&apos;t work</h2>
+      <p className="mt-2 text-ink-2">
         {error.replace(/\+/g, " ")}. Links expire after an hour and work once. Sign in to the app and request a new one.
       </p>
     </>

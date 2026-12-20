@@ -2,47 +2,68 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { cn } from "@/components/ui";
+import {
+  BarChart3,
+  Building2,
+  CalendarClock,
+  ClipboardList,
+  IdCard,
+  Menu,
+  Percent,
+  Route,
+  ScanLine,
+  Ship,
+  Users,
+  type LucideIcon,
+} from "lucide-react";
+import { cn, focusRing } from "@/components/ui";
 
-const staffLinks = [
-  { href: "/booth", label: "Booth" },
-  { href: "/manifests", label: "Manifests" },
-  { href: "/id-review", label: "ID review" },
+interface NavLink { href: string; label: string; icon: LucideIcon }
+
+const staffLinks: NavLink[] = [
+  { href: "/booth", label: "Booth", icon: ScanLine },
+  { href: "/manifests", label: "Manifests", icon: ClipboardList },
+  { href: "/id-review", label: "ID review", icon: IdCard },
 ];
-const adminLinks = [
-  { href: "/admin", label: "Analytics" },
-  { href: "/admin/trips", label: "Schedules" },
-  { href: "/admin/routes", label: "Routes & fares" },
-  { href: "/admin/fleet", label: "Vessels & classes" },
-  { href: "/admin/discounts", label: "Discounts" },
-  { href: "/admin/accounts", label: "Accounts" },
-  { href: "/admin/company", label: "Company" },
+const adminLinks: NavLink[] = [
+  { href: "/admin", label: "Analytics", icon: BarChart3 },
+  { href: "/admin/trips", label: "Schedules", icon: CalendarClock },
+  { href: "/admin/routes", label: "Routes & fares", icon: Route },
+  { href: "/admin/fleet", label: "Vessels & classes", icon: Ship },
+  { href: "/admin/discounts", label: "Discounts", icon: Percent },
+  { href: "/admin/accounts", label: "Accounts", icon: Users },
+  { href: "/admin/company", label: "Company", icon: Building2 },
 ];
 
 function isActive(path: string, href: string) {
   return href === "/admin" ? path === "/admin" : path === href || path.startsWith(`${href}/`);
 }
 
-function NavLinks({ isAdmin, path, vertical }: { isAdmin: boolean; path: string; vertical?: boolean }) {
-  const groups = isAdmin ? [{ title: "Operations", links: staffLinks }, { title: "Admin", links: adminLinks }] : [{ title: "Operations", links: staffLinks }];
+function NavLinks({ isAdmin, path }: { isAdmin: boolean; path: string }) {
+  const groups = isAdmin
+    ? [{ title: "Operations", links: staffLinks }, { title: "Management", links: adminLinks }]
+    : [{ title: "Operations", links: staffLinks }];
   return (
     <>
       {groups.map((g) => (
-        <div key={g.title} className={cn(vertical ? "flex flex-col gap-1" : "contents")}>
-          {vertical && <p className="px-3 pt-2 text-xs font-semibold uppercase tracking-wide text-slate-500">{g.title}</p>}
-          {g.links.map((l) => {
-            const active = isActive(path, l.href);
+        <div key={g.title} className="flex flex-col gap-0.5">
+          <p className="px-3 pt-4 pb-1.5 text-[11px] font-medium tracking-wider text-muted uppercase">{g.title}</p>
+          {g.links.map(({ href, label, icon: Icon }) => {
+            const active = isActive(path, href);
             return (
               <Link
-                key={l.href}
-                href={l.href}
+                key={href}
+                href={href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "rounded-md px-3 py-2 text-sm font-medium whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sea-600",
-                  active ? "bg-sea-700 text-white" : "text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800",
+                  "group relative flex min-h-9 items-center gap-2.5 rounded-md px-3 py-2 text-sm transition-colors",
+                  focusRing,
+                  active ? "bg-brand-soft font-medium text-brand-ink" : "text-ink-2 hover:bg-surface-2 hover:text-ink",
                 )}
               >
-                {l.label}
+                {active && <span aria-hidden className="absolute inset-y-1.5 left-0 w-0.5 rounded-full bg-signal" />}
+                <Icon aria-hidden className="size-4 shrink-0" strokeWidth={1.75} />
+                {label}
               </Link>
             );
           })}
@@ -52,26 +73,37 @@ function NavLinks({ isAdmin, path, vertical }: { isAdmin: boolean; path: string;
   );
 }
 
-/** Inline links on large screens; a compact "Menu" disclosure below that, so phones don't get four rows of links. */
-export function Nav({ isAdmin, user }: { isAdmin: boolean; user: React.ReactNode }) {
+/** Sidebar navigation on large screens. */
+export function SidebarNav({ isAdmin }: { isAdmin: boolean }) {
+  const path = usePathname();
+  return (
+    <nav aria-label="Main" className="flex flex-col px-3">
+      <NavLinks isAdmin={isAdmin} path={path} />
+    </nav>
+  );
+}
+
+/** Below lg: a menu button in the top bar that opens the same links as a sheet. */
+export function MobileNav({ isAdmin, footer }: { isAdmin: boolean; footer: React.ReactNode }) {
   const path = usePathname();
   const current = [...staffLinks, ...adminLinks].find((l) => isActive(path, l.href))?.label;
   return (
-    <>
-      <nav aria-label="Main" className="hidden flex-wrap gap-1 lg:flex">
-        <NavLinks isAdmin={isAdmin} path={path} />
-      </nav>
-      <details key={path} className="group relative lg:hidden">
-        <summary className="flex cursor-pointer list-none items-center gap-2 rounded-md border border-slate-300 px-3 py-2 text-sm font-medium dark:border-slate-700 [&::-webkit-details-marker]:hidden">
-          <span aria-hidden="true">☰</span> {current ?? "Menu"}
-        </summary>
-        <div className="fixed inset-x-4 top-16 z-20 flex flex-col sm:absolute sm:inset-x-auto sm:top-auto sm:left-0 sm:mt-2 sm:w-64 gap-1 rounded-lg border border-slate-200 bg-white p-2 shadow-lg dark:border-slate-800 dark:bg-slate-900">
-          <nav aria-label="Main" className="flex flex-col gap-1">
-            <NavLinks isAdmin={isAdmin} path={path} vertical />
-          </nav>
-          <div className="mt-1 border-t border-slate-200 pt-2 dark:border-slate-800">{user}</div>
-        </div>
-      </details>
-    </>
+    <details key={path} className="group">
+      <summary
+        className={cn(
+          "flex min-h-9 cursor-pointer list-none items-center gap-2 rounded-md border border-line-strong px-3 py-1.5 text-sm font-medium text-ink [&::-webkit-details-marker]:hidden",
+          focusRing,
+        )}
+      >
+        <Menu aria-hidden className="size-4" strokeWidth={1.75} />
+        {current ?? "Menu"}
+      </summary>
+      <div className="fixed inset-x-0 top-14 bottom-0 z-30 overflow-y-auto border-t border-line bg-surface pb-6">
+        <nav aria-label="Main" className="flex flex-col px-3">
+          <NavLinks isAdmin={isAdmin} path={path} />
+        </nav>
+        <div className="mt-4 border-t border-line pt-4">{footer}</div>
+      </div>
+    </details>
   );
 }

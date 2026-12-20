@@ -80,7 +80,7 @@ export default async function RoutesPage({ searchParams }: PageProps<"/admin/rou
                 key={r.id}
                 href={`?route=${r.id}`}
                 aria-current={on ? "page" : undefined}
-                className={`rounded-full border px-3 py-1.5 text-sm ${on ? "border-sea-700 bg-sea-50 font-semibold text-sea-800 dark:bg-sea-900 dark:text-sea-100" : "border-slate-300 hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800"}`}
+                className={`rounded-full border px-3 py-1.5 text-sm ${on ? "border-brand bg-brand-soft font-semibold text-brand-ink" : "border-line-strong hover:bg-surface-2"}`}
               >
                 {r.origin?.name?.replace(" Port", "")} → {r.destination?.name?.replace(" Port", "")}
                 {!r.active && " (inactive)"}
@@ -97,7 +97,7 @@ export default async function RoutesPage({ searchParams }: PageProps<"/admin/rou
             description={`${r.duration_min} min sailing`}
             actions={
               <form action={setRouteActive.bind(null, r.id, !r.active)} className="flex items-center gap-2">
-                {r.active ? <Badge tone="green">Active</Badge> : <Badge tone="amber">Inactive</Badge>}
+                {r.active ? <Badge tone="ok">Active</Badge> : <Badge tone="warn">Inactive</Badge>}
                 <Button variant="secondary" className="px-2 py-1">{r.active ? "Deactivate" : "Activate"}</Button>
               </form>
             }
@@ -128,7 +128,7 @@ export default async function RoutesPage({ searchParams }: PageProps<"/admin/rou
                       <tr key={s.id}>
                         <Td>
                           {s.name}
-                          {s.needs_plate_number && <span className="ml-1 text-xs text-slate-500">(plate)</span>}
+                          {s.needs_plate_number && <span className="ml-1 text-xs text-muted">(plate)</span>}
                         </Td>
                         <Td colSpan={3}>
                           <ActionForm action={updateService} resetOnSuccess={false} className="flex-row items-center">

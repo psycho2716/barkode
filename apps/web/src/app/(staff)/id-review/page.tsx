@@ -43,9 +43,9 @@ export default async function IdReviewPage() {
                   <img src={urlOf(q.id_photo_path)} alt={`ID photo of ${q.traveler?.full_name}`} width={640} height={400} className="mb-3 h-auto max-h-64 w-full rounded-md border object-contain" />
                 </a>
               ) : (
-                <p className="mb-3 text-sm text-slate-500">Photo unavailable.</p>
+                <p className="mb-3 text-sm text-muted">Photo unavailable.</p>
               )}
-              <p className="mb-3 text-xs text-slate-500">Submitted {formatManila(q.created_at)}</p>
+              <p className="mb-3 text-xs text-muted">Submitted {formatManila(q.created_at)}</p>
               <div className="flex gap-2">
                 <form action={reviewId.bind(null, q.id, true)}><Button>Approve</Button></form>
                 <form action={reviewId.bind(null, q.id, false)}><ConfirmButton variant="secondary" confirmLabel="Confirm reject?">Reject</ConfirmButton></form>
@@ -56,13 +56,13 @@ export default async function IdReviewPage() {
       )}
       <Card title="Recent ID checks" className="mt-6">
         {!recent?.length ? <Empty>No ID checks yet.</Empty> : null}
-        <ul className="divide-y divide-slate-100 text-sm dark:divide-slate-800">
+        <ul className="divide-y divide-line text-sm">
           {recent?.map((r) => (
             <li key={r.id} className="flex flex-wrap items-center gap-2 py-2">
               <StatusBadge status={r.result} />
               <span className="font-medium">{r.traveler?.full_name}</span>
-              <span className="text-slate-500">{ID_TYPE_LABELS[r.id_type as IdType]} · {r.method === "automatic" ? "app" : "staff"} · {formatManila(r.created_at)}</span>
-              {r.reason && <span className="w-full text-xs text-slate-500">{r.reason}</span>}
+              <span className="text-muted">{ID_TYPE_LABELS[r.id_type as IdType]} · {r.method === "automatic" ? "app" : "staff"} · {formatManila(r.created_at)}</span>
+              {r.reason && <span className="w-full text-xs text-muted">{r.reason}</span>}
             </li>
           ))}
         </ul>

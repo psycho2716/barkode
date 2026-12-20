@@ -38,8 +38,8 @@ export function AccountControls({ userId, role, suspended, self }: { userId: str
           )
         )}
       </div>
-      {result && "error" in result && <span className="text-xs text-red-700">{result.error}</span>}
-      {result && "ok" in result && <span className="text-xs text-emerald-700">{result.ok}</span>}
+      {result && "error" in result && <span className="text-xs text-bad">{result.error}</span>}
+      {result && "ok" in result && <span className="text-xs text-ok">{result.ok}</span>}
     </div>
   );
 }

@@ -39,73 +39,20 @@ export default async function TripsPage({ searchParams }: PageProps<"/admin/trip
     seatTotals.set(s.trip_id!, t);
   }
 
+  const byDay = new Map<string, NonNullable<typeof trips>>();
+  for (const t of trips ?? []) {
+    const key = formatManila(t.departs_at, "weekday");
+    byDay.set(key, [...(byDay.get(key) ?? []), t]);
+  }
+  const days = [...byDay.entries()];
+
   return (
     <>
       <PageHeader title="Ferry schedules" description="Trips for the 7 days from the chosen date, in Philippine time." />
-      <div className="grid grid-cols-1 gap-6 [&>*]:min-w-0 lg:grid-cols-[1fr_320px]">
-        <Card
-          title={`From ${formatManila(from, "date")}`}
-          actions={
-            <form className="flex gap-2">
-              <Input type="date" name="date" defaultValue={date} className="w-auto" aria-label="Show trips from" />
-              <Button variant="secondary">Show</Button>
-            </form>
-          }
-        >
-          {!trips?.length ? (
-            <Empty>No trips in this week. Schedule some with the form.</Empty>
-          ) : (
-            <Table>
-              <thead>
-                <tr>
-                  <Th>Departure</Th>
-                  <Th>Route</Th>
-                  <Th>Vessel</Th>
-                  <Th>Seats left</Th>
-                  <Th>Status</Th>
-                  <Th className="text-right">Actions</Th>
-                </tr>
-              </thead>
-              <tbody>
-                {trips.map((t) => {
-                  const s = seatTotals.get(t.id);
-                  return (
-                    <tr key={t.id}>
-                      <Td>{formatManila(t.departs_at)}</Td>
-                      <Td>
-                        {t.route?.origin?.name} → {t.route?.destination?.name}
-                      </Td>
-                      <Td>{t.vessel?.name}</Td>
-                      <Td>{s ? `${s.left} / ${s.capacity}` : "—"}</Td>
-                      <Td>
-                        <StatusBadge status={t.status} />
-                      </Td>
-                      <Td className="text-right">
-                        <div className="flex justify-end gap-1">
-                          <a href={`/manifests/${t.id}`} className="rounded-md px-2 py-1 text-sm text-sea-700 hover:underline">
-                            Manifest
-                          </a>
-                          {t.status === "scheduled" && (
-                            <form action={setTripStatus.bind(null, t.id, "cancelled")}>
-                              <ConfirmButton variant="ghost" className="px-2 py-1 text-red-700" confirmLabel="Confirm cancel?">Cancel trip</ConfirmButton>
-                            </form>
-                          )}
-                          {t.status === "cancelled" && (
-                            <form action={setTripStatus.bind(null, t.id, "scheduled")}>
-                              <Button variant="ghost" className="px-2 py-1">Restore</Button>
-                            </form>
-                          )}
-                        </div>
-                      </Td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </Table>
-          )}
-        </Card>
+      <div className="grid grid-cols-1 gap-6 [&>*]:min-w-0 2xl:grid-cols-[minmax(0,1fr)_300px]">
+        <div className="2xl:order-2">
         <Card title="Schedule trips" description="Repeat to add the same departure on following days.">
-          <ActionForm action={createTrips}>
+          <ActionForm action={createTrips} className="sm:grid sm:grid-cols-2 sm:items-end lg:grid-cols-3 2xl:flex 2xl:items-stretch">
             <Field label="Route">
               <Select name="route_id" required>
                 {routes?.map((r) => (
@@ -138,6 +85,76 @@ export default async function TripsPage({ searchParams }: PageProps<"/admin/trip
             <Button type="submit">Add to schedule</Button>
           </ActionForm>
         </Card>
+        </div>
+        <Card
+          title={`From ${formatManila(from, "date")}`}
+          actions={
+            <form className="flex gap-2">
+              <Input type="date" name="date" defaultValue={date} className="w-auto" aria-label="Show trips from" />
+              <Button variant="secondary">Show</Button>
+            </form>
+          }
+        >
+          {!trips?.length ? (
+            <Empty>No trips in this week. Schedule some with the form.</Empty>
+          ) : (
+            <Table>
+              <thead>
+                <tr>
+                  <Th>Time</Th>
+                  <Th>Route</Th>
+                  <Th>Vessel</Th>
+                  <Th className="text-right">Seats left</Th>
+                  <Th>Status</Th>
+                  <Th className="text-right">Actions</Th>
+                </tr>
+              </thead>
+              {days.map(([day, list]) => (
+                <tbody key={day}>
+                  <tr>
+                    <th colSpan={6} scope="rowgroup" className="border-b border-line bg-canvas px-4 py-2 text-left text-xs font-semibold text-ink">
+                      {day} <span className="font-normal text-muted">· {list.length} trip{list.length === 1 ? "" : "s"}</span>
+                    </th>
+                  </tr>
+                {list.map((t) => {
+                  const s = seatTotals.get(t.id);
+                  return (
+                    <tr key={t.id}>
+                      <Td className="tnum font-medium whitespace-nowrap">{formatManila(t.departs_at, "time")}</Td>
+                      <Td className="whitespace-nowrap">
+                        {t.route?.origin?.name} → {t.route?.destination?.name}
+                      </Td>
+                      <Td className="whitespace-nowrap text-ink-2">{t.vessel?.name}</Td>
+                      <Td className="tnum text-right whitespace-nowrap">{s ? <>{s.left}<span className="text-muted"> / {s.capacity}</span></> : "—"}</Td>
+                      <Td>
+                        <StatusBadge status={t.status} />
+                      </Td>
+                      <Td className="text-right">
+                        <div className="flex justify-end gap-1 whitespace-nowrap">
+                          <a href={`/manifests/${t.id}`} className="rounded-md px-2 py-1 text-sm font-medium text-brand-ink underline-offset-4 hover:underline">
+                            Manifest
+                          </a>
+                          {t.status === "scheduled" && (
+                            <form action={setTripStatus.bind(null, t.id, "cancelled")}>
+                              <ConfirmButton variant="ghost" className="min-h-0 px-2 py-1 text-bad hover:text-bad" confirmLabel="Confirm cancel?">Cancel</ConfirmButton>
+                            </form>
+                          )}
+                          {t.status === "cancelled" && (
+                            <form action={setTripStatus.bind(null, t.id, "scheduled")}>
+                              <Button variant="ghost" className="min-h-0 px-2 py-1">Restore</Button>
+                            </form>
+                          )}
+                        </div>
+                      </Td>
+                    </tr>
+                  );
+                })}
+                </tbody>
+              ))}
+            </Table>
+          )}
+        </Card>
+
       </div>
     </>
   );

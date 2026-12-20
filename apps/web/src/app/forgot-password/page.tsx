@@ -1,4 +1,6 @@
+import Link from "next/link";
 import { ActionForm } from "@/components/action-form";
+import { AuthShell } from "@/components/auth-shell";
 import { Button, Field, Input } from "@/components/ui";
 import { requestReset } from "./actions";
 
@@ -6,17 +8,15 @@ export const metadata = { title: "Forgot password · barKode" };
 
 export default function ForgotPasswordPage() {
   return (
-    <main className="flex flex-1 items-center justify-center px-4 py-16">
-      <div className="w-full max-w-sm">
-        <h1 className="mb-6 text-center text-2xl font-semibold">Reset your password</h1>
-        <div className="rounded-lg border border-slate-200 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-slate-900">
-          <ActionForm action={requestReset}>
-            <Field label="Email"><Input name="email" type="email" autoComplete="username" required /></Field>
-            <Button type="submit">Email me a reset link</Button>
-          </ActionForm>
-        </div>
-        <p className="mt-4 text-center text-sm"><a href="/login" className="text-sea-700 hover:underline">Back to sign in</a></p>
-      </div>
-    </main>
+    <AuthShell
+      title="Reset your password"
+      description="We'll email you a link to choose a new one. It works for one hour."
+      footer={<Link href="/login" className="font-medium text-brand-ink underline-offset-4 hover:underline">Back to sign in</Link>}
+    >
+      <ActionForm action={requestReset}>
+        <Field label="Email"><Input name="email" type="email" autoComplete="username" spellCheck={false} required /></Field>
+        <Button type="submit" className="w-full">Email me a reset link</Button>
+      </ActionForm>
+    </AuthShell>
   );
 }

@@ -24,7 +24,7 @@ export default async function CompanyPage() {
           </ActionForm>
         </Card>
         <Card title="Seat counter" description="Put this in the counter's config.h as COMPANY_ID so it shows only your trips.">
-          <code className="block rounded-md bg-slate-100 px-3 py-2 font-mono text-sm break-all select-all dark:bg-slate-800">{company.id}</code>
+          <code className="block rounded-md bg-surface-2 px-3 py-2 font-mono text-sm break-all select-all">{company.id}</code>
         </Card>
       </div>
     </>

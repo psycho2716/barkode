@@ -5,9 +5,9 @@ import { formatPeso } from "@barkode/shared";
 
 // Validated default categorical slots (dataviz reference palette); dark steps swap in via CSS variables.
 const vizStyle = `
-.viz-root { --series-1: #257de0; --series-2: #f47230; --surface-1: #ffffff; --text-secondary: #666666; --grid: #e5e7eb; }
+.viz-root { --series-1: #1f6fa8; --series-2: #e2701b; --surface-1: var(--surface); --text-secondary: var(--muted); --grid: var(--line); }
 @media (prefers-color-scheme: dark) {
-  .viz-root { --series-1: #338ced; --series-2: #e76624; --surface-1: #0f172a; --text-secondary: #9c9c9c; --grid: #1e293b; }
+  .viz-root { --series-1: #4b9ad6; --series-2: #f08a3c; --surface-1: var(--surface); --text-secondary: var(--muted); --grid: var(--line); }
 }`;
 
 const axis = { fontSize: 12, fill: "var(--text-secondary)" };

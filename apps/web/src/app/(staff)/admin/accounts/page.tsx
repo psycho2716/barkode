@@ -31,7 +31,7 @@ export default async function AccountsPage({ searchParams }: PageProps<"/admin/a
           actions={
             <nav className="flex gap-1 text-sm">
               {[["", "All"], ["staff", "Staff"], ["passengers", "Passengers"], ["suspended", "Suspended"]].map(([v, label]) => (
-                <a key={v} href={v ? `?filter=${v}` : "?"} className={`rounded-md px-2 py-1 ${(filter ?? "") === v ? "bg-slate-200 dark:bg-slate-800" : "hover:bg-slate-100 dark:hover:bg-slate-800"}`}>
+                <a key={v} href={v ? `?filter=${v}` : "?"} className={`rounded-md px-2 py-1 ${(filter ?? "") === v ? "bg-surface-2" : "hover:bg-surface-2"}`}>
                   {label}
                 </a>
               ))}
@@ -47,7 +47,7 @@ export default async function AccountsPage({ searchParams }: PageProps<"/admin/a
                 <tr key={a.id}>
                   <Td>
                     {a.full_name || "—"}
-                    {a.suspended && <span className="ml-2"><Badge tone="red">Suspended</Badge></span>}
+                    {a.suspended && <span className="ml-2"><Badge tone="bad">Suspended</Badge></span>}
                   </Td>
                   <Td>{a.email}</Td>
                   <Td><StatusBadge status={a.role} /></Td>
@@ -76,7 +76,7 @@ export default async function AccountsPage({ searchParams }: PageProps<"/admin/a
               <Button type="submit">Create account</Button>
             </ActionForm>
           ) : (
-            <p className="text-sm text-slate-600 dark:text-slate-400">
+            <p className="text-sm text-ink-2">
               Set <code>SUPABASE_SECRET_KEY</code> on the server to create staff accounts here. Meanwhile, an existing
               account can be promoted with the role menu.
             </p>

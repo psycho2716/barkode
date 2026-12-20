@@ -12,7 +12,7 @@ import {
   type TextInputProps,
   type ViewStyle,
 } from "react-native";
-import { useColors } from "@/lib/theme";
+import { fonts, useColors } from "@/lib/theme";
 
 export function Screen({ children, refreshing, onRefresh }: { children: ReactNode; refreshing?: boolean; onRefresh?: () => void }) {
   const c = useColors();
@@ -34,7 +34,7 @@ export function Title({ children, sub }: { children: ReactNode; sub?: ReactNode 
   return (
     <View style={{ gap: 2 }}>
       <Text style={[styles.title, { color: c.text }]} accessibilityRole="header">{children}</Text>
-      {sub ? <Text style={{ color: c.muted, fontSize: 14 }}>{sub}</Text> : null}
+      {sub ? <Text style={{ color: c.muted, fontSize: 14, fontFamily: fonts.regular, lineHeight: 20 }}>{sub}</Text> : null}
     </View>
   );
 }
@@ -60,7 +60,8 @@ export function Card({
   return (
     <Pressable
       onPress={onPress}
-      style={({ pressed }) => [base, pressed && { opacity: 0.7 }]}
+      style={({ pressed }) => [base, pressed && { backgroundColor: c.cardAlt }]}
+      android_ripple={{ color: c.cardAlt }}
       accessibilityRole={accessibilityRole}
       accessibilityState={accessibilityState}
       accessibilityLabel={accessibilityLabel}
@@ -73,7 +74,7 @@ export function Card({
 export function T({ children, muted, bold, size = 15, color, style }: { children: ReactNode; muted?: boolean; bold?: boolean; size?: number; color?: string; style?: object }) {
   const c = useColors();
   return (
-    <Text style={[{ color: color ?? (muted ? c.muted : c.text), fontSize: size, fontWeight: bold ? "600" : "400" }, style]}>
+    <Text style={[{ color: color ?? (muted ? c.muted : c.text), fontSize: size, lineHeight: Math.round(size * 1.4), fontFamily: bold ? fonts.semibold : fonts.regular }, style]}>
       {children}
     </Text>
   );
@@ -81,8 +82,9 @@ export function T({ children, muted, bold, size = 15, color, style }: { children
 
 export function Button({ title, onPress, variant = "primary", disabled, busy }: { title: string; onPress: () => void; variant?: "primary" | "secondary" | "danger"; disabled?: boolean; busy?: boolean }) {
   const c = useColors();
-  const bg = variant === "primary" ? c.primary : variant === "danger" ? c.danger : "transparent";
-  const fg = variant === "secondary" ? c.primary : c.primaryText;
+  const bg = variant === "primary" ? c.primary : variant === "danger" ? c.dangerSoft : c.card;
+  const fg = variant === "primary" ? c.primaryText : variant === "danger" ? c.danger : c.text;
+  const border = variant === "primary" ? c.primary : variant === "danger" ? c.dangerSoft : c.borderStrong;
   return (
     <Pressable
       onPress={onPress}
@@ -91,10 +93,10 @@ export function Button({ title, onPress, variant = "primary", disabled, busy }: 
       accessibilityState={{ disabled: disabled || busy }}
       style={({ pressed }) => [
         styles.button,
-        { backgroundColor: bg, borderColor: variant === "secondary" ? c.primary : bg, opacity: disabled ? 0.45 : pressed ? 0.8 : 1 },
+        { backgroundColor: bg, borderColor: border, opacity: disabled ? 0.45 : pressed ? 0.85 : 1 },
       ]}
     >
-      {busy ? <ActivityIndicator color={fg} /> : <Text style={{ color: variant === "danger" ? "#fff" : fg, fontWeight: "600", fontSize: 16 }}>{title}</Text>}
+      {busy ? <ActivityIndicator color={fg} /> : <Text style={{ color: fg, fontFamily: fonts.semibold, fontSize: 16 }}>{title}</Text>}
     </Pressable>
   );
 }
@@ -103,14 +105,14 @@ export function Field({ label, hint, error, ...props }: TextInputProps & { label
   const c = useColors();
   return (
     <View style={{ gap: 4 }}>
-      <Text style={{ color: c.text, fontWeight: "500" }}>{label}</Text>
+      <Text style={{ color: c.text, fontFamily: fonts.medium, fontSize: 14 }}>{label}</Text>
       <TextInput
         placeholderTextColor={c.muted}
         accessibilityLabel={label}
-        style={[styles.input, { color: c.text, borderColor: error ? c.danger : c.border, backgroundColor: c.card }]}
+        style={[styles.input, { color: c.text, borderColor: error ? c.danger : c.borderStrong, backgroundColor: c.card, fontFamily: fonts.regular }]}
         {...props}
       />
-      {error ? <Text style={{ color: c.danger, fontSize: 13 }}>{error}</Text> : hint ? <Text style={{ color: c.muted, fontSize: 13 }}>{hint}</Text> : null}
+      {error ? <Text style={{ color: c.danger, fontSize: 13, fontFamily: fonts.regular }}>{error}</Text> : hint ? <Text style={{ color: c.muted, fontSize: 13, fontFamily: fonts.regular }}>{hint}</Text> : null}
     </View>
   );
 }
@@ -120,7 +122,7 @@ export function Choice<V extends string>({ label, value, options, onChange }: { 
   const c = useColors();
   return (
     <View style={{ gap: 6 }}>
-      {label ? <Text style={{ color: c.text, fontWeight: "500" }}>{label}</Text> : null}
+      {label ? <Text style={{ color: c.text, fontFamily: fonts.medium, fontSize: 14 }}>{label}</Text> : null}
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
         {options.map((o) => {
           const on = o.value === value;
@@ -130,9 +132,9 @@ export function Choice<V extends string>({ label, value, options, onChange }: { 
               onPress={() => onChange(o.value)}
               accessibilityRole="radio"
               accessibilityState={{ selected: on }}
-              style={[styles.chip, { borderColor: on ? c.primary : c.border, backgroundColor: on ? c.soft : c.card }]}
+              style={[styles.chip, { borderColor: on ? c.link : c.borderStrong, backgroundColor: on ? c.soft : c.card }]}
             >
-              <Text style={{ color: on ? c.primary : c.text, fontWeight: on ? "600" : "400" }}>{o.label}</Text>
+              <Text style={{ color: on ? c.link : c.text, fontFamily: on ? fonts.semibold : fonts.regular, fontSize: 15 }}>{o.label}</Text>
             </Pressable>
           );
         })}
@@ -150,7 +152,7 @@ export function Checkbox({ checked, label }: { checked: boolean; label: string }
         style={{
           width: 24,
           height: 24,
-          borderRadius: 6,
+          borderRadius: 5,
           borderWidth: 2,
           borderColor: checked ? c.primary : c.muted,
           backgroundColor: checked ? c.primary : "transparent",
@@ -158,19 +160,28 @@ export function Checkbox({ checked, label }: { checked: boolean; label: string }
           justifyContent: "center",
         }}
       >
-        {checked ? <Text style={{ color: c.primaryText, fontSize: 15, fontWeight: "800", lineHeight: 18 }}>✓</Text> : null}
+        {checked ? <View style={{ width: 11, height: 6, borderLeftWidth: 2.5, borderBottomWidth: 2.5, borderColor: c.primaryText, transform: [{ rotate: "-45deg" }], marginTop: -3 }} /> : null}
       </View>
-      <Text style={{ color: c.text, fontSize: 16, fontWeight: "600", flexShrink: 1 }}>{label}</Text>
+      <Text style={{ color: c.text, fontSize: 16, fontFamily: fonts.medium, flexShrink: 1 }}>{label}</Text>
     </View>
   );
 }
 
-export function Pill({ text, tone = "muted" }: { text: string; tone?: "muted" | "success" | "warning" | "danger" | "primary" }) {
+type PillTone = "muted" | "success" | "warning" | "danger" | "primary";
+export function Pill({ text, tone = "muted" }: { text: string; tone?: PillTone }) {
   const c = useColors();
-  const color = tone === "muted" ? c.muted : c[tone];
+  const look: Record<PillTone, { fg: string; bg: string }> = {
+    muted: { fg: c.text2, bg: c.cardAlt },
+    success: { fg: c.success, bg: c.successSoft },
+    warning: { fg: c.warning, bg: c.warningSoft },
+    danger: { fg: c.danger, bg: c.dangerSoft },
+    primary: { fg: c.link, bg: c.soft },
+  };
+  const { fg, bg } = look[tone];
   return (
-    <View style={[styles.pill, { borderColor: color }]}>
-      <Text style={{ color, fontSize: 12, fontWeight: "600" }}>{text}</Text>
+    <View style={[styles.pill, { backgroundColor: bg }]}>
+      <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: fg }} />
+      <Text style={{ color: fg, fontSize: 12, fontFamily: fonts.medium }}>{text}</Text>
     </View>
   );
 }
@@ -181,14 +192,15 @@ const statusTone: Record<string, "muted" | "success" | "warning" | "danger" | "p
   scheduled: "primary", boarding: "success", departed: "muted", arrived: "muted",
 };
 export function Status({ status }: { status: string }) {
-  return <Pill text={status.replace(/_/g, " ")} tone={statusTone[status] ?? "muted"} />;
+  const label = status === "no_show" ? "No-show" : status.charAt(0).toUpperCase() + status.slice(1).replace(/_/g, " ");
+  return <Pill text={label} tone={statusTone[status] ?? "muted"} />;
 }
 
 export function Notice({ children, tone = "warning" }: { children: ReactNode; tone?: "warning" | "danger" | "success" }) {
   const c = useColors();
   return (
-    <View style={[styles.notice, { borderColor: c[tone] }]} accessibilityRole="alert">
-      <Text style={{ color: c[tone] }}>{children}</Text>
+    <View style={[styles.notice, { backgroundColor: c[`${tone}Soft`], borderLeftColor: c[tone] }]} accessibilityRole="alert">
+      <Text style={{ color: c[tone], fontFamily: fonts.regular, fontSize: 14, lineHeight: 20 }}>{children}</Text>
     </View>
   );
 }
@@ -199,16 +211,16 @@ export function Loading() {
 
 export function Empty({ children }: { children: ReactNode }) {
   const c = useColors();
-  return <Text style={{ color: c.muted, textAlign: "center", padding: 24 }}>{children}</Text>;
+  return <Text style={{ color: c.muted, textAlign: "center", padding: 24, fontFamily: fonts.regular, lineHeight: 21 }}>{children}</Text>;
 }
 
 const styles = StyleSheet.create({
   screen: { padding: 16, gap: 12, paddingBottom: 48 },
-  title: { fontSize: 26, fontWeight: "700" },
-  card: { borderWidth: StyleSheet.hairlineWidth, borderRadius: 12, padding: 14, gap: 6 },
-  button: { minHeight: 48, borderRadius: 10, borderWidth: 1.5, alignItems: "center", justifyContent: "center", paddingHorizontal: 16 },
+  title: { fontSize: 24, lineHeight: 30, fontFamily: fonts.semibold, letterSpacing: -0.3 },
+  card: { borderWidth: 1, borderRadius: 10, padding: 14, gap: 6, overflow: "hidden" },
+  button: { minHeight: 48, borderRadius: 8, borderWidth: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: 16 },
   input: { borderWidth: 1, borderRadius: 8, paddingHorizontal: 12, paddingVertical: 10, fontSize: 16, minHeight: 48 },
-  chip: { borderWidth: 1, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8, minHeight: 40, justifyContent: "center" },
-  pill: { borderWidth: 1, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2, alignSelf: "flex-start" },
-  notice: { borderWidth: 1, borderRadius: 10, padding: 12 },
+  chip: { borderWidth: 1, borderRadius: 8, paddingHorizontal: 14, paddingVertical: 8, minHeight: 44, justifyContent: "center" },
+  pill: { flexDirection: "row", alignItems: "center", gap: 6, borderRadius: 4, paddingHorizontal: 7, paddingVertical: 3, alignSelf: "flex-start" },
+  notice: { borderLeftWidth: 3, borderRadius: 6, padding: 12 },
 });

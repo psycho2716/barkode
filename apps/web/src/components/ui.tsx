@@ -4,19 +4,23 @@ export function cn(...classes: Array<string | false | null | undefined>): string
   return classes.filter(Boolean).join(" ");
 }
 
+/** Shared focus ring: visible on keyboard focus only. */
+export const focusRing = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-ink";
+
 type Variant = "primary" | "secondary" | "danger" | "ghost";
 const variants: Record<Variant, string> = {
-  primary: "bg-sea-700 text-white hover:bg-sea-800 disabled:bg-sea-700/50",
-  secondary: "border border-slate-300 bg-white text-slate-800 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:bg-slate-800",
-  danger: "bg-red-600 text-white hover:bg-red-700 disabled:bg-red-600/50",
-  ghost: "text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800",
+  primary: "bg-brand text-on-brand hover:bg-brand-hover disabled:opacity-50",
+  secondary: "border border-line-strong bg-surface text-ink hover:bg-surface-2 disabled:opacity-50",
+  danger: "bg-bad-solid text-white hover:brightness-95 disabled:opacity-50",
+  ghost: "text-ink-2 hover:bg-surface-2 hover:text-ink disabled:opacity-50",
 };
 
 export function Button({ variant = "primary", className, ...props }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant }) {
   return (
     <button
       className={cn(
-        "inline-flex items-center justify-center gap-2 rounded-md px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sea-600 disabled:cursor-not-allowed",
+        "inline-flex min-h-9 cursor-pointer items-center justify-center gap-2 rounded-md px-3.5 py-2 text-sm font-medium transition-colors duration-150 disabled:cursor-not-allowed",
+        focusRing,
         variants[variant],
         className,
       )}
@@ -26,7 +30,7 @@ export function Button({ variant = "primary", className, ...props }: ButtonHTMLA
 }
 
 const field =
-  "rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-xs placeholder:text-slate-400 focus:border-sea-600 focus:outline-none focus:ring-2 focus:ring-sea-600/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100";
+  "min-h-9 rounded-md border border-line-strong bg-surface px-3 py-2 text-sm text-ink placeholder:text-muted transition-colors focus:border-brand-ink focus:outline-none focus:ring-3 focus:ring-brand-ink/15 disabled:bg-surface-2 disabled:text-muted";
 
 /** Full width unless the caller sets its own width (w-*). */
 const width = (className?: string) => (className && /(^|\s)(min-)?w-/.test(className) ? "" : "w-full");
@@ -45,75 +49,83 @@ export function Select({ className, children, ...props }: ComponentProps<"select
 
 export function Field({ label, hint, children, className }: { label: string; hint?: string; children: ReactNode; className?: string }) {
   return (
-    <label className={cn("flex flex-col gap-1 text-sm", className)}>
-      <span className="font-medium text-slate-700 dark:text-slate-300">{label}</span>
+    <label className={cn("flex flex-col gap-1.5 text-sm", className)}>
+      <span className="font-medium text-ink">{label}</span>
       {children}
-      {hint && <span className="text-xs text-slate-500">{hint}</span>}
+      {hint && <span className="text-xs text-muted">{hint}</span>}
     </label>
   );
 }
 
-export function Card({ title, description, actions, children, className }: { title?: ReactNode; description?: ReactNode; actions?: ReactNode; children: ReactNode; className?: string }) {
+export function Card({ title, description, actions, children, className, flush }: { title?: ReactNode; description?: ReactNode; actions?: ReactNode; children: ReactNode; className?: string; flush?: boolean }) {
   return (
-    <section className={cn("min-w-0 rounded-lg border border-slate-200 bg-white p-4 shadow-xs dark:border-slate-800 dark:bg-slate-900", className)}>
+    <section className={cn("min-w-0 rounded-lg border border-line bg-surface", className)}>
       {(title || actions) && (
-        <header className="mb-3 flex flex-wrap items-start justify-between gap-2">
-          <div>
-            {title && <h2 className="text-base font-semibold">{title}</h2>}
-            {description && <p className="text-sm text-slate-500">{description}</p>}
+        <header className="flex flex-wrap items-start justify-between gap-3 border-b border-line px-4 py-3">
+          <div className="min-w-0">
+            {title && <h2 className="text-[15px] font-semibold text-ink">{title}</h2>}
+            {description && <p className="mt-0.5 text-sm text-muted">{description}</p>}
           </div>
           {actions}
         </header>
       )}
-      {children}
+      <div className={flush ? "" : "p-4"}>{children}</div>
     </section>
   );
 }
 
-type Tone = "slate" | "green" | "amber" | "red" | "blue";
-const tones: Record<Tone, string> = {
-  slate: "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300",
-  green: "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300",
-  amber: "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300",
-  red: "bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300",
-  blue: "bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-sky-300",
+type Tone = "neutral" | "ok" | "warn" | "bad" | "info";
+const tones: Record<Tone, { box: string; dot: string }> = {
+  neutral: { box: "bg-surface-2 text-ink-2", dot: "bg-muted" },
+  ok: { box: "bg-ok-soft text-ok", dot: "bg-ok" },
+  warn: { box: "bg-warn-soft text-warn", dot: "bg-warn" },
+  bad: { box: "bg-bad-soft text-bad", dot: "bg-bad" },
+  info: { box: "bg-brand-soft text-brand-ink", dot: "bg-brand-ink" },
 };
 
-export function Badge({ tone = "slate", children }: { tone?: Tone; children: ReactNode }) {
-  return <span className={cn("inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium", tones[tone])}>{children}</span>;
+export function Badge({ tone = "neutral", dot, children }: { tone?: Tone; dot?: boolean; children: ReactNode }) {
+  return (
+    <span className={cn("inline-flex items-center gap-1.5 rounded px-1.5 py-0.5 text-xs font-medium whitespace-nowrap", tones[tone].box)}>
+      {dot && <span aria-hidden className={cn("size-1.5 rounded-full", tones[tone].dot)} />}
+      {children}
+    </span>
+  );
 }
 
 const statusTones: Record<string, Tone> = {
-  reserved: "blue", issued: "green", boarded: "slate", cancelled: "red", no_show: "amber", expired: "amber", completed: "slate",
-  scheduled: "blue", boarding: "green", departed: "slate", arrived: "slate",
-  pending: "amber", verified: "green", mismatch: "red", needs_review: "amber", rejected: "red", unreadable: "amber",
-  passenger: "slate", staff: "blue", admin: "green",
+  reserved: "info", issued: "ok", boarded: "neutral", cancelled: "bad", no_show: "warn", expired: "warn", completed: "neutral",
+  scheduled: "info", boarding: "ok", departed: "neutral", arrived: "neutral",
+  pending: "warn", verified: "ok", mismatch: "bad", needs_review: "warn", rejected: "bad", unreadable: "warn",
+  passenger: "neutral", staff: "info", admin: "ok",
 };
+const statusLabels: Record<string, string> = { no_show: "No-show", needs_review: "Needs review" };
 
 export function StatusBadge({ status }: { status: string }) {
-  return <Badge tone={statusTones[status] ?? "slate"}>{status.replace(/_/g, " ")}</Badge>;
+  const label = statusLabels[status] ?? status.charAt(0).toUpperCase() + status.slice(1).replace(/_/g, " ");
+  return <Badge tone={statusTones[status] ?? "neutral"} dot>{label}</Badge>;
 }
 
 export function Table({ children }: { children: ReactNode }) {
   return (
-    <div className="overflow-x-auto">
+    <div className="-mx-4 overflow-x-auto first:-mt-4 last:-mb-4 [&_tbody:last-child_tr:last-child_td]:border-b-0">
       <table className="w-full border-collapse text-sm">{children}</table>
     </div>
   );
 }
 export function Th({ className, ...props }: ThHTMLAttributes<HTMLTableCellElement>) {
-  return <th className={cn("border-b border-slate-200 px-2 py-2 text-left text-xs font-semibold uppercase tracking-wide text-slate-500 dark:border-slate-800", className)} {...props} />;
+  return <th className={cn("border-b border-line bg-surface-2/60 px-4 py-2 text-left text-xs font-medium whitespace-nowrap text-muted", className)} {...props} />;
 }
 export function Td({ className, ...props }: TdHTMLAttributes<HTMLTableCellElement>) {
-  return <td className={cn("border-b border-slate-100 px-2 py-2 align-top dark:border-slate-800/60", className)} {...props} />;
+  return <td className={cn("border-b border-line px-4 py-2.5 align-top", className)} {...props} />;
 }
 
-export function PageHeader({ title, description, actions }: { title: string; description?: ReactNode; actions?: ReactNode }) {
+export function PageHeader({ title, description, actions, eyebrow }: { title: string; description?: ReactNode; actions?: ReactNode; eyebrow?: ReactNode }) {
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
-        {description && <p className="mt-1 text-sm text-slate-500">{description}</p>}
+      <div className="min-w-0">
+        {eyebrow && <p className="mb-1 text-xs font-medium tracking-wide text-muted uppercase">{eyebrow}</p>}
+        <h1 className="text-[22px] leading-tight font-semibold tracking-tight text-ink">{title}</h1>
+        {description && <p className="mt-1 max-w-3xl text-sm text-muted">{description}</p>}
       </div>
       {actions}
     </div>
@@ -121,5 +133,16 @@ export function PageHeader({ title, description, actions }: { title: string; des
 }
 
 export function Empty({ children }: { children: ReactNode }) {
-  return <p className="rounded-md border border-dashed border-slate-300 p-6 text-center text-sm text-slate-500 dark:border-slate-700">{children}</p>;
+  return <p className="rounded-md border border-dashed border-line-strong px-6 py-8 text-center text-sm text-muted">{children}</p>;
+}
+
+/** A labelled figure for KPI strips: label on top, big tabular number, optional note. */
+export function Stat({ label, value, note }: { label: string; value: ReactNode; note?: ReactNode }) {
+  return (
+    <div className="min-w-0 rounded-lg border border-line bg-surface px-4 py-3">
+      <p className="text-xs font-medium text-muted">{label}</p>
+      <p className="tnum mt-1 text-2xl font-semibold tracking-tight text-ink">{value}</p>
+      {note && <p className="mt-0.5 text-xs text-muted">{note}</p>}
+    </div>
+  );
 }

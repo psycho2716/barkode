@@ -29,6 +29,7 @@ test("admins land on analytics", async ({ page }) => {
 test("forgot password sends the branded reset email", async ({ page, request }) => {
   await page.goto("/login");
   await page.getByRole("link", { name: "Forgot password?" }).click();
+  await expect(page).toHaveURL(/\/forgot-password$/);
   await page.getByLabel("Email").fill(users.staff);
   await page.getByRole("button", { name: "Email me a reset link" }).click();
   await expect(page.getByRole("status")).toContainText("reset link is on its way");

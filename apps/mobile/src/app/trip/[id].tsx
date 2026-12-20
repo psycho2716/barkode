@@ -6,7 +6,7 @@ import { Button, Card, Checkbox, Choice, Field, Loading, Notice, Pill, Screen, S
 import { useAuth } from "@/lib/auth";
 import { must, useNow, useQuery, useRealtime } from "@/lib/hooks";
 import { errorText, supabase } from "@/lib/supabase";
-import { useColors } from "@/lib/theme";
+import { fonts, useColors } from "@/lib/theme";
 
 interface Quote {
   passengers: { traveler_id: string; fare: number; base_fare: number; discount_code: string; dropped_reason: string | null }[];
@@ -127,7 +127,7 @@ function ReserveForm({ id, data, loading, refresh, suspended }: { id: string; da
       {data.travelers.length === 0 ? (
         <Card>
           <T>Add yourself and anyone you book for. Each traveler needs a photo of a valid ID.</T>
-          <Link href={{ pathname: "/traveler/[id]", params: { id: "new" } }} style={{ fontWeight: "600", color: c.primary, paddingVertical: 8 }}>Add a traveler</Link>
+          <Link href={{ pathname: "/traveler/[id]", params: { id: "new" } }} style={{ fontFamily: fonts.semibold, color: c.link, paddingVertical: 8 }}>Add a traveler</Link>
         </Card>
       ) : null}
       {data.travelers.map((tr) => {

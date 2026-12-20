@@ -25,7 +25,7 @@ test("reserve in the app, then scan, issue and board at the booth", async ({ pag
 
   // The trip manifest lists them as boarded.
   await page.goto(`/manifests/${r.trip.id}`);
-  await expect(page.getByRole("row", { name: /Juan Booth Test/ })).toContainText("boarded");
+  await expect(page.getByRole("row", { name: /Juan Booth Test/ })).toContainText("Boarded");
 });
 
 test("an edited or foreign code is refused", async ({ page }) => {

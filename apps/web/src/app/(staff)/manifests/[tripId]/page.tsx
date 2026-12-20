@@ -35,16 +35,16 @@ export default async function ManifestPage({ params, searchParams }: PageProps<"
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="text-sm text-slate-500">Passenger manifest</p>
+          <p className="text-sm text-muted">Passenger manifest</p>
           <h1 className="text-2xl font-semibold">
             {trip.route?.origin?.name} → {trip.route?.destination?.name}
           </h1>
-          <p className="text-sm text-slate-600">
+          <p className="text-sm text-ink-2">
             {formatManila(trip.departs_at)} · {trip.vessel?.name} · <StatusBadge status={trip.status} /> · {tickets?.length ?? 0} passengers
           </p>
         </div>
         <div className="no-print flex gap-2">
-          <a href={all ? "?" : "?all=1"} className="rounded-md px-3 py-2 text-sm text-sea-700 hover:underline">
+          <a href={all ? "?" : "?all=1"} className="rounded-md px-3 py-2 text-sm text-brand-ink hover:underline">
             {all ? "Hide cancelled" : "Show cancelled"}
           </a>
           <PrintButton />
@@ -56,20 +56,20 @@ export default async function ManifestPage({ params, searchParams }: PageProps<"
         ) : (
           <>
           {/* Phones: one card per passenger, so no column hides off-screen. Print always uses the table. */}
-          <ol className="flex flex-col divide-y divide-slate-100 sm:hidden print:hidden dark:divide-slate-800">
+          <ol className="flex flex-col divide-y divide-line sm:hidden print:hidden">
             {tickets.map((t, i) => (
               <li key={t.id} className="flex flex-col gap-1 py-3">
                 <div className="flex items-start justify-between gap-3">
                   <p className="min-w-0 font-medium break-words">
-                    <span className="mr-2 text-slate-400 tabular-nums">{i + 1}.</span>
+                    <span className="mr-2 text-muted tnum">{i + 1}.</span>
                     {t.full_name}
                   </p>
                   <StatusBadge status={t.status} />
                 </div>
-                <p className="text-sm text-slate-600 dark:text-slate-400">
-                  Age {t.age} · {t.class?.name} · {t.discount?.name} · <span className="tabular-nums">{formatPeso(t.fare_centavos)}</span>
+                <p className="text-sm text-ink-2">
+                  Age {t.age} · {t.class?.name} · {t.discount?.name} · <span className="tnum">{formatPeso(t.fare_centavos)}</span>
                 </p>
-                <p className="text-xs break-words text-slate-500">
+                <p className="text-xs break-words text-muted">
                   {t.address}
                   {t.contact_number ? ` · ${t.contact_number}` : ""} · {t.reservation?.source === "walk_in" ? "Walk-in" : "App"}
                 </p>
@@ -84,14 +84,14 @@ export default async function ManifestPage({ params, searchParams }: PageProps<"
             <tbody>
               {tickets.map((t, i) => (
                 <tr key={t.id}>
-                  <Td className="tabular-nums">{i + 1}</Td>
+                  <Td className="tnum">{i + 1}</Td>
                   <Td className="font-medium">{t.full_name}</Td>
-                  <Td className="tabular-nums">{t.age}</Td>
+                  <Td className="tnum">{t.age}</Td>
                   <Td>{t.address}</Td>
                   <Td>{t.contact_number ?? ""}</Td>
                   <Td>{t.class?.name}</Td>
                   <Td>{t.discount?.name}</Td>
-                  <Td className="text-right tabular-nums">{formatPeso(t.fare_centavos)}</Td>
+                  <Td className="text-right tnum">{formatPeso(t.fare_centavos)}</Td>
                   <Td>{t.reservation?.source === "walk_in" ? "Walk-in" : "App"}</Td>
                   <Td><StatusBadge status={t.status} /></Td>
                 </tr>
@@ -114,7 +114,7 @@ export default async function ManifestPage({ params, searchParams }: PageProps<"
           </ul>
         </Card>
       )}
-      <p className="text-xs text-slate-500">Printed {formatManila(new Date())}. Contains personal information (RA 10173): keep it secure and dispose of it properly.</p>
+      <p className="text-xs text-muted">Printed {formatManila(new Date())}. Contains personal information (RA 10173): keep it secure and dispose of it properly.</p>
     </div>
   );
 }

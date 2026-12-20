@@ -47,6 +47,7 @@ export function Scanner() {
 
   return (
     <div className="flex flex-col gap-4">
+      <Card title="Check in and board" description="Scan a passenger's QR code with the USB scanner. The first scan takes payment and issues; the second, at the gangway, boards.">
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -60,7 +61,7 @@ export function Scanner() {
           value={token}
           onChange={(e) => setToken(e.target.value)}
           onFocus={(e) => e.target.select()}
-          placeholder="Scan a reservation QR code…"
+          placeholder="BK1.…"
           aria-label="QR code"
           autoComplete="off"
           spellCheck={false}
@@ -68,28 +69,29 @@ export function Scanner() {
         />
         <Button type="submit" disabled={pending}>{pending ? "Checking…" : "Check"}</Button>
       </form>
-
-      {scan?.error && <p role="alert" className="text-sm text-red-700">{scan.error}</p>}
+      {!scan && <p className="mt-3 text-xs text-muted">The field stays selected, so each scan replaces the last one. Codes can also be typed or pasted.</p>}
+      {scan?.error && <p role="alert" className="mt-3 rounded-md bg-bad-soft px-3 py-2 text-sm text-bad">{scan.error}</p>}
+      </Card>
 
       {result && (
         <div
           role="status"
           className={cn(
-            "rounded-lg border-2 p-4",
-            tone === "ok" && "border-emerald-500 bg-emerald-50 dark:bg-emerald-950/40",
-            tone === "bad" && "border-red-500 bg-red-50 dark:bg-red-950/40",
+            "rounded-lg border border-l-4 border-line bg-surface p-4",
+            tone === "ok" && "border-l-ok bg-ok-soft",
+            tone === "bad" && "border-l-bad bg-bad-soft",
           )}
         >
           <p className="text-lg font-semibold">{result.message}</p>
-          {scan?.trip && <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">{scan.trip}</p>}
+          {scan?.trip && <p className="mt-1 text-sm text-ink-2">{scan.trip}</p>}
           {result.reservation && (
-            <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
+            <p className="mt-1 text-sm text-ink-2">
               Reservation <span className="font-mono">{result.reservation.id.slice(0, 8)}</span> · <StatusBadge status={result.reservation.status} /> ·{" "}
               {result.reservation.source === "app" ? "App reservation" : "Walk-in"}
             </p>
           )}
           {result.reservation && !result.reservation.payload_total_matches && (
-            <p className="mt-2 text-sm text-amber-800">
+            <p className="mt-2 text-sm text-warn">
               The passenger&apos;s QR code is older than the reservation (details changed since). The amounts below are current.
             </p>
           )}
@@ -99,7 +101,7 @@ export function Scanner() {
       {result?.tickets && result.tickets.length > 0 && (
         <Card title={`${result.tickets.length} passenger${result.tickets.length === 1 ? "" : "s"}`} description="Check each physical ID against the photo on file.">
           {/* Phones: one row per passenger so the fare and amount due never scroll out of view. */}
-          <ul className="flex flex-col divide-y divide-slate-100 sm:hidden dark:divide-slate-800">
+          <ul className="flex flex-col divide-y divide-line sm:hidden">
             {result.tickets.map((t) => (
               <li key={t.id} className="flex items-start gap-3 py-3">
                 {t.id_photo_path && scan?.photos[t.id_photo_path] ? (
@@ -111,9 +113,9 @@ export function Scanner() {
                 <div className="min-w-0 flex-1">
                   <div className="flex items-start justify-between gap-2">
                     <p className="font-medium break-words">{t.full_name}</p>
-                    <p className="shrink-0 tabular-nums">{formatPeso(t.fare)}</p>
+                    <p className="shrink-0 tnum">{formatPeso(t.fare)}</p>
                   </div>
-                  <p className="text-sm text-slate-600 dark:text-slate-400">
+                  <p className="text-sm text-ink-2">
                     Age {t.age} · {t.class} · {t.discount_code === "regular" ? "Regular" : t.discount}
                   </p>
                   <div className="mt-1 flex flex-wrap gap-1">
@@ -126,7 +128,7 @@ export function Scanner() {
             {result.services?.map((s, i) => (
               <li key={`s${i}`} className="flex justify-between gap-3 py-3 text-sm">
                 <span>{s.name} × {s.quantity}{s.plate_number ? ` · ${s.plate_number}` : ""}</span>
-                <span className="tabular-nums">{formatPeso(s.price * s.quantity)}</span>
+                <span className="tnum">{formatPeso(s.price * s.quantity)}</span>
               </li>
             ))}
           </ul>
@@ -140,11 +142,11 @@ export function Scanner() {
                 <tr key={t.id}>
                   <Td>
                     <div className="font-medium">{t.full_name}</div>
-                    <div className="text-xs text-slate-500">{t.address}{t.contact_number ? ` · ${t.contact_number}` : ""}</div>
+                    <div className="text-xs text-muted">{t.address}{t.contact_number ? ` · ${t.contact_number}` : ""}</div>
                   </Td>
                   <Td>{t.age}</Td>
                   <Td>{t.class}</Td>
-                  <Td>{t.discount_code === "regular" ? "Regular" : <Badge tone="blue">{t.discount}</Badge>}</Td>
+                  <Td>{t.discount_code === "regular" ? "Regular" : <Badge tone="info">{t.discount}</Badge>}</Td>
                   <Td>
                     {t.id_photo_path && scan?.photos[t.id_photo_path] ? (
                       <a href={scan.photos[t.id_photo_path]} target="_blank" rel="noreferrer" className="flex items-center gap-2">
@@ -157,10 +159,10 @@ export function Scanner() {
                         </span>
                       </a>
                     ) : (
-                      <span className="text-xs text-slate-500">{t.traveler_id ? "No photo yet" : "Walk-in"}</span>
+                      <span className="text-xs text-muted">{t.traveler_id ? "No photo yet" : "Walk-in"}</span>
                     )}
                   </Td>
-                  <Td className="text-right tabular-nums">{formatPeso(t.fare)}</Td>
+                  <Td className="text-right tnum">{formatPeso(t.fare)}</Td>
                   <Td><StatusBadge status={t.status} /></Td>
                 </tr>
               ))}
@@ -170,16 +172,16 @@ export function Scanner() {
                     {s.name} × {s.quantity}
                     {s.plate_number ? ` · plate ${s.plate_number}` : ""}
                   </Td>
-                  <Td className="text-right tabular-nums">{formatPeso(s.price * s.quantity)}</Td>
+                  <Td className="text-right tnum">{formatPeso(s.price * s.quantity)}</Td>
                   <Td />
                 </tr>
               ))}
             </tbody>
           </Table>
           </div>
-          <div className="mt-3 flex items-baseline justify-between gap-3 border-t border-slate-200 pt-3 dark:border-slate-800">
+          <div className="mt-3 flex items-baseline justify-between gap-3 border-t border-line pt-3">
             <span className="font-semibold">Amount due</span>
-            <span className="text-xl font-semibold tabular-nums">{formatPeso(result.reservation?.total ?? 0)}</span>
+            <span className="text-xl font-semibold tnum">{formatPeso(result.reservation?.total ?? 0)}</span>
           </div>
           <div className="mt-4 flex flex-wrap items-center gap-3">
             {result.action === "issue" && (
@@ -192,8 +194,8 @@ export function Scanner() {
                 Board {result.tickets.filter((t) => t.status === "issued").length} passenger(s)
               </Button>
             )}
-            {done && "ok" in done && <span className="text-sm text-emerald-700">{done.ok}</span>}
-            {done && "error" in done && <span className="text-sm text-red-700">{done.error}</span>}
+            {done && "ok" in done && <span className="text-sm text-ok">{done.ok}</span>}
+            {done && "error" in done && <span className="text-sm text-bad">{done.error}</span>}
           </div>
         </Card>
       )}

@@ -11,11 +11,13 @@ import pathlib
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = ROOT / "supabase" / "templates"
 
-SEA = "#155e75"
-SEA_DARK = "#083344"
-INK = "#0f172a"
-MUTED = "#64748b"
-LINE = "#e2e8f0"
+SEA = "#0a2f4a"  # harbour navy (DESIGN.md)
+SEA_DARK = "#071f31"
+LINK = "#0b5a8a"
+SIGNAL = "#e2701b"
+INK = "#0e1a26"
+MUTED = "#5b6875"
+LINE = "#e1e5ea"
 # PNG, because many mail apps block SVG. Served by the dashboard (apps/web/public/email-logo.png).
 LOGO_URL = "https://barkode-ferry.vercel.app/email-logo.png"
 
@@ -29,22 +31,22 @@ def layout(title: str, body: str, preheader: str) -> str:
 <meta name="color-scheme" content="light">
 <title>{title}</title>
 </head>
-<body style="margin:0;padding:0;background-color:#f1f5f9;">
+<body style="margin:0;padding:0;background-color:#f5f6f8;">
 <div style="display:none;max-height:0;overflow:hidden;opacity:0;">{preheader}</div>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#f1f5f9;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#f5f6f8;">
   <tr>
     <td align="center" style="padding:24px 12px;">
-      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;background-color:#ffffff;border-radius:12px;overflow:hidden;border:1px solid {LINE};">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;background-color:#ffffff;border-radius:10px;overflow:hidden;border:1px solid {LINE};">
         <tr>
-          <td style="background-color:{SEA};padding:20px 28px;">
+          <td style="background-color:{SEA};padding:20px 28px;border-bottom:3px solid {SIGNAL};">
             <table role="presentation" cellpadding="0" cellspacing="0" border="0">
               <tr>
                 <td style="padding-right:14px;vertical-align:middle;">
-                  <img src="{LOGO_URL}" width="48" height="48" alt="barKode" style="display:block;border:0;border-radius:11px;">
+                  <img src="{LOGO_URL}" width="40" height="40" alt="barKode" style="display:block;border:0;border-radius:9px;">
                 </td>
                 <td style="vertical-align:middle;">
-                  <span style="font-family:Arial,Helvetica,sans-serif;font-size:26px;font-weight:bold;color:#ffffff;letter-spacing:-0.5px;">bar<span style="color:#a5f3fc;">K</span>ode</span><br>
-                  <span style="font-family:Arial,Helvetica,sans-serif;font-size:13px;color:#cffafe;">Ferry tickets and boarding by QR code</span>
+                  <span style="font-family:Arial,Helvetica,sans-serif;font-size:22px;font-weight:bold;color:#ffffff;letter-spacing:-0.3px;">bar<span style="color:#9fc9ea;">Kode</span></span><br>
+                  <span style="font-family:Arial,Helvetica,sans-serif;font-size:13px;color:#b9cfe0;">Ferry tickets and boarding by QR code</span>
                 </td>
               </tr>
             </table>
@@ -83,12 +85,12 @@ def small(text: str) -> str:
 def button(label: str, url: str = "{{ .ConfirmationURL }}") -> str:
     return f"""<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 20px 0;">
               <tr>
-                <td style="border-radius:8px;background-color:{SEA};">
-                  <a href="{url}" style="display:inline-block;padding:13px 26px;font-family:Arial,Helvetica,sans-serif;font-size:16px;font-weight:bold;color:#ffffff;text-decoration:none;border-radius:8px;">{label}</a>
+                <td style="border-radius:6px;background-color:{SEA};">
+                  <a href="{url}" style="display:inline-block;padding:13px 26px;font-family:Arial,Helvetica,sans-serif;font-size:16px;font-weight:bold;color:#ffffff;text-decoration:none;border-radius:6px;">{label}</a>
                 </td>
               </tr>
             </table>
-            {small(f'Button not working? Copy this link into your browser:<br><a href="{url}" style="color:{SEA};word-break:break-all;">{url}</a>')}"""
+            {small(f'Button not working? Copy this link into your browser:<br><a href="{url}" style="color:{LINK};word-break:break-all;">{url}</a>')}"""
 
 
 def not_you(action: str) -> str:

@@ -45,7 +45,7 @@ export default async function FleetPage() {
             title={v.name}
             actions={
               <form action={setVesselActive.bind(null, v.id, !v.active)} className="flex items-center gap-2">
-                {v.active ? <Badge tone="green">In service</Badge> : <Badge tone="amber">Out of service</Badge>}
+                {v.active ? <Badge tone="ok">In service</Badge> : <Badge tone="warn">Out of service</Badge>}
                 <Button variant="secondary" className="px-2 py-1">{v.active ? "Take out" : "Return"}</Button>
               </form>
             }

@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Image, Text, View } from "react-native";
 import { Button, Field, Notice, Screen, T } from "@/components/ui";
 import { errorText, supabase, WEB_URL } from "@/lib/supabase";
-import { useColors } from "@/lib/theme";
+import { fonts, useColors } from "@/lib/theme";
 
 export default function SignIn() {
   const c = useColors();
@@ -31,20 +31,27 @@ export default function SignIn() {
 
   return (
     <Screen>
-      <View style={{ marginTop: 56, marginBottom: 24, gap: 4, alignItems: "flex-start" }}>
-        <Image source={require("../../assets/logo.png")} style={{ width: 88, height: 88, marginBottom: 8 }} accessibilityLabel="barKode logo" />
-        <T size={40} bold color={c.primary}>barKode</T>
-        <T muted>Reserve ferry tickets and board with a QR code.</T>
+      <View style={{ marginTop: 48, marginBottom: 20, gap: 16 }}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+          <Image source={require("../../assets/logo.png")} style={{ width: 40, height: 40 }} accessibilityIgnoresInvertColors />
+          <Text style={{ fontFamily: fonts.semibold, fontSize: 22, color: c.text, letterSpacing: -0.3 }} accessibilityRole="header">
+            bar<Text style={{ color: c.link }}>Kode</Text>
+          </Text>
+        </View>
+        <View style={{ gap: 4 }}>
+          <T size={26} bold>Sign in</T>
+          <T muted>Reserve ferry seats and board with one QR code for your whole group.</T>
+        </View>
       </View>
       <Field label="Email" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" autoComplete="email" textContentType="username" />
       <Field label="Password" value={password} onChangeText={setPassword} secureTextEntry autoComplete="password" textContentType="password" />
       {error ? <Notice tone="danger">{error}</Notice> : null}
       {info ? <Notice tone="success">{info}</Notice> : null}
       <Button title="Sign in" onPress={submit} busy={busy} disabled={!email || !password} />
-      <Link href="/sign-up" style={{ color: c.primary, textAlign: "center", padding: 12, fontWeight: "600" }}>
+      <Link href="/sign-up" style={{ color: c.link, textAlign: "center", padding: 12, fontFamily: fonts.semibold, fontSize: 15 }}>
         New here? Create an account
       </Link>
-      <Text onPress={forgot} accessibilityRole="link" style={{ color: c.muted, textAlign: "center", padding: 8 }}>
+      <Text onPress={forgot} accessibilityRole="link" style={{ color: c.muted, textAlign: "center", padding: 8, fontFamily: fonts.regular }}>
         Forgot password?
       </Text>
     </Screen>
