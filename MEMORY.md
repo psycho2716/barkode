@@ -19,7 +19,7 @@ Read this at the start of every session. Update it in the same commit as any cha
 | Publishable key | `sb_publishable_jLYelZ3l3cDrjt7rVaokeg_bL-fCTUL` (public, safe to commit) |
 | DB password | Generated at creation, never stored or shown. Reset it in the Supabase dashboard if direct DB access is needed. |
 | Vercel | Project `barkode` (`prj_kfTtLsAeQTtHHsz6y6lz9KAOy8Yg`), team "My Projects" (`team_Q9px3qP6lPfihARvSHw2WQTg`), Git-linked to `main` (every push to main deploys production), root `apps/web`, Node 22, functions in `sin1`. **Public URL: https://barkode-ferry.vercel.app** (`barkode.vercel.app` belongs to another account). The `*-psycho2716s-projects.vercel.app` aliases and previews stay behind Vercel Authentication. Env: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (plain). `SUPABASE_SECRET_KEY` not set yet (user pastes it, Sensitive). |
-| EAS / Expo | Not set up. Needs the user's Expo account. |
+| EAS / Expo | Project `@ejm/barkode` (created by the user 2026-12-20); `app.json` has `owner: ejm`. APK builds run through the Expo connector (`build_run`, profile `preview`, base directory `apps/mobile`). |
 | Unrelated project | BioSched `vqzamyghtjfhalwibetf` lives in the same Supabase org. **Do not touch it.** |
 
 Secret still to be set by the user when the web app is deployed: `SUPABASE_SECRET_KEY` (Vercel env var, Sensitive), needed only for "Create staff account". QR signing needs no key from anyone (Vault).
@@ -94,6 +94,7 @@ initialisers) in already-applied functions; CI fails only on lint errors.
 
 ## Log
 
+- 2026-12-20: Linked the app to the Expo project `@ejm/barkode` (owner in app.json) and started the first preview APK build.
 - 2026-12-20: Deployed the web dashboard to Vercel (project `barkode`, `sin1`, public domain barkode-ferry.vercel.app, health check 200 from sin1). Supabase Auth Site URL set to https://barkode-ferry.vercel.app with redirect allow-list `https://barkode-ferry.vercel.app/**, barkode://**`.
 - 2026-12-20: Passenger app (Expo Router, Realtime, reservations, QR, travelers, ML Kit ID check, Book again), ESP32 firmware, `eas.json`, README rewrite. All phases built; deploy/APK/hardware steps wait on the user.
 - 2026-12-20: Web dashboard built (Next 16, hand-written shadcn-style components, Recharts); Playwright e2e suite (11 tests) passing locally; CI e2e job added; `QR_SIGNING_KEY` dropped from env.

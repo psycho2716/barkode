@@ -39,6 +39,7 @@
     "experiments": {
       "typedRoutes": true
     },
-    "description": "Reserve ferry tickets and board with a QR code."
+    "description": "Reserve ferry tickets and board with a QR code.",
+    "owner": "ejm"
   }
 }
