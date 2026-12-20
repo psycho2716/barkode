@@ -82,7 +82,7 @@ Never commit secrets. `.env*` files and `firmware/**/config.h` are git-ignored.
 
 ### Releasing
 
-- **Web**: Vercel project with root directory `apps/web`, region `sin1`, and the variables above.
+- **Web**: live at **https://barkode-ferry.vercel.app** (Vercel project `barkode`, root `apps/web`, region `sin1`). Every push to `main` deploys production; previews sit behind Vercel Authentication.
 - **Android APK**: `cd apps/mobile && npx eas-cli@latest build -p android --profile preview` (internal APK) or `--profile production`. Needs an Expo account (`eas login`, then `eas init` once).
 - **Counter**: see [`firmware/README.md`](firmware/README.md).
 

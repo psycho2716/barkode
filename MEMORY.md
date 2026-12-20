@@ -5,7 +5,8 @@ Read this at the start of every session. Update it in the same commit as any cha
 ## Current state (2026-12-20)
 
 - **All seven phases are built.** Database (migrations 100–600, applied to hosted), web dashboard, passenger app, ESP32 firmware, tests and CI.
-- **Waiting on the user:** (1) OK to create the Vercel project and deploy; (2) an Expo account to build the APK with EAS; (3) answers to the open questions (defaults in force, see Decisions); (4) the first admin account (see README "First admin"); (5) custom SMTP before real passengers sign up (Supabase's built-in mailer only reaches org members).
+- **Web dashboard is live** at https://barkode-ferry.vercel.app (deployed 2026-12-20).
+- **Waiting on the user:** (1) `SUPABASE_SECRET_KEY` in Vercel (only for creating staff accounts); (2) an EAS project for the app to build the APK with EAS; (3) answers to the open questions (defaults in force, see Decisions); (4) the first admin account (see README "First admin"); (5) custom SMTP before real passengers sign up (Supabase's built-in mailer only reaches org members).
 - **Needs real hardware or people (can't be done from the cloud session):** flashing and mounting the ESP32 counter, a USB QR scanner test at the booth (especially dense 10-passenger codes), ML Kit ID reading on real Android phones, acceptance testing with staff and passengers.
 
 ## Infrastructure
@@ -17,7 +18,7 @@ Read this at the start of every session. Update it in the same commit as any cha
 | Supabase URL | `https://lydwdeksznektmfqhvbs.supabase.co` |
 | Publishable key | `sb_publishable_jLYelZ3l3cDrjt7rVaokeg_bL-fCTUL` (public, safe to commit) |
 | DB password | Generated at creation, never stored or shown. Reset it in the Supabase dashboard if direct DB access is needed. |
-| Vercel | Not created yet. Team "My Projects" (`team_Q9px3qP6lPfihARvSHw2WQTg`), region `sin1`, root `apps/web`. **Ask before deploying.** |
+| Vercel | Project `barkode` (`prj_kfTtLsAeQTtHHsz6y6lz9KAOy8Yg`), team "My Projects" (`team_Q9px3qP6lPfihARvSHw2WQTg`), Git-linked to `main` (every push to main deploys production), root `apps/web`, Node 22, functions in `sin1`. **Public URL: https://barkode-ferry.vercel.app** (`barkode.vercel.app` belongs to another account). The `*-psycho2716s-projects.vercel.app` aliases and previews stay behind Vercel Authentication. Env: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (plain). `SUPABASE_SECRET_KEY` not set yet (user pastes it, Sensitive). |
 | EAS / Expo | Not set up. Needs the user's Expo account. |
 | Unrelated project | BioSched `vqzamyghtjfhalwibetf` lives in the same Supabase org. **Do not touch it.** |
 
@@ -59,9 +60,9 @@ initialisers) in already-applied functions; CI fails only on lint errors.
 
 ## Left
 
-- Deploy web to Vercel (ask first): project root `apps/web`, region `sin1`, env `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, and `SUPABASE_SECRET_KEY` (Sensitive, user pastes it).
-- EAS: `eas init` with the user's account, then a `preview` APK; test ML Kit and QR scanning on 2–3 Android phones.
-- Supabase Auth for production: custom SMTP; set Site URL / redirect URLs once the web URL exists; consider leaked-password protection.
+- User pastes `SUPABASE_SECRET_KEY` into Vercel (Sensitive, Production) and redeploys.
+- EAS: the user creates the Expo project `barkode` and connects GitHub `psycho2716/barkode` (base directory `apps/mobile`); then add `extra.eas.projectId` + `owner` to `app.json` and run the `preview` build with the Expo connector (`build_run`, gitRef main). Then test ML Kit and QR scanning on 2–3 Android phones.
+- Supabase Auth for production: custom SMTP; consider leaked-password protection.
 - Replace sample seed data with the ferry company's real ports, routes, vessels, seats and fares (admin screens can do this).
 - Optional: admin cancel-trip flow that also notifies/cancels reservations (today a cancelled trip just refuses scans and closes booking); a Playwright check of the passenger web build in CI.
 
@@ -93,6 +94,7 @@ initialisers) in already-applied functions; CI fails only on lint errors.
 
 ## Log
 
+- 2026-12-20: Deployed the web dashboard to Vercel (project `barkode`, `sin1`, public domain barkode-ferry.vercel.app, health check 200 from sin1). Supabase Auth Site URL set to https://barkode-ferry.vercel.app with redirect allow-list `https://barkode-ferry.vercel.app/**, barkode://**`.
 - 2026-12-20: Passenger app (Expo Router, Realtime, reservations, QR, travelers, ML Kit ID check, Book again), ESP32 firmware, `eas.json`, README rewrite. All phases built; deploy/APK/hardware steps wait on the user.
 - 2026-12-20: Web dashboard built (Next 16, hand-written shadcn-style components, Recharts); Playwright e2e suite (11 tests) passing locally; CI e2e job added; `QR_SIGNING_KEY` dropped from env.
 - 2026-12-20: Phases 2–7 database work: migrations 200–600 applied to hosted and recorded; advisors run (see above); flows test added; shared ID-text parser and Manila time helpers; TS rules aligned with SQL.
