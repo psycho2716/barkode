@@ -41,7 +41,7 @@ Advisors after 20261220000100: no WARN/ERROR. INFO only:
 - SQL test `supabase/tests/seat_counts.test.sql` (passes on hosted, rolled back).
 - Web: Supabase SSR clients (`src/lib/supabase`), env helpers, `/api/health`, placeholder home page. Builds.
 - Mobile: Supabase client with AsyncStorage, placeholder screen importing `@barkode/shared`. Android bundle exports.
-- CI (`.github/workflows/ci.yml`): typecheck, lint, test and web build; plus a database job (Supabase CLI `db start` + `db reset`, SQL tests, `db lint`).
+- CI (`.github/workflows/ci.yml`): typecheck, lint, test and web build; plus a database job (Supabase CLI `db start` + `db reset`, SQL tests, `db lint` on the public schema only, because Supabase's own `extensions` schema fails the linter).
 - README, AGENTS.md (with CLAUDE.md importing it) and this file.
 
 ## Left (by phase)
