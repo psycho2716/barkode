@@ -10,6 +10,22 @@
 
 The Notion page *barKode implementation plan* defines the scope, stack, data model, flows, roles and phases. If the code must depart from it, record the decision and the reason in `MEMORY.md`.
 
+## UI/UX work: always use the design skills
+
+Whenever you create, design, redesign, review or conceptualize any UI/UX (web dashboard, passenger app, emails,
+branding), use these skills, which are installed globally (`~/.claude/skills`):
+
+1. **Plan:** `design-brief`, `information-architecture` (and `grill-me` / `design-flow` for bigger work) from
+   julianoczkowski/designer-skills.
+2. **Direction and system:** `frontend-design` (anthropics/skills), `ui-ux-pro-max` (plus `ui-styling`,
+   `design-system`, `design`, `brand` where relevant), `design-tokens`, and `design-md` for the DESIGN.md.
+3. **Build:** `shadcn-ui` (google-labs-code/stitch-skills) for dashboard components and patterns.
+4. **Review before committing:** `design-review` and `web-design-guidelines` (vercel-labs/agent-skills).
+
+If a skill is missing, install it with `npx skills add <repo> [--skill <name>] -g -y -a claude-code`
+(repos: vercel-labs/agent-skills `web-design-guidelines`; google-labs-code/stitch-skills `shadcn-ui`, `design-md`;
+julianoczkowski/designer-skills; nextlevelbuilder/ui-ux-pro-max-skill; anthropics/skills `frontend-design`).
+
 ## Working rules
 
 - Monorepo with pnpm workspaces: `apps/web` (Next.js), `apps/mobile` (Expo), `packages/shared`. Put business rules (fares, discounts, ages, QR payloads, validation) in `packages/shared` with Vitest tests, not in either app.
