@@ -8,9 +8,7 @@ export function supabasePublicEnv(): { url: string; publishableKey: string } {
   return { url, publishableKey };
 }
 
-/** Server-only: the QR signing key. Never import this from a client component. */
-export function qrSigningKey(): string {
-  const key = process.env.QR_SIGNING_KEY;
-  if (!key || key.length < 32) throw new Error("Set QR_SIGNING_KEY (at least 32 characters; see apps/web/.env.example)");
-  return key;
+/** Server-only: the Supabase secret key, or null when it isn't configured. */
+export function supabaseSecretKey(): string | null {
+  return process.env.SUPABASE_SECRET_KEY || null;
 }

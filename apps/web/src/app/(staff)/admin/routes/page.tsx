@@ -1,0 +1,138 @@
+import { ActionForm } from "@/components/action-form";
+import { Badge, Button, Card, Field, Input, PageHeader, Select, Table, Td, Th } from "@/components/ui";
+import { requireAdmin } from "@/lib/auth";
+import { createClient } from "@/lib/supabase/server";
+import { addPort, addRoute, addService, saveFares, setRouteActive, updateService } from "../actions";
+
+export const metadata = { title: "Routes & fares · barKode" };
+
+const pesos = (centavos: number | undefined) => (centavos === undefined ? "" : (centavos / 100).toFixed(2));
+
+export default async function RoutesPage() {
+  await requireAdmin();
+  const supabase = await createClient();
+  const [{ data: ports }, { data: routes }, { data: classes }, { data: fares }, { data: services }] = await Promise.all([
+    supabase.from("ports").select("*").order("name"),
+    supabase
+      .from("routes")
+      .select("*, origin:ports!routes_origin_port_id_fkey(name), destination:ports!routes_destination_port_id_fkey(name)")
+      .order("created_at"),
+    supabase.from("accommodation_classes").select("*").order("sort_order"),
+    supabase.from("fares").select("*"),
+    supabase.from("service_rates").select("*").order("price_centavos"),
+  ]);
+  const fareOf = (routeId: string, classId: string) =>
+    fares?.find((f) => f.route_id === routeId && f.class_id === classId)?.price_centavos;
+
+  return (
+    <>
+      <PageHeader title="Routes, fares and services" description="Ticket prices per class and vehicle or cargo rates per route. Prices are in pesos." />
+      <div className="grid gap-6 lg:grid-cols-2">
+        <Card title="Ports">
+          <ul className="mb-4 flex flex-wrap gap-2">
+            {ports?.map((p) => (
+              <li key={p.id}>
+                <Badge>{p.name}{p.city ? ` · ${p.city}` : ""}</Badge>
+              </li>
+            ))}
+          </ul>
+          <ActionForm action={addPort} className="sm:flex-row sm:items-end">
+            <Field label="Port name" className="flex-1">
+              <Input name="name" required />
+            </Field>
+            <Field label="City" className="flex-1">
+              <Input name="city" />
+            </Field>
+            <Button type="submit">Add port</Button>
+          </ActionForm>
+        </Card>
+        <Card title="Add a route">
+          <ActionForm action={addRoute}>
+            <div className="grid grid-cols-2 gap-3">
+              <Field label="From">
+                <Select name="origin_port_id" required>
+                  {ports?.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+                </Select>
+              </Field>
+              <Field label="To">
+                <Select name="destination_port_id" required>
+                  {ports?.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+                </Select>
+              </Field>
+            </div>
+            <Field label="Sailing time (minutes)">
+              <Input type="number" name="duration_min" min={1} defaultValue={120} required />
+            </Field>
+            <Button type="submit">Add route</Button>
+          </ActionForm>
+        </Card>
+      </div>
+
+      <div className="mt-6 flex flex-col gap-6">
+        {routes?.map((r) => (
+          <Card
+            key={r.id}
+            title={`${r.origin?.name} → ${r.destination?.name}`}
+            description={`${r.duration_min} min sailing`}
+            actions={
+              <form action={setRouteActive.bind(null, r.id, !r.active)} className="flex items-center gap-2">
+                {r.active ? <Badge tone="green">Active</Badge> : <Badge tone="amber">Inactive</Badge>}
+                <Button variant="secondary" className="px-2 py-1">{r.active ? "Deactivate" : "Activate"}</Button>
+              </form>
+            }
+          >
+            <div className="grid gap-6 lg:grid-cols-2">
+              <div>
+                <h3 className="mb-2 text-sm font-semibold">Fares per passenger</h3>
+                <ActionForm action={saveFares} resetOnSuccess={false}>
+                  <input type="hidden" name="route_id" value={r.id} />
+                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                    {classes?.map((c) => (
+                      <Field key={c.id} label={`${c.name} (₱)`}>
+                        <Input name={`fare_${c.id}`} inputMode="decimal" defaultValue={pesos(fareOf(r.id, c.id))} placeholder="Not sold" />
+                      </Field>
+                    ))}
+                  </div>
+                  <Button type="submit" variant="secondary" className="self-start">Save fares</Button>
+                </ActionForm>
+              </div>
+              <div>
+                <h3 className="mb-2 text-sm font-semibold">Services (vehicles and cargo)</h3>
+                <Table>
+                  <thead>
+                    <tr><Th>Service</Th><Th>Price (₱)</Th><Th>Offered</Th><Th /></tr>
+                  </thead>
+                  <tbody>
+                    {services?.filter((s) => s.route_id === r.id).map((s) => (
+                      <tr key={s.id}>
+                        <Td>
+                          {s.name}
+                          {s.needs_plate_number && <span className="ml-1 text-xs text-slate-500">(plate)</span>}
+                        </Td>
+                        <Td colSpan={3}>
+                          <ActionForm action={updateService} resetOnSuccess={false} className="flex-row items-center">
+                            <input type="hidden" name="id" value={s.id} />
+                            <Input name="price" inputMode="decimal" defaultValue={pesos(s.price_centavos)} className="w-28" aria-label={`${s.name} price`} />
+                            <input type="checkbox" name="active" defaultChecked={s.active} aria-label="Offered" className="size-4" />
+                            <Button type="submit" variant="ghost" className="px-2 py-1">Save</Button>
+                          </ActionForm>
+                        </Td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </Table>
+                <ActionForm action={addService} className="mt-3 sm:flex-row sm:items-end">
+                  <input type="hidden" name="route_id" value={r.id} />
+                  <Field label="New service" className="flex-1"><Input name="name" placeholder="e.g. Van" required /></Field>
+                  <Field label="Price (₱)"><Input name="price" inputMode="decimal" className="w-28" required /></Field>
+                  <label className="flex items-center gap-1 pb-2 text-sm"><input type="checkbox" name="needs_plate_number" defaultChecked /> Plate</label>
+                  <Button type="submit" variant="secondary">Add</Button>
+                </ActionForm>
+              </div>
+            </div>
+          </Card>
+        ))}
+      </div>
+    </>
+  );
+}
