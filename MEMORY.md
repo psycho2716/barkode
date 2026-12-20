@@ -6,7 +6,7 @@ Read this at the start of every session. Update it in the same commit as any cha
 
 - **All seven phases are built.** Database (migrations 100–600, applied to hosted), web dashboard, passenger app, ESP32 firmware, tests and CI.
 - **Web dashboard is live** at https://barkode-ferry.vercel.app (deployed 2026-12-20).
-- **Waiting on the user:** (1) `SUPABASE_SECRET_KEY` in Vercel (only for creating staff accounts); (2) an EAS project for the app to build the APK with EAS; (3) answers to the open questions (defaults in force, see Decisions); (4) the first admin account (see README "First admin"); (5) custom SMTP before real passengers sign up (Supabase's built-in mailer only reaches org members).
+- **Waiting on the user:** (1) `SUPABASE_SECRET_KEY` in Vercel (only for creating staff accounts); (2) testing the preview APK on real phones to build the APK with EAS; (3) answers to the open questions (defaults in force, see Decisions); (4) the first admin account (see README "First admin"); (5) custom SMTP before real passengers sign up (Supabase's built-in mailer only reaches org members).
 - **Needs real hardware or people (can't be done from the cloud session):** flashing and mounting the ESP32 counter, a USB QR scanner test at the booth (especially dense 10-passenger codes), ML Kit ID reading on real Android phones, acceptance testing with staff and passengers.
 
 ## Infrastructure
@@ -61,7 +61,7 @@ initialisers) in already-applied functions; CI fails only on lint errors.
 ## Left
 
 - User pastes `SUPABASE_SECRET_KEY` into Vercel (Sensitive, Production) and redeploys.
-- EAS: the user creates the Expo project `barkode` and connects GitHub `psycho2716/barkode` (base directory `apps/mobile`); then add `extra.eas.projectId` + `owner` to `app.json` and run the `preview` build with the Expo connector (`build_run`, gitRef main). Then test ML Kit and QR scanning on 2–3 Android phones.
+- Install the preview APK on 2–3 Android phones and test sign-up, reservations, the QR code at the booth (USB scanner), and ML Kit ID reading. New APKs: Expo connector `build_run` (appId `d72fb560-494b-4d45-9ab6-d815916ddeb4`, profile `preview`, base directory `apps/mobile`, gitRef `main`).
 - Supabase Auth for production: **custom SMTP** (user sets it in the Supabase dashboard; the password never goes through Claude). Then run `scripts/sb-auth-config.sh supabase/templates/auth-email-config.json` to apply the branded templates (refused until then: free tier + default mailer → `entitlement_required`). Consider leaked-password protection.
 - Replace sample seed data with the ferry company's real ports, routes, vessels, seats and fares (admin screens can do this).
 - Optional: admin cancel-trip flow that also notifies/cancels reservations (today a cancelled trip just refuses scans and closes booking); a Playwright check of the passenger web build in CI.
@@ -96,6 +96,7 @@ initialisers) in already-applied functions; CI fails only on lint errors.
 
 ## Log
 
+- 2026-12-20: First preview APK built on EAS through the Expo connector (build `24049265-fe05-4d8b-adcc-039c2dae41f1`, commit 393cbe6, v1.0.0 build 1): https://expo.dev/artifacts/eas/YdbGm1DuDHoof3beMUuY9z5O5CuAG5bJO4KGkv3BMuI.apk (EAS artifacts expire; the build page is under expo.dev → @ejm/barkode → Builds). Not yet installed on a phone.
 - 2026-12-20: Branded the two Auth emails the app sends (confirmation, recovery); hosted apply blocked until custom SMTP. Added dashboard `/welcome`, `/reset-password`, `/forgot-password`, and "Forgot password?" in the app; local auth redirect URLs. New barKode logo used for the Android icon/adaptive icon/splash, app sign-in, dashboard header/login/favicons, email header and README. Playwright now 12 tests (adds reset-email check via Mailpit).
 - 2026-12-20: Linked the app to the Expo project `@ejm/barkode` (owner in app.json) and started the first preview APK build.
 - 2026-12-20: Deployed the web dashboard to Vercel (project `barkode`, `sin1`, public domain barkode-ferry.vercel.app, health check 200 from sin1). Supabase Auth Site URL set to https://barkode-ferry.vercel.app with redirect allow-list `https://barkode-ferry.vercel.app/**, barkode://**`.
