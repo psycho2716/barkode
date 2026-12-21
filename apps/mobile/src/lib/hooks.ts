@@ -1,5 +1,5 @@
 import { useFocusEffect } from "expo-router";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { errorText, supabase } from "./supabase";
 
 /** Load data, reload on screen focus, and expose refresh for pull-to-refresh. */
@@ -36,6 +36,8 @@ export function useQuery<T>(load: () => Promise<T>, deps: unknown[] = []) {
 
 /** Re-run `onChange` whenever any of the tables change (Supabase Realtime). */
 export function useRealtime(channel: string, tables: string[], onChange: () => void) {
+  const instanceId = useId();
+  const subscription = useRef(0);
   const cb = useRef(onChange);
   useEffect(() => {
     cb.current = onChange;
@@ -47,7 +49,8 @@ export function useRealtime(channel: string, tables: string[], onChange: () => v
       clearTimeout(timer);
       timer = setTimeout(() => cb.current(), 300);
     };
-    let ch = supabase.channel(channel);
+    // A screen can mount again before the previous channel finishes unsubscribing.
+    let ch = supabase.channel(`${channel}:${instanceId}:${++subscription.current}`);
     for (const table of key.split(",")) {
       ch = ch.on("postgres_changes", { event: "*", schema: "public", table }, debounced);
     }
@@ -56,7 +59,7 @@ export function useRealtime(channel: string, tables: string[], onChange: () => v
       clearTimeout(timer);
       void supabase.removeChannel(ch);
     };
-  }, [channel, key]);
+  }, [channel, instanceId, key]);
 }
 
 /** The current time, ticking every minute (for "closes in 30 minutes" style rules). */
