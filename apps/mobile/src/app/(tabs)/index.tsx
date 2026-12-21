@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { useMemo, useState } from "react";
-import { View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { formatManila, formatPeso, manilaDate } from "@barkode/shared";
 import { Card, Choice, Empty, Loading, Notice, Pill, Screen, Status, T, Title } from "@/components/ui";
 import { must, useNow, useQuery, useRealtime } from "@/lib/hooks";
@@ -53,17 +53,18 @@ export default function Schedule() {
     return [...out.entries()];
   }, [data, routeId, now, pairById]);
 
-  if (loading && !data) return <Loading />;
   return (
     <Screen refreshing={loading} onRefresh={refresh}>
-      <Title sub="Live seats left and fares. Reservations close 30 minutes before departure.">Ferry trips</Title>
+      <Title sub="Compare fares and check live seat availability.">Find a ferry</Title>
       {params.from ? <Notice tone="success">Book again: pick a new trip and your travelers will be filled in.</Notice> : null}
       {error ? <Notice tone="danger">{error}</Notice> : null}
-      <Choice
+      {!data && loading ? <Loading /> : null}
+      {data ? <Choice
+        label="Route"
         value={routeId}
         onChange={setPair}
         options={[{ value: "all", label: "All routes" }, ...pairs.map(([key, r]) => ({ value: key, label: `${r.origin?.name?.replace(" Port", "")} → ${r.destination?.name?.replace(" Port", "")}` }))]}
-      />
+      /> : null}
       {routeId !== "all" && data
         ? data.routes
             .filter((r) => pairOf(r.id) === routeId)
@@ -81,23 +82,28 @@ export default function Schedule() {
             ))
         : null}
       {routeId !== "all" ? <T muted size={12}>Student, senior citizen and PWD discounts apply once the traveler&apos;s ID is verified.</T> : null}
-      {grouped.length === 0 && !loading ? <Empty>No trips in the next week.</Empty> : null}
+      {data && <T muted size={13}>Reservations close 30 minutes before departure.</T>}
+      {data && grouped.length === 0 && !loading && !error ? (
+        <Card>
+          <Empty>{routeId === "all" ? "No bookable trips in the next week. Check back for new departures." : "No bookable trips for this route. Select All routes to see other departures."}</Empty>
+        </Card>
+      ) : null}
       {grouped.map(([day, trips]) => (
-        <View key={day} style={{ gap: 8 }}>
-          <T bold muted>{formatManila(`${day}T04:00:00Z`, "weekday")}</T>
+        <View key={day} style={styles.day}>
+          <T bold>{formatManila(`${day}T04:00:00Z`, "weekday")}</T>
           {trips.map((t) => {
             const order = (classId: string | null) => data!.classes.findIndex((c) => c.id === classId);
             const seats = data!.seats.filter((s) => s.trip_id === t.id).sort((a, b) => order(a.class_id) - order(b.class_id));
             const total = seats.reduce((n, s) => n + (s.seats_left ?? 0), 0);
             return (
               <Card key={t.id} onPress={() => router.push({ pathname: "/trip/[id]", params: { id: t.id, ...(params.from ? { from: params.from } : {}) } })}>
-                <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
-                  <T bold size={20}>{formatManila(t.departs_at, "time")}</T>
-                  {total === 0 ? <Pill text="Full" tone="danger" /> : t.status === "boarding" ? <Status status="boarding" /> : null}
+                <View style={styles.departure}>
+                  <T bold size={23} style={styles.time}>{formatManila(t.departs_at, "time")}</T>
+                  {total === 0 ? <Pill text="Full" tone="danger" /> : t.status === "boarding" ? <Status status="boarding" /> : <Pill text={`${total} seats left`} tone="primary" />}
                 </View>
-                <T>{routeName(t.route_id)}</T>
+                <T bold size={17}>{routeName(t.route_id)}</T>
                 <T muted size={13}>{t.company?.name} · {t.vessel?.name}</T>
-                <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12, marginTop: 4 }}>
+                {seats.length > 0 && <View style={[styles.fares, { borderColor: c.border }]}>
                   {seats.map((s) => {
                     const cl = data!.classes.find((x) => x.id === s.class_id);
                     const fare = data!.fares.find((f) => f.route_id === t.route_id && f.class_id === s.class_id);
@@ -107,7 +113,8 @@ export default function Schedule() {
                       </T>
                     );
                   })}
-                </View>
+                </View>}
+                <T bold size={14} color={c.link}>View trip →</T>
               </Card>
             );
           })}
@@ -116,3 +123,10 @@ export default function Schedule() {
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  day: { gap: 10 },
+  departure: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 8 },
+  time: { fontVariant: ["tabular-nums"] },
+  fares: { flexDirection: "row", flexWrap: "wrap", gap: 12, marginTop: 4, paddingVertical: 10, borderTopWidth: 1, borderBottomWidth: 1, marginBottom: 4 },
+});

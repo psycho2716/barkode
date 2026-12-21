@@ -90,7 +90,8 @@ export function Button({ title, onPress, variant = "primary", disabled, busy }: 
       onPress={onPress}
       disabled={disabled || busy}
       accessibilityRole="button"
-      accessibilityState={{ disabled: disabled || busy }}
+      accessibilityLabel={title}
+      accessibilityState={{ disabled: disabled || busy, busy }}
       style={({ pressed }) => [
         styles.button,
         { backgroundColor: bg, borderColor: border, opacity: disabled ? 0.45 : pressed ? 0.85 : 1 },
@@ -215,11 +216,11 @@ export function Empty({ children }: { children: ReactNode }) {
 }
 
 const styles = StyleSheet.create({
-  screen: { padding: 16, gap: 12, paddingBottom: 48 },
-  title: { fontSize: 24, lineHeight: 30, fontFamily: fonts.semibold, letterSpacing: -0.3 },
-  card: { borderWidth: 1, borderRadius: 10, padding: 14, gap: 6, overflow: "hidden" },
-  button: { minHeight: 48, borderRadius: 8, borderWidth: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: 16 },
-  input: { borderWidth: 1, borderRadius: 8, paddingHorizontal: 12, paddingVertical: 10, fontSize: 16, minHeight: 48 },
+  screen: { padding: 16, gap: 16, paddingBottom: 48 },
+  title: { fontSize: 30, lineHeight: 36, fontFamily: fonts.semibold, letterSpacing: -0.7 },
+  card: { borderWidth: 1, borderRadius: 12, padding: 16, gap: 6, overflow: "hidden" },
+  button: { minHeight: 48, borderRadius: 10, borderWidth: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: 16 },
+  input: { borderWidth: 1, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, fontSize: 16, minHeight: 48 },
   chip: { borderWidth: 1, borderRadius: 8, paddingHorizontal: 14, paddingVertical: 8, minHeight: 44, justifyContent: "center" },
   pill: { flexDirection: "row", alignItems: "center", gap: 6, borderRadius: 4, paddingHorizontal: 7, paddingVertical: 3, alignSelf: "flex-start" },
   notice: { borderLeftWidth: 3, borderRadius: 6, padding: 12 },

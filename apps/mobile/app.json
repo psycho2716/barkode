@@ -11,7 +11,7 @@
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#0A2F4A",
+        "backgroundColor": "#2453D4",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -41,7 +41,7 @@
           "image": "./assets/splash-icon.png",
           "imageWidth": 200,
           "resizeMode": "contain",
-          "backgroundColor": "#0A2F4A",
+          "backgroundColor": "#2453D4",
           "dark": {
             "image": "./assets/splash-icon.png",
             "backgroundColor": "#071F31"
@@ -59,6 +59,12 @@
       "eas": {
         "projectId": "d72fb560-494b-4d45-9ab6-d815916ddeb4"
       }
+    },
+    "runtimeVersion": {
+      "policy": "fingerprint"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/d72fb560-494b-4d45-9ab6-d815916ddeb4"
     }
   }
 }
