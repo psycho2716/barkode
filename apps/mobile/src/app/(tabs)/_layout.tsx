@@ -12,19 +12,19 @@ export default function TabsLayout() {
       labelStyle={{ default: { color: c.muted, fontFamily: fonts.medium }, selected: { color: c.link, fontFamily: fonts.medium } }}
     >
       <NativeTabs.Trigger name="index">
-        <NativeTabs.Trigger.Icon sf="ferry" md="directions_boat" />
+        <NativeTabs.Trigger.Icon sf="ferry" src={require("../../../assets/tabs/trips.png")} />
         <NativeTabs.Trigger.Label>Trips</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="my-trips">
-        <NativeTabs.Trigger.Icon sf="qrcode" md="qr_code_2" />
+        <NativeTabs.Trigger.Icon sf="qrcode" src={require("../../../assets/tabs/my-trips.png")} />
         <NativeTabs.Trigger.Label>My trips</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="travelers">
-        <NativeTabs.Trigger.Icon sf="person.2" md="group" />
+        <NativeTabs.Trigger.Icon sf="person.2" src={require("../../../assets/tabs/travelers.png")} />
         <NativeTabs.Trigger.Label>Travelers</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="profile">
-        <NativeTabs.Trigger.Icon sf="person.crop.circle" md="account_circle" />
+        <NativeTabs.Trigger.Icon sf="person.crop.circle" src={require("../../../assets/tabs/profile.png")} />
         <NativeTabs.Trigger.Label>Profile</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
     </NativeTabs>

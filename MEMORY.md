@@ -74,7 +74,7 @@ intentional definer-RPC WARNs (each now also checks the caller's company) plus `
 - Supabase Auth for production: **custom SMTP** (user sets it in the Supabase dashboard; the password never goes through Claude). Then run `scripts/sb-auth-config.sh supabase/templates/auth-email-config.json` to apply the branded templates (refused until then: free tier + default mailer → `entitlement_required`). Consider leaked-password protection.
 - Real companies register at `/register` and enter their own vessels, routes, seats and fares. Decide whether to delete "Sample Ferry Lines" (its trips show in the app) once a real company is live: `delete from public.companies where id = '5a3b1e00-0000-4000-8000-000000000001'` cascades to its data.
 - Rebuild the APK (multi-company + rebrand changes: new icon, splash, fonts) with the Expo connector.
-- Migration `20261221000100_cancel_trip_reservations.sql` is prepared locally but has not been applied or tested against a local/hosted database. The dashboard and passenger notice are wired to it. Apply and validate it before using trip cancellation in production.
+- Migration `20261221000100_cancel_trip_reservations.sql` passed the local dashboard cancellation flow and remains pending on hosted Supabase. Apply it before using trip cancellation in production.
 - Optional: a Playwright check of the passenger web build in CI.
 
 ## Decisions and deviations from the plan
@@ -110,6 +110,11 @@ intentional definer-RPC WARNs (each now also checks the caller's company) plus `
 
 ## Log
 
+- 2026-12-21: On `Small_Phone` with isolated local Supabase, verified passenger registration and password sign-in, route and fare browsing, traveler creation, native gallery/crop and ML Kit (retake then verified with a synthetic ID), vehicle quote and reservation, boarding QR display, My trips and passenger cancellation, profile save/sign-out, and receipt of the password reset email.
+- 2026-12-21: Preview build `36362293-3dd3-46a6-b1c0-9e47eaa1e386` finished and installed on the local Android Studio `Small_Phone` emulator. The manifest includes the `preview` OTA channel and launch checks. Emulator testing found an Android tab render error caused by the SDK 58 Material icon path requiring `expo-symbols`. Switched the Android tabs to bundled Lucide images so the fix does not change the native runtime.
+- 2026-12-21: Local dashboard smoke checks passed for all 17 Playwright scenarios (16 in the main run plus the port, route and vehicle service check after fixing its selectors). The two SQL suites passed. Coverage includes account access, routes and services, scheduling and cancellation, fleet, company settings, staff accounts, analytics, booth and manifests, and ID review.
+- 2026-12-21: Set `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` in the dedicated `@ejm/barkode` project's `preview` environment using the same public values as the preview build profile, so Expo Update targets the same backend.
+- 2026-12-21: Use the existing dedicated Expo project `@ejm/barkode` (`d72fb560-494b-4d45-9ab6-d815916ddeb4`) for all barKode APK builds. The updated Android preview was submitted through the Expo connector from the `expo/preview-ota-20261221` Git branch as build `36362293-3dd3-46a6-b1c0-9e47eaa1e386`. Verified that the Expo Update channel `preview` points to the Expo Update branch `preview`.
 - 2026-12-21: Configured Expo Update for Android internal builds on the `preview` channel. The fingerprint runtime matches updates to compatible native builds. From `apps/mobile`, publish compatible Android changes with `npx eas-cli@latest update --channel preview --environment preview --platform android --message "Describe the change"`. Rebuild through the Expo connector when the native runtime changes.
 - 2026-12-21: Recorded the requirement to keep ferry company registration and staff sign-in separate from passenger registration and sign-in. The current routes already follow this split.
 - 2026-12-21: Replaced the orange-accented palette and barcode ferry with the cobalt palette and QR ferry. Regenerated the local auth email templates.
