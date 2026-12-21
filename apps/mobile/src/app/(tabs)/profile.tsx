@@ -28,7 +28,7 @@ function ProfileForm({ profile }: { profile: Tables<"profiles"> | null }) {
   };
 
   return (
-    <Screen>
+    <Screen headerless>
       <Title sub={session?.user.email}>Profile</Title>
       {profile?.suspended ? (
         <Notice tone="danger">Your account is suspended from reserving after {profile.mismatch_count} ID mismatches. Visit or call the ferry office to have it reviewed.</Notice>

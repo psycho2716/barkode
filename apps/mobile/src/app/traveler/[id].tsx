@@ -1,7 +1,8 @@
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { Alert } from "react-native";
-import { DISCOUNT_CODES, DISCOUNT_LABELS, formatDateTyping, travelerInput, type DiscountCode, type Tables } from "@barkode/shared";
+import { DISCOUNT_CODES, DISCOUNT_LABELS, travelerInput, type DiscountCode, type Tables } from "@barkode/shared";
+import { BirthDateField } from "@/components/birth-date-field";
 import { Button, Card, Choice, Field, Loading, Notice, Screen, Status, T } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import { useQuery } from "@/lib/hooks";
@@ -49,7 +50,7 @@ function TravelerForm({ id, isNew, data }: { id: string; isNew: boolean; data: L
     const parsed = travelerInput.safeParse(form);
     if (!parsed.success) {
       const e: Record<string, string> = {};
-      for (const i of parsed.error.issues) e[String(i.path[0])] ??= i.path[0] === "birthDate" ? "Use YYYY-MM-DD, e.g. 1990-01-15" : i.message;
+      for (const i of parsed.error.issues) e[String(i.path[0])] ??= i.path[0] === "birthDate" ? "Choose a valid birth date." : i.message;
       return setErrors(e);
     }
     setErrors({});
@@ -99,7 +100,10 @@ function TravelerForm({ id, isNew, data }: { id: string; isNew: boolean; data: L
         </Card>
       ) : null}
       <Field label="Full name" value={form.fullName} onChangeText={(v) => setForm({ ...form, fullName: v })} error={errors.fullName} hint="As printed on the ID." autoComplete="name" />
-      <Field label="Birth date" value={form.birthDate} onChangeText={(v) => setForm({ ...form, birthDate: formatDateTyping(v) })} error={errors.birthDate} placeholder="YYYY-MM-DD" hint="Type the digits, e.g. 19900115; the dashes are added for you." keyboardType="number-pad" maxLength={10} />
+      <BirthDateField value={form.birthDate} onChange={(birthDate) => {
+        setForm({ ...form, birthDate });
+        setErrors((current) => ({ ...current, birthDate: "" }));
+      }} error={errors.birthDate} />
       <Field label="Address" value={form.address} onChangeText={(v) => setForm({ ...form, address: v })} error={errors.address} />
       <Field label="Mobile number" value={form.contactNumber} onChangeText={(v) => setForm({ ...form, contactNumber: v })} error={errors.contactNumber} keyboardType="phone-pad" placeholder="09171234567" />
       <Choice

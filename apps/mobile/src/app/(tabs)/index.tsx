@@ -54,7 +54,7 @@ export default function Schedule() {
   }, [data, routeId, now, pairById]);
 
   return (
-    <Screen refreshing={loading} onRefresh={refresh}>
+    <Screen headerless refreshing={loading} onRefresh={refresh}>
       <Title sub="Compare fares and check live seat availability.">Find a ferry</Title>
       {params.from ? <Notice tone="success">Book again: pick a new trip and your travelers will be filled in.</Notice> : null}
       {error ? <Notice tone="danger">{error}</Notice> : null}

@@ -1,5 +1,5 @@
 import type { Session } from "@supabase/supabase-js";
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import type { Tables } from "@barkode/shared";
 import { supabase } from "./supabase";
 
@@ -16,28 +16,31 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<Tables<"profiles"> | null>(null);
   const [loading, setLoading] = useState(true);
+  const currentUserId = useRef<string | null>(null);
+  const userId = session?.user.id ?? null;
 
-  const loadProfile = useCallback(async (s: Session | null) => {
-    if (!s) return setProfile(null);
-    const { data } = await supabase.from("profiles").select("*").eq("id", s.user.id).single();
-    setProfile(data);
+  const refreshProfile = useCallback(async () => {
+    if (!userId) return;
+    const { data } = await supabase.from("profiles").select("*").eq("id", userId).single();
+    if (currentUserId.current === userId) setProfile(data);
+  }, [userId]);
+
+  useEffect(() => {
+    // INITIAL_SESSION also supplies the restored session. Keep Supabase requests outside this callback.
+    const { data: sub } = supabase.auth.onAuthStateChange((_event, s) => {
+      currentUserId.current = s?.user.id ?? null;
+      setSession(s);
+      setLoading(false);
+    });
+    return () => sub.subscription.unsubscribe();
   }, []);
 
   useEffect(() => {
-    supabase.auth.getSession().then(async ({ data }) => {
-      setSession(data.session);
-      await loadProfile(data.session);
-      setLoading(false);
-    });
-    const { data: sub } = supabase.auth.onAuthStateChange((_event, s) => {
-      setSession(s);
-      void loadProfile(s);
-    });
-    return () => sub.subscription.unsubscribe();
-  }, [loadProfile]);
+    if (userId) void refreshProfile();
+  }, [userId, refreshProfile]);
 
   return (
-    <AuthContext.Provider value={{ session, profile, loading, refreshProfile: () => loadProfile(session) }}>
+    <AuthContext.Provider value={{ session, profile: profile?.id === userId ? profile : null, loading, refreshProfile }}>
       {children}
     </AuthContext.Provider>
   );

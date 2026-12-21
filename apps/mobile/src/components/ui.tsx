@@ -1,9 +1,11 @@
 import type { ReactNode } from "react";
 import {
   ActivityIndicator,
+  Platform,
   Pressable,
   RefreshControl,
   ScrollView,
+  StatusBar,
   StyleSheet,
   Text,
   TextInput,
@@ -12,21 +14,31 @@ import {
   type TextInputProps,
   type ViewStyle,
 } from "react-native";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { fonts, useColors } from "@/lib/theme";
 
-export function Screen({ children, refreshing, onRefresh }: { children: ReactNode; refreshing?: boolean; onRefresh?: () => void }) {
+export function Screen({ children, refreshing, onRefresh, headerless }: { children: ReactNode; refreshing?: boolean; onRefresh?: () => void; headerless?: boolean }) {
   const c = useColors();
-  return (
+  const insets = useSafeAreaInsets();
+  // Android native tabs can initially report zero top inset in an edge-to-edge window.
+  const extraTop = Platform.OS === "android" ? Math.max(0, (StatusBar.currentHeight ?? 0) - insets.top) : 0;
+  const content = (
     <ScrollView
       style={{ flex: 1, backgroundColor: c.background }}
       contentContainerStyle={styles.screen}
-      contentInsetAdjustmentBehavior="automatic"
+      contentInsetAdjustmentBehavior={headerless ? "never" : "automatic"}
       keyboardShouldPersistTaps="handled"
       refreshControl={onRefresh ? <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} /> : undefined}
     >
       {children}
     </ScrollView>
   );
+  // Stack headers already consume the top inset. Auth and passenger tabs have no header.
+  return headerless ? (
+    <SafeAreaView edges={["top", "left", "right"]} style={{ flex: 1, backgroundColor: c.background, paddingTop: extraTop }}>
+      {content}
+    </SafeAreaView>
+  ) : content;
 }
 
 export function Title({ children, sub }: { children: ReactNode; sub?: ReactNode }) {

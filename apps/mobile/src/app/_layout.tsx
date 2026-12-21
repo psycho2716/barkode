@@ -27,12 +27,12 @@ function RootStack() {
         headerBackButtonDisplayMode: "minimal",
       }}
     >
-      <Stack.Protected guard={!session}>
-        <Stack.Screen name="sign-in" options={{ headerShown: false }} />
+      <Stack.Protected guard={!session} redirectTo="(tabs)">
+        <Stack.Screen name="sign-in" options={{ headerShown: false, animation: "none" }} />
         <Stack.Screen name="sign-up" options={{ title: "Create an account" }} />
       </Stack.Protected>
-      <Stack.Protected guard={!!session}>
-        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+      <Stack.Protected guard={!!session} redirectTo="sign-in">
+        <Stack.Screen name="(tabs)" options={{ headerShown: false, animation: "none" }} />
         <Stack.Screen name="trip/[id]" options={{ title: "Reserve" }} />
         <Stack.Screen name="reservation/[id]" options={{ title: "Reservation" }} />
         <Stack.Screen name="traveler/[id]" options={{ title: "Traveler" }} />

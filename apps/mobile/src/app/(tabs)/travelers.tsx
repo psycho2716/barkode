@@ -12,7 +12,7 @@ export default function Travelers() {
   });
   if (loading && !data) return <Loading />;
   return (
-    <Screen refreshing={loading} onRefresh={refresh}>
+    <Screen headerless refreshing={loading} onRefresh={refresh}>
       <Title sub="You and the people you book for. Every traveler needs a photo of a valid ID.">Travelers</Title>
       {error ? <Notice tone="danger">{error}</Notice> : null}
       {data?.travelers.length === 0 ? <Empty>Add yourself first.</Empty> : null}

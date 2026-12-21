@@ -37,7 +37,7 @@ export default function MyTrips() {
   );
 
   return (
-    <Screen refreshing={loading} onRefresh={refresh}>
+    <Screen headerless refreshing={loading} onRefresh={refresh}>
       <Title>My trips</Title>
       {error ? <Notice tone="danger">{error}</Notice> : null}
       <T bold muted>Upcoming</T>
