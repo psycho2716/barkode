@@ -151,3 +151,5 @@ $mock$;
 -- delete from public.travelers where account_id = (select id from auth.users where email = '__PAX_EMAIL__');
 -- delete from public.trips t where t.company_id = '5a3b1e00-0000-4000-8000-000000000001' and t.departs_at < '2026-12-20T00:00:00+08'
 --   and not exists (select 1 from public.reservations r where r.trip_id = t.id);
+-- Also: delete the mock ID photo under the passenger's folder in the id-photos bucket (Dashboard > Storage),
+-- and clear the placeholder contact_phone and address on the company if you don't want them.
