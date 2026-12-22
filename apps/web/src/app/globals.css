@@ -1,62 +1,34 @@
 @import "tailwindcss";
 
 /*
- * barKode "Harbour" design tokens (see DESIGN.md at the repo root).
+ * barKode "Sea glass" design tokens (light only, no dark mode).
  * Components use the semantic names (bg-surface, text-muted, border-line, bg-brand …), never raw palette
- * classes, so dark mode is handled here once instead of with dark: variants everywhere.
+ * classes, so the palette is defined here once.
  */
 :root {
   color-scheme: light;
-  --canvas: #f5f6f8;
+  --canvas: #f4f8fb;
   --surface: #ffffff;
-  --surface-2: #eef1f4;
-  --line: #e1e5ea;
-  --line-strong: #c6cdd5;
-  --ink: #0e1a26;
-  --ink-2: #3b4855;
-  --muted: #5b6875;
-  --brand: #0b3b5c;
-  --brand-hover: #082d47;
+  --surface-2: #edf3f8;
+  --line: #e2eaf1;
+  --line-strong: #c9d5e0;
+  --ink: #142536;
+  --ink-2: #44566a;
+  --muted: #5e7085;
+  --brand: #0a6cd1;
+  --brand-hover: #085cb3;
   --on-brand: #ffffff;
-  --brand-ink: #0b5a8a;
-  --brand-soft: #e4eef6;
-  --navy: #0a2f4a;
-  --signal: #e2701b;
-  --ok: #17663a;
-  --ok-soft: #e5f3ea;
-  --warn: #8a4b08;
-  --warn-soft: #fcf0df;
-  --bad: #a3201b;
-  --bad-soft: #fbe8e7;
-  --bad-solid: #c0261f;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    color-scheme: dark;
-    --canvas: #0a1118;
-    --surface: #101921;
-    --surface-2: #17222d;
-    --line: #1f2b37;
-    --line-strong: #2d3b48;
-    --ink: #e6ebf0;
-    --ink-2: #b6c1cc;
-    --muted: #8a97a4;
-    --brand: #2b74b0;
-    --brand-hover: #3583c2;
-    --on-brand: #ffffff;
-    --brand-ink: #7db8e8;
-    --brand-soft: #132a3d;
-    --navy: #0a2f4a;
-    --signal: #f08a3c;
-    --ok: #7fd3a0;
-    --ok-soft: #102a1c;
-    --warn: #f3b66b;
-    --warn-soft: #2e200c;
-    --bad: #f49b95;
-    --bad-soft: #331514;
-    --bad-solid: #d2372f;
-  }
+  --brand-ink: #0a63c2;
+  --brand-soft: #e6f1fd;
+  --navy: #0a6cd1;
+  --signal: #0e8a5f;
+  --ok: #137a4b;
+  --ok-soft: #e6f6ee;
+  --warn: #8a5300;
+  --warn-soft: #fdf3e1;
+  --bad: #b42318;
+  --bad-soft: #fdecea;
+  --bad-solid: #c8322a;
 }
 
 @theme inline {

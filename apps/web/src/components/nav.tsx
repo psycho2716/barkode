@@ -61,7 +61,7 @@ function NavLinks({ isAdmin, path }: { isAdmin: boolean; path: string }) {
                   active ? "bg-brand-soft font-medium text-brand-ink" : "text-ink-2 hover:bg-surface-2 hover:text-ink",
                 )}
               >
-                {active && <span aria-hidden className="absolute inset-y-1.5 left-0 w-0.5 rounded-full bg-signal" />}
+                {active && <span aria-hidden className="absolute inset-y-1.5 left-0 w-0.5 rounded-full bg-brand" />}
                 <Icon aria-hidden className="size-4 shrink-0" strokeWidth={1.75} />
                 {label}
               </Link>

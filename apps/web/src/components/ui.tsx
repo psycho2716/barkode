@@ -9,8 +9,9 @@ export const focusRing = "focus-visible:outline-2 focus-visible:outline-offset-2
 
 type Variant = "primary" | "secondary" | "danger" | "ghost";
 const variants: Record<Variant, string> = {
-  primary: "bg-brand text-on-brand hover:bg-brand-hover disabled:opacity-50",
-  secondary: "border border-line-strong bg-surface text-ink hover:bg-surface-2 disabled:opacity-50",
+  // Primary stands out: solid brand blue, semibold, a soft blue shadow. Secondary stays quiet.
+  primary: "bg-brand font-semibold text-on-brand shadow-[0_2px_8px_-1px_rgb(10_108_209_/_0.35)] hover:bg-brand-hover hover:shadow-[0_4px_12px_-2px_rgb(10_108_209_/_0.45)] active:translate-y-px disabled:opacity-50 disabled:shadow-none",
+  secondary: "border border-line bg-surface text-ink-2 hover:border-line-strong hover:bg-surface-2 hover:text-ink disabled:opacity-50",
   danger: "bg-bad-solid text-white hover:brightness-95 disabled:opacity-50",
   ghost: "text-ink-2 hover:bg-surface-2 hover:text-ink disabled:opacity-50",
 };
@@ -19,7 +20,7 @@ export function Button({ variant = "primary", className, ...props }: ButtonHTMLA
   return (
     <button
       className={cn(
-        "inline-flex min-h-9 cursor-pointer items-center justify-center gap-2 rounded-md px-3.5 py-2 text-sm font-medium transition-colors duration-150 disabled:cursor-not-allowed",
+        "inline-flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-[color,background-color,box-shadow,transform] duration-150 disabled:cursor-not-allowed",
         focusRing,
         variants[variant],
         className,

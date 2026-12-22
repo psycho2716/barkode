@@ -11,13 +11,13 @@ import pathlib
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = ROOT / "supabase" / "templates"
 
-SEA = "#0a2f4a"  # harbour navy (DESIGN.md)
-SEA_DARK = "#071f31"
-LINK = "#0b5a8a"
-SIGNAL = "#e2701b"
-INK = "#0e1a26"
-MUTED = "#5b6875"
-LINE = "#e1e5ea"
+SEA = "#0a6cd1"  # sea glass brand
+SEA_DARK = "#085cb3"
+LINK = "#0a63c2"
+SIGNAL = "#0e8a5f"
+INK = "#142536"
+MUTED = "#5e7085"
+LINE = "#e2eaf1"
 # PNG, because many mail apps block SVG. Served by the dashboard (apps/web/public/email-logo.png).
 LOGO_URL = "https://barkode-ferry.vercel.app/email-logo.png"
 
@@ -31,9 +31,9 @@ def layout(title: str, body: str, preheader: str) -> str:
 <meta name="color-scheme" content="light">
 <title>{title}</title>
 </head>
-<body style="margin:0;padding:0;background-color:#f5f6f8;">
+<body style="margin:0;padding:0;background-color:#f4f8fb;">
 <div style="display:none;max-height:0;overflow:hidden;opacity:0;">{preheader}</div>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#f5f6f8;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#f4f8fb;">
   <tr>
     <td align="center" style="padding:24px 12px;">
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;background-color:#ffffff;border-radius:10px;overflow:hidden;border:1px solid {LINE};">
@@ -45,8 +45,8 @@ def layout(title: str, body: str, preheader: str) -> str:
                   <img src="{LOGO_URL}" width="40" height="40" alt="barKode" style="display:block;border:0;border-radius:9px;">
                 </td>
                 <td style="vertical-align:middle;">
-                  <span style="font-family:Arial,Helvetica,sans-serif;font-size:22px;font-weight:bold;color:#ffffff;letter-spacing:-0.3px;">bar<span style="color:#9fc9ea;">Kode</span></span><br>
-                  <span style="font-family:Arial,Helvetica,sans-serif;font-size:13px;color:#b9cfe0;">Ferry tickets and boarding by QR code</span>
+                  <span style="font-family:Arial,Helvetica,sans-serif;font-size:22px;font-weight:bold;color:#ffffff;letter-spacing:-0.3px;">bar<span style="color:#dbeafe;">Kode</span></span><br>
+                  <span style="font-family:Arial,Helvetica,sans-serif;font-size:13px;color:#e6f1fd;">Ferry tickets and boarding by QR code</span>
                 </td>
               </tr>
             </table>

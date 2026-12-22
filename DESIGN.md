@@ -1,38 +1,38 @@
-# barKode design system: "Harbour"
+# barKode design system: "Sea glass"
 
 The visual language of the staff dashboard (`apps/web`), the passenger app (`apps/mobile`), the Auth emails
 and the app icon. Read this before any UI work, together with the design-skills rule in `AGENTS.md`.
+Supersedes "Harbour" (navy + orange, 2026-12-20).
 
 ## Direction
 
-An operations tool for ferry companies and a ticket wallet for their passengers. It should feel like
-port signage and a printed boarding pass: calm, exact and readable at a busy booth, not like a marketing
-site. Swiss-style minimalism: flat surfaces, 1px lines, one strong colour, type and numbers doing the work.
+A travel-ticket feel, from the user's reference (2026-12-22): trips shown as boarding-pass tickets with big
+port names, departure and arrival times, a dotted route line with the sailing time, a perforated stub with
+the QR code, a segmented Upcoming/Past control, and a From/To search with a swap button. **Light only, no
+dark colours** (user's instruction): white surfaces on a pale sea canvas, one bright ocean blue for the brand,
+the primary action and the featured ticket. Primary buttons must stand out: solid blue, semibold, a soft blue
+shadow; secondary buttons stay quiet (white, hairline border, ink-2 text).
 
-Avoid: gradients, glows, glassmorphism, big rounded "bubbly" cards, drop shadows on everything, emoji as
-icons, purple/teal "AI" palettes, decorative illustrations, centred hero layouts inside the app.
+Avoid: black or navy fills, gradients, glows, glassmorphism, emoji as icons, purple/teal "AI" palettes,
+decorative illustrations, dark mode.
 
 ## Colour
 
-Semantic tokens, defined once (`apps/web/src/app/globals.css`, `apps/mobile/src/lib/theme.ts`). Components
-use the token names, never raw palette classes, so dark mode switches in one place.
+Semantic tokens, defined once (`apps/web/src/app/globals.css`, `apps/mobile/src/lib/theme.ts`). Components use
+the token names, never raw palette classes. There is no dark scheme: the app sets `userInterfaceStyle: "light"`.
 
-| Token | Light | Dark | Use |
-| --- | --- | --- | --- |
-| canvas | `#F5F6F8` | `#0A1118` | page background |
-| surface | `#FFFFFF` | `#101921` | cards, sidebar, inputs |
-| surface-2 | `#EEF1F4` | `#17222D` | hover, table header, neutral badges |
-| line / line-strong | `#E1E5EA` / `#C6CDD5` | `#1F2B37` / `#2D3B48` | dividers / input borders |
-| ink / ink-2 / muted | `#0E1A26` / `#3B4855` / `#5B6875` | `#E6EBF0` / `#B6C1CC` / `#8A97A4` | text levels (muted ≥ 4.5:1 on surface) |
-| brand | `#0B3B5C` | `#2B74B0` | primary buttons |
-| brand-ink | `#0B5A8A` | `#7DB8E8` | links, active nav, focus ring |
-| brand-soft | `#E4EEF6` | `#132A3D` | active nav background, info badges |
-| navy | `#0A2F4A` | same | logo tile, auth panel, boarding-pass header |
-| signal | `#E2701B` | `#F08A3C` | the waterline accent only: logo, active-nav marker, email rule |
-| ok / warn / bad (+ -soft) | `#17663A` / `#8A4B08` / `#A3201B` | `#7FD3A0` / `#F3B66B` / `#F49B95` | status text on its soft background |
+| Token | Value | Use |
+| --- | --- | --- |
+| canvas | `#F4F8FB` | page background |
+| surface / surface-2 | `#FFFFFF` / `#EDF3F8` | cards, inputs / hover, table header, segmented track |
+| line / line-strong | `#E2EAF1` / `#C9D5E0` | dividers / input borders |
+| ink / ink-2 / muted | `#142536` / `#44566A` / `#5E7085` | text levels (muted ≥ 4.5:1 on white) |
+| brand | `#0A6CD1` | primary buttons, featured ticket, logo tile, splash (white text 5:1) |
+| brand-hover / brand-ink / brand-soft | `#085CB3` / `#0A63C2` / `#E6F1FD` | hover, links and active nav, soft fills |
+| signal | `#0E8A5F` | live accents: countdowns, "boarding" progress |
+| ok / warn / bad (+ -soft) | `#137A4B` / `#8A5300` / `#B42318` | status text on its soft background |
 
-Status badges are a soft fill, a 6px dot and sentence-case text (`Issued`, `No-show`), so the state never
-depends on colour alone. Charts: series 1 `#1F6FA8` (app), series 2 `#E2701B` (walk-ins).
+Status badges: soft fill, a 6px dot, sentence-case text. Charts: series 1 `#0A6CD1` (app), series 2 `#0E8A5F` (walk-ins).
 
 ## Type
 
@@ -53,10 +53,12 @@ figures (`.tnum`). Sizes: page title 22px/600, card title 15px/600, body 14–15
 
 ## Icons and logo
 
-Lucide icons, 16px, stroke 1.75, `aria-hidden` next to a text label; icon-only buttons get `aria-label`.
-The mark is seven barcode bars cut into a ferry silhouette (superstructure in the middle, raked bow to the
-right) over an orange waterline, white on a flat navy tile. Source: `branding/glyph.svg.part`; render every
-asset with `node branding/render.mjs`. Wordmark: "bar" in ink, "Kode" in brand-ink, Plex Sans 600.
+Lucide icons, stroke 1.75 (dashboard: `lucide-react`; app: the same paths drawn with react-native-svg in
+`apps/mobile/src/components/ticket.tsx`), `aria-hidden` next to a text label; icon-only buttons get a label.
+The mark, "module hull" (user's pick, 2026-12-22), is a ferry ("barko") drawn in QR modules: a finder-square
+cabin on a three-row stepped hull, white on a flat ocean-blue tile. Source: `branding/glyph.svg.part`; render
+every asset with `node branding/render.mjs`; `apps/web/src/components/brand.tsx` holds the same rects inline.
+Wordmark: "bar" in ink, "Kode" in brand-ink, Plex Sans 600.
 
 ## Motion and access
 

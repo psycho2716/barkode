@@ -3,12 +3,9 @@
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { formatPeso } from "@barkode/shared";
 
-// Validated default categorical slots (dataviz reference palette); dark steps swap in via CSS variables.
+// Sea glass categorical slots (light only).
 const vizStyle = `
-.viz-root { --series-1: #1f6fa8; --series-2: #e2701b; --surface-1: var(--surface); --text-secondary: var(--muted); --grid: var(--line); }
-@media (prefers-color-scheme: dark) {
-  .viz-root { --series-1: #4b9ad6; --series-2: #f08a3c; --surface-1: var(--surface); --text-secondary: var(--muted); --grid: var(--line); }
-}`;
+.viz-root { --series-1: #0a6cd1; --series-2: #0e8a5f; --surface-1: var(--surface); --text-secondary: var(--muted); --grid: var(--line); }`;
 
 const axis = { fontSize: 12, fill: "var(--text-secondary)" };
 const tooltipStyle = {

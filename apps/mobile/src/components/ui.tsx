@@ -82,9 +82,10 @@ export function T({ children, muted, bold, size = 15, color, style }: { children
 
 export function Button({ title, onPress, variant = "primary", disabled, busy }: { title: string; onPress: () => void; variant?: "primary" | "secondary" | "danger"; disabled?: boolean; busy?: boolean }) {
   const c = useColors();
+  // Primary: solid brand blue. Secondary: quiet white with a hairline, so the primary action stands out.
   const bg = variant === "primary" ? c.primary : variant === "danger" ? c.dangerSoft : c.card;
-  const fg = variant === "primary" ? c.primaryText : variant === "danger" ? c.danger : c.text;
-  const border = variant === "primary" ? c.primary : variant === "danger" ? c.dangerSoft : c.borderStrong;
+  const fg = variant === "primary" ? c.primaryText : variant === "danger" ? c.danger : c.text2;
+  const border = variant === "primary" ? c.primary : variant === "danger" ? c.dangerSoft : c.border;
   return (
     <Pressable
       onPress={onPress}
@@ -93,10 +94,12 @@ export function Button({ title, onPress, variant = "primary", disabled, busy }: 
       accessibilityState={{ disabled: disabled || busy }}
       style={({ pressed }) => [
         styles.button,
-        { backgroundColor: bg, borderColor: border, opacity: disabled ? 0.45 : pressed ? 0.85 : 1 },
+        { backgroundColor: bg, borderColor: border, opacity: disabled ? 0.45 : 1 },
+        variant === "primary" && !disabled && styles.primaryLift,
+        pressed && { transform: [{ scale: 0.985 }], backgroundColor: variant === "primary" ? c.link : c.cardAlt },
       ]}
     >
-      {busy ? <ActivityIndicator color={fg} /> : <Text style={{ color: fg, fontFamily: fonts.semibold, fontSize: 16 }}>{title}</Text>}
+      {busy ? <ActivityIndicator color={fg} /> : <Text style={{ color: fg, fontFamily: fonts.semibold, fontSize: variant === "primary" ? 16 : 15 }}>{title}</Text>}
     </Pressable>
   );
 }
@@ -218,7 +221,9 @@ const styles = StyleSheet.create({
   screen: { padding: 16, gap: 12, paddingBottom: 48 },
   title: { fontSize: 24, lineHeight: 30, fontFamily: fonts.semibold, letterSpacing: -0.3 },
   card: { borderWidth: 1, borderRadius: 10, padding: 14, gap: 6, overflow: "hidden" },
-  button: { minHeight: 48, borderRadius: 8, borderWidth: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: 16 },
+  button: { minHeight: 52, borderRadius: 12, borderWidth: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: 18 },
+  // The primary action floats: a soft blue shadow so it reads first on every screen.
+  primaryLift: { shadowColor: "#0a6cd1", shadowOpacity: 0.28, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 4 },
   input: { borderWidth: 1, borderRadius: 8, paddingHorizontal: 12, paddingVertical: 10, fontSize: 16, minHeight: 48 },
   chip: { borderWidth: 1, borderRadius: 8, paddingHorizontal: 14, paddingVertical: 8, minHeight: 44, justifyContent: "center" },
   pill: { flexDirection: "row", alignItems: "center", gap: 6, borderRadius: 4, paddingHorizontal: 7, paddingVertical: 3, alignSelf: "flex-start" },

@@ -4,17 +4,20 @@ import { Alert, useWindowDimensions, View } from "react-native";
 import QRCode from "react-native-qrcode-svg";
 import { formatManila, formatPeso } from "@barkode/shared";
 import { Button, Card, Loading, Notice, Screen, Status, T } from "@/components/ui";
+import { Perforation, TicketCard } from "@/components/ticket";
+import { useColors } from "@/lib/theme";
 import { must, useQuery, useRealtime } from "@/lib/hooks";
 import { errorText, supabase } from "@/lib/supabase";
 
 export default function ReservationScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { width } = useWindowDimensions();
+  const c = useColors();
   const { data, error, loading, refresh } = useQuery(async () => {
     const [reservation, tickets, services] = await Promise.all([
       supabase
         .from("reservations")
-        .select("*, company:companies(name, contact_phone), trip:trips(id, route_id, departs_at, status, vessel:vessels(name), route:routes(origin:ports!routes_origin_port_id_fkey(name), destination:ports!routes_destination_port_id_fkey(name)))")
+        .select("*, company:companies(name, contact_phone), trip:trips(id, route_id, departs_at, status, vessel:vessels(name), route:routes(duration_min, origin:ports!routes_origin_port_id_fkey(name), destination:ports!routes_destination_port_id_fkey(name)))")
         .eq("id", id)
         .single(),
       supabase.from("tickets").select("id, full_name, age, fare_centavos, status, class:accommodation_classes(name), discount:discount_types(name, code)").eq("reservation_id", id).order("created_at"),
@@ -63,38 +66,51 @@ export default function ReservationScreen() {
 
   return (
     <Screen refreshing={loading} onRefresh={refresh}>
-      <Card>
-        <T bold size={18}>{data.trip?.route?.origin?.name} → {data.trip?.route?.destination?.name}</T>
-        <T>{data.trip ? formatManila(data.trip.departs_at) : ""} · {data.trip?.vessel?.name}</T>
-        <T muted size={13}>{data.company?.name}{data.company?.contact_phone ? ` · ${data.company.contact_phone}` : ""}</T>
-        <View style={{ flexDirection: "row", gap: 8 }}><Status status={data.status} />{data.trip?.status !== "scheduled" ? <Status status={data.trip?.status ?? ""} /> : null}</View>
-      </Card>
-
-      {/* The pass is always light, so scanners read it in dark mode too. */}
-      {qr && !allBoarded ? (
-        <Card style={{ alignItems: "center", backgroundColor: "#ffffff", borderColor: "#e1e5ea", padding: 0, gap: 0 }}>
-          <View style={{ alignSelf: "stretch", flexDirection: "row", justifyContent: "space-between", paddingHorizontal: 16, paddingVertical: 12, backgroundColor: "#0a2f4a" }}>
-            <T size={13} bold color="#ffffff">Boarding pass</T>
-            <T size={13} color="#9fc9ea">{tickets.length} passenger{tickets.length === 1 ? "" : "s"}</T>
+      {data.trip ? (
+        <View style={{ backgroundColor: c.card, borderRadius: 20, borderWidth: 1, borderColor: c.border, padding: 14, gap: 14 }}>
+          <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingHorizontal: 2 }}>
+            <T bold size={17}>Boarding pass</T>
+            <Status status={data.status} />
           </View>
-          <View accessible accessibilityLabel="Reservation QR code" style={{ padding: 16 }}>
-            <QRCode value={qr} size={Math.min(width - 80, 340)} ecl="L" quietZone={8} />
-          </View>
-          <View style={{ alignSelf: "stretch", borderTopWidth: 1, borderStyle: "dashed", borderColor: "#c6cdd5", marginHorizontal: 16 }} />
-          <T size={13} color="#3b4855" style={{ padding: 16, textAlign: "center" }}>
-            {data.status === "reserved"
-              ? "Show this at the booth. Turn your screen brightness up."
-              : "Paid. Show it again at the gangway to board."}
-          </T>
-        </Card>
+          <TicketCard
+            tone="primary"
+            from={data.trip.route?.origin?.name}
+            to={data.trip.route?.destination?.name}
+            departsAt={data.trip.departs_at}
+            durationMin={data.trip.route?.duration_min}
+            details={[
+              { label: "Date", value: formatManila(data.trip.departs_at, "date").replace(/,\s*\d{4}$/, "") },
+              { label: "Class", value: [...new Set(tickets.map((t) => t.class?.name).filter(Boolean))].join(", ") || "—" },
+              { label: "Passengers", value: String(tickets.length) },
+            ]}
+          />
+          {/* The QR stays black on white with its quiet zone, at full size: 10-passenger codes are dense. */}
+          {qr && !allBoarded ? (
+            <>
+              <Perforation />
+              <T size={13} muted style={{ textAlign: "center" }}>Reservation code <T size={13} bold>{data.id.slice(0, 8).toUpperCase()}</T></T>
+              <View accessible accessibilityLabel="Reservation QR code" style={{ alignSelf: "center", backgroundColor: "#ffffff", padding: 4 }}>
+                <QRCode value={qr} size={Math.min(width - 84, 340)} ecl="L" quietZone={10} />
+              </View>
+              <T size={13} muted style={{ textAlign: "center", paddingHorizontal: 12 }}>
+                {data.status === "reserved"
+                  ? "Show this at the booth to pay and check in. Turn your screen brightness up."
+                  : "Paid. Show it again at the gangway to board."}
+              </T>
+            </>
+          ) : null}
+          {data.trip.status !== "scheduled" ? <View style={{ alignSelf: "center" }}><Status status={data.trip.status} /></View> : null}
+          <T muted size={13} style={{ textAlign: "center" }}>{data.trip.vessel?.name} · {data.company?.name}{data.company?.contact_phone ? ` · ${data.company.contact_phone}` : ""}</T>
+        </View>
       ) : null}
+
       {data.status === "reserved" && data.expires_at ? (
         <Notice>Pay at the booth before {formatManila(data.expires_at, "time")} on {formatManila(data.expires_at, "date")}, or the reservation expires.</Notice>
       ) : null}
       {allBoarded ? <Notice tone="success">Everyone is on board. Have a good trip!</Notice> : null}
 
-      <Card>
-        <T bold>Passengers</T>
+      <Card style={{ borderRadius: 16 }}>
+        <T bold size={16}>Passengers</T>
         {tickets.map((t) => (
           <View key={t.id} style={{ flexDirection: "row", justifyContent: "space-between", gap: 8 }}>
             <View style={{ flex: 1 }}>

@@ -1,22 +1,43 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
-<rect width="1024" height="1024" rx="224" fill="#0A2F4A"/>
-<g style="color:#ffffff;--wave:#F08A3C" transform="translate(0 0) scale(1)">
-  <!-- Barcode bars that read as a ferry: a squat hull with a raked bow (right), a taller
-       superstructure in the middle, over a signal-orange waterline. -->
-  <g transform="translate(0 -40)">
-  <defs>
-    <clipPath id="hull"><path d="M216 260 H808 V440 L712 712 H276 L216 616 Z"/></clipPath>
-  </defs>
-  <g fill="currentColor" clip-path="url(#hull)">
-    <rect x="216" y="440" width="72" height="272"/>
-    <rect x="316" y="440" width="28" height="272"/>
-    <rect x="372" y="300" width="100" height="412"/>
-    <rect x="500" y="300" width="28" height="412"/>
-    <rect x="556" y="300" width="72" height="412"/>
-    <rect x="656" y="440" width="28" height="272"/>
-    <rect x="712" y="440" width="96" height="272"/>
-  </g>
-  <rect x="216" y="760" width="592" height="44" rx="22" fill="var(--wave)"/>
-  </g>
+<rect width="1024" height="1024" rx="224" fill="#0A6CD1"/>
+<g style="color:#ffffff" transform="translate(0 0) scale(1)">
+  <!-- "Barko" (Filipino: ship) drawn in QR modules: a finder-square cabin on a stepped hull. -->
+  <rect x="406" y="295" width="64" height="64" rx="10" fill="currentColor"/>
+  <rect x="480" y="295" width="64" height="64" rx="10" fill="currentColor"/>
+  <rect x="554" y="295" width="64" height="64" rx="10" fill="currentColor"/>
+  <rect x="406" y="369" width="64" height="64" rx="10" fill="currentColor"/>
+  <rect x="554" y="369" width="64" height="64" rx="10" fill="currentColor"/>
+  <rect x="406" y="443" width="64" height="64" rx="10" fill="currentColor"/>
+  <rect x="480" y="443" width="64" height="64" rx="10" fill="currentColor"/>
+  <rect x="554" y="443" width="64" height="64" rx="10" fill="currentColor"/>
+  <rect x="110" y="517" width="64" height="64" rx="10" fill="currentColor"/>
+  <rect x="184" y="517" width="64" height="64" rx="10" fill="currentColor"/>
+  <rect x="258" y="517" width="64" height="64" rx="10" fill="currentColor"/>
+  <rect x="332" y="517" width="64" height="64" rx="10" fill="currentColor"/>
+  <rect x="406" y="517" width="64" height="64" rx="10" fill="currentColor"/>
+  <rect x="480" y="517" width="64" height="64" rx="10" fill="currentColor"/>
+  <rect x="554" y="517" width="64" height="64" rx="10" fill="currentColor"/>
+  <rect x="628" y="517" width="64" height="64" rx="10" fill="currentColor"/>
+  <rect x="702" y="517" width="64" height="64" rx="10" fill="currentColor"/>
+  <rect x="776" y="517" width="64" height="64" rx="10" fill="currentColor"/>
+  <rect x="850" y="517" width="64" height="64" rx="10" fill="currentColor"/>
+  <rect x="184" y="591" width="64" height="64" rx="10" fill="currentColor"/>
+  <rect x="258" y="591" width="64" height="64" rx="10" fill="currentColor"/>
+  <rect x="332" y="591" width="64" height="64" rx="10" fill="currentColor"/>
+  <rect x="406" y="591" width="64" height="64" rx="10" fill="currentColor"/>
+  <rect x="480" y="591" width="64" height="64" rx="10" fill="currentColor"/>
+  <rect x="554" y="591" width="64" height="64" rx="10" fill="currentColor"/>
+  <rect x="628" y="591" width="64" height="64" rx="10" fill="currentColor"/>
+  <rect x="702" y="591" width="64" height="64" rx="10" fill="currentColor"/>
+  <rect x="776" y="591" width="64" height="64" rx="10" fill="currentColor"/>
+  <rect x="850" y="591" width="64" height="64" rx="10" fill="currentColor"/>
+  <rect x="258" y="665" width="64" height="64" rx="10" fill="currentColor"/>
+  <rect x="332" y="665" width="64" height="64" rx="10" fill="currentColor"/>
+  <rect x="406" y="665" width="64" height="64" rx="10" fill="currentColor"/>
+  <rect x="480" y="665" width="64" height="64" rx="10" fill="currentColor"/>
+  <rect x="554" y="665" width="64" height="64" rx="10" fill="currentColor"/>
+  <rect x="628" y="665" width="64" height="64" rx="10" fill="currentColor"/>
+  <rect x="702" y="665" width="64" height="64" rx="10" fill="currentColor"/>
+  <rect x="776" y="665" width="64" height="64" rx="10" fill="currentColor"/>
 
 </g></svg>

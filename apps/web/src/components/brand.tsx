@@ -1,22 +1,50 @@
 import Link from "next/link";
 import { cn, focusRing } from "@/components/ui";
 
-/** The barKode mark: barcode bars shaped like a ferry over a signal-orange waterline (see branding/). */
+/** The barKode mark: a ferry ("barko") drawn in QR modules, with a finder-square cabin (see branding/). */
 export function BrandMark({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 1024 1024" aria-hidden className={cn("shrink-0", className)}>
-      <rect width="1024" height="1024" rx="224" fill="#0A2F4A" />
-      <clipPath id="bk-hull"><path d="M216 220 H808 V400 L712 672 H276 L216 576 Z" /></clipPath>
-      <g fill="#fff" clipPath="url(#bk-hull)">
-        <rect x="216" y="400" width="72" height="272" />
-        <rect x="316" y="400" width="28" height="272" />
-        <rect x="372" y="260" width="100" height="412" />
-        <rect x="500" y="260" width="28" height="412" />
-        <rect x="556" y="260" width="72" height="412" />
-        <rect x="656" y="400" width="28" height="272" />
-        <rect x="712" y="400" width="96" height="272" />
+      <rect width="1024" height="1024" rx="224" fill="#0A6CD1" />
+      <g fill="#fff">
+        <rect x="406" y="295" width="64" height="64" rx="10" />
+        <rect x="480" y="295" width="64" height="64" rx="10" />
+        <rect x="554" y="295" width="64" height="64" rx="10" />
+        <rect x="406" y="369" width="64" height="64" rx="10" />
+        <rect x="554" y="369" width="64" height="64" rx="10" />
+        <rect x="406" y="443" width="64" height="64" rx="10" />
+        <rect x="480" y="443" width="64" height="64" rx="10" />
+        <rect x="554" y="443" width="64" height="64" rx="10" />
+        <rect x="110" y="517" width="64" height="64" rx="10" />
+        <rect x="184" y="517" width="64" height="64" rx="10" />
+        <rect x="258" y="517" width="64" height="64" rx="10" />
+        <rect x="332" y="517" width="64" height="64" rx="10" />
+        <rect x="406" y="517" width="64" height="64" rx="10" />
+        <rect x="480" y="517" width="64" height="64" rx="10" />
+        <rect x="554" y="517" width="64" height="64" rx="10" />
+        <rect x="628" y="517" width="64" height="64" rx="10" />
+        <rect x="702" y="517" width="64" height="64" rx="10" />
+        <rect x="776" y="517" width="64" height="64" rx="10" />
+        <rect x="850" y="517" width="64" height="64" rx="10" />
+        <rect x="184" y="591" width="64" height="64" rx="10" />
+        <rect x="258" y="591" width="64" height="64" rx="10" />
+        <rect x="332" y="591" width="64" height="64" rx="10" />
+        <rect x="406" y="591" width="64" height="64" rx="10" />
+        <rect x="480" y="591" width="64" height="64" rx="10" />
+        <rect x="554" y="591" width="64" height="64" rx="10" />
+        <rect x="628" y="591" width="64" height="64" rx="10" />
+        <rect x="702" y="591" width="64" height="64" rx="10" />
+        <rect x="776" y="591" width="64" height="64" rx="10" />
+        <rect x="850" y="591" width="64" height="64" rx="10" />
+        <rect x="258" y="665" width="64" height="64" rx="10" />
+        <rect x="332" y="665" width="64" height="64" rx="10" />
+        <rect x="406" y="665" width="64" height="64" rx="10" />
+        <rect x="480" y="665" width="64" height="64" rx="10" />
+        <rect x="554" y="665" width="64" height="64" rx="10" />
+        <rect x="628" y="665" width="64" height="64" rx="10" />
+        <rect x="702" y="665" width="64" height="64" rx="10" />
+        <rect x="776" y="665" width="64" height="64" rx="10" />
       </g>
-      <rect x="216" y="720" width="592" height="44" rx="22" fill="#F08A3C" />
     </svg>
   );
 }

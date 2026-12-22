@@ -1,11 +1,12 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { useMemo, useState } from "react";
-import { View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 import { formatManila, formatPeso, manilaDate } from "@barkode/shared";
-import { Card, Choice, Empty, Loading, Notice, Pill, Screen, Status, T, Title } from "@/components/ui";
+import { Card, Empty, Loading, Notice, Pill, Screen, Status, T } from "@/components/ui";
+import { Icon, TicketCard } from "@/components/ticket";
 import { must, useNow, useQuery, useRealtime } from "@/lib/hooks";
 import { supabase } from "@/lib/supabase";
-import { useColors } from "@/lib/theme";
+import { fonts, useColors } from "@/lib/theme";
 
 async function loadSchedule() {
   const now = new Date();
@@ -24,49 +25,116 @@ async function loadSchedule() {
 export default function Schedule() {
   const c = useColors();
   const params = useLocalSearchParams<{ route?: string; from?: string }>();
-  // Filter by port pair: several companies can sail the same crossing. "Book again" passes a route id.
-  const [pair, setPair] = useState<string>(params.route ?? "all");
   const { data, error, loading, refresh } = useQuery(loadSchedule);
   const now = useNow();
   // Seats, schedules and prices update live while the screen is open.
   useRealtime("schedule", ["trips", "trip_seat_counts", "fares", "service_rates"], refresh);
 
-  const pairById = useMemo(
-    () => new Map((data?.routes ?? []).map((r) => [r.id, `${r.origin_port_id}>${r.destination_port_id}`])),
-    [data],
-  );
-  const pairOf = (routeId: string) => pairById.get(routeId) ?? "";
-  const routeId = pair === "all" ? "all" : pair.includes(">") ? pair : pairOf(pair) || "all";
-  const pairs = [...new Map((data?.routes ?? []).map((r) => [`${r.origin_port_id}>${r.destination_port_id}`, r])).entries()];
-  const routeName = (id: string) => {
-    const r = data?.routes.find((x) => x.id === id);
-    return r ? `${r.origin?.name} → ${r.destination?.name}` : "";
+  // Search by port pair: several companies can sail the same crossing. "Book again" passes a route id.
+  const [picked, setPicked] = useState<{ from: string | null; to: string | null } | null>(null);
+  const [open, setOpen] = useState<"from" | "to" | null>(null);
+  const bookAgain = data?.routes.find((r) => r.id === params.route);
+  const from = picked ? picked.from : (bookAgain?.origin_port_id ?? null);
+  const to = picked ? picked.to : (bookAgain?.destination_port_id ?? null);
+  const set = (next: { from: string | null; to: string | null }) => {
+    setPicked(next);
+    setOpen(null);
   };
+
+  const ports = useMemo(() => {
+    const m = new Map<string, string>();
+    for (const r of data?.routes ?? []) {
+      if (r.origin?.name) m.set(r.origin_port_id, r.origin.name);
+      if (r.destination?.name) m.set(r.destination_port_id, r.destination.name);
+    }
+    return m;
+  }, [data]);
+  const origins = [...new Set((data?.routes ?? []).map((r) => r.origin_port_id))];
+  const destinations = [...new Set((data?.routes ?? []).filter((r) => !from || r.origin_port_id === from).map((r) => r.destination_port_id))];
+  const routeById = useMemo(() => new Map((data?.routes ?? []).map((r) => [r.id, r])), [data]);
+  const matches = (routeId: string) => {
+    const r = routeById.get(routeId);
+    return !!r && (!from || r.origin_port_id === from) && (!to || r.destination_port_id === to);
+  };
+
   const grouped = useMemo(() => {
     const out = new Map<string, NonNullable<typeof data>["trips"]>();
     for (const t of data?.trips ?? []) {
-      if (routeId !== "all" && pairById.get(t.route_id) !== routeId) continue;
+      const r = routeById.get(t.route_id);
+      if (!r || (from && r.origin_port_id !== from) || (to && r.destination_port_id !== to)) continue;
       if (new Date(t.departs_at).getTime() < now + 30 * 60_000) continue; // closes 30 min before
       const day = manilaDate(new Date(t.departs_at));
       out.set(day, [...(out.get(day) ?? []), t]);
     }
     return [...out.entries()];
-  }, [data, routeId, now, pairById]);
+  }, [data, from, to, now, routeById]);
 
   if (loading && !data) return <Loading />;
+  const portList = (which: "from" | "to") => {
+    const ids = which === "from" ? origins : destinations;
+    const current = which === "from" ? from : to;
+    return (
+      <View style={{ borderTopWidth: 1, borderColor: c.border }}>
+        {[null, ...ids].map((pid) => (
+          <Pressable
+            key={pid ?? "any"}
+            accessibilityRole="radio"
+            accessibilityState={{ selected: current === pid }}
+            onPress={() => set(which === "from" ? { from: pid, to: pid && to && !data!.routes.some((r) => r.origin_port_id === pid && r.destination_port_id === to) ? null : to } : { from, to: pid })}
+            style={({ pressed }) => ({ minHeight: 44, justifyContent: "center", paddingHorizontal: 4, backgroundColor: pressed ? c.cardAlt : undefined })}
+          >
+            <T bold={current === pid} color={current === pid ? c.link : c.text}>{pid ? ports.get(pid) : which === "from" ? "Any port" : "Anywhere"}</T>
+          </Pressable>
+        ))}
+      </View>
+    );
+  };
+  const field = (which: "from" | "to") => {
+    const id = which === "from" ? from : to;
+    return (
+      <Pressable
+        onPress={() => setOpen(open === which ? null : which)}
+        accessibilityRole="button"
+        accessibilityLabel={`${which === "from" ? "From" : "To"}: ${id ? ports.get(id) : "any port"}. Change.`}
+        style={{ paddingVertical: 10, gap: 2 }}
+      >
+        <T muted size={12}>{which === "from" ? "From" : "To"}</T>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+          <Text style={{ fontFamily: fonts.semibold, fontSize: 20, color: id ? c.text : c.muted }}>{id ? ports.get(id) : which === "from" ? "Any port" : "Anywhere"}</Text>
+          <Icon name="down" size={16} color={c.muted} />
+        </View>
+      </Pressable>
+    );
+  };
+
   return (
     <Screen refreshing={loading} onRefresh={refresh}>
-      <Title sub="Live seats left and fares. Reservations close 30 minutes before departure.">Ferry trips</Title>
+      <View style={{ gap: 2, marginTop: 4 }}>
+        <T muted size={14}>Live seats and fares</T>
+        <Text accessibilityRole="header" style={{ fontFamily: fonts.semibold, fontSize: 24, color: c.text, letterSpacing: -0.3 }}>Book a ferry</Text>
+      </View>
       {params.from ? <Notice tone="success">Book again: pick a new trip and your travelers will be filled in.</Notice> : null}
       {error ? <Notice tone="danger">{error}</Notice> : null}
-      <Choice
-        value={routeId}
-        onChange={setPair}
-        options={[{ value: "all", label: "All routes" }, ...pairs.map(([key, r]) => ({ value: key, label: `${r.origin?.name?.replace(" Port", "")} → ${r.destination?.name?.replace(" Port", "")}` }))]}
-      />
-      {routeId !== "all" && data
+
+      <Card style={{ paddingVertical: 4, gap: 0, borderRadius: 16 }}>
+        {field("from")}
+        {open === "from" ? portList("from") : null}
+        <View style={{ height: 1, backgroundColor: c.border, marginRight: 56 }} />
+        <Pressable
+          onPress={() => set({ from: to, to: from })}
+          accessibilityRole="button"
+          accessibilityLabel="Swap from and to"
+          style={({ pressed }) => ({ position: "absolute", right: 14, top: 44, width: 44, height: 44, borderRadius: 22, backgroundColor: pressed ? c.link : c.primary, alignItems: "center", justifyContent: "center", zIndex: 2 })}
+        >
+          <Icon name="swap" size={20} color={c.primaryText} />
+        </Pressable>
+        {field("to")}
+        {open === "to" ? portList("to") : null}
+      </Card>
+
+      {from && to && data
         ? data.routes
-            .filter((r) => pairOf(r.id) === routeId)
+            .filter((r) => matches(r.id))
             .map((r) => (
               <Card key={r.id}>
                 <T bold>{data.trips.find((t) => t.route_id === r.id)?.company?.name ?? "Fares and services"}</T>
@@ -77,38 +145,36 @@ export default function Schedule() {
                 {data.services.filter((sv) => sv.route_id === r.id).map((sv) => (
                   <T key={sv.id} muted>{sv.name}: {formatPeso(sv.price_centavos)}</T>
                 ))}
+                <T muted size={12}>Student, senior citizen and PWD discounts apply once the traveler&apos;s ID is verified.</T>
               </Card>
             ))
         : null}
-      {routeId !== "all" ? <T muted size={12}>Student, senior citizen and PWD discounts apply once the traveler&apos;s ID is verified.</T> : null}
-      {grouped.length === 0 && !loading ? <Empty>No trips in the next week.</Empty> : null}
+      {grouped.length === 0 && !loading ? <Empty>No trips for this crossing in the next week.</Empty> : null}
       {grouped.map(([day, trips]) => (
-        <View key={day} style={{ gap: 8 }}>
-          <T bold muted>{formatManila(`${day}T04:00:00Z`, "weekday")}</T>
+        <View key={day} style={{ gap: 10 }}>
+          <T bold size={16}>{formatManila(`${day}T04:00:00Z`, "weekday")}</T>
           {trips.map((t) => {
-            const order = (classId: string | null) => data!.classes.findIndex((c) => c.id === classId);
-            const seats = data!.seats.filter((s) => s.trip_id === t.id).sort((a, b) => order(a.class_id) - order(b.class_id));
-            const total = seats.reduce((n, s) => n + (s.seats_left ?? 0), 0);
+            const r = routeById.get(t.route_id);
+            const order = (classId: string | null) => data!.classes.findIndex((x) => x.id === classId);
+            const seats = data!.seats.filter((x) => x.trip_id === t.id).sort((a, b) => order(a.class_id) - order(b.class_id));
+            const total = seats.reduce((n, x) => n + (x.seats_left ?? 0), 0);
+            const prices = data!.fares.filter((f) => f.route_id === t.route_id).map((f) => f.price_centavos);
             return (
-              <Card key={t.id} onPress={() => router.push({ pathname: "/trip/[id]", params: { id: t.id, ...(params.from ? { from: params.from } : {}) } })}>
-                <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
-                  <T bold size={20}>{formatManila(t.departs_at, "time")}</T>
-                  {total === 0 ? <Pill text="Full" tone="danger" /> : t.status === "boarding" ? <Status status="boarding" /> : null}
-                </View>
-                <T>{routeName(t.route_id)}</T>
-                <T muted size={13}>{t.company?.name} · {t.vessel?.name}</T>
-                <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12, marginTop: 4 }}>
-                  {seats.map((s) => {
-                    const cl = data!.classes.find((x) => x.id === s.class_id);
-                    const fare = data!.fares.find((f) => f.route_id === t.route_id && f.class_id === s.class_id);
-                    return (
-                      <T key={s.class_id} size={13} color={(s.seats_left ?? 0) === 0 ? c.danger : (s.seats_left ?? 0) < 10 ? c.warning : c.text}>
-                        {cl?.name}: {s.seats_left} left{fare ? ` · ${formatPeso(fare.price_centavos)}` : ""}
-                      </T>
-                    );
-                  })}
-                </View>
-              </Card>
+              <TicketCard
+                key={t.id}
+                from={r?.origin?.name}
+                to={r?.destination?.name}
+                departsAt={t.departs_at}
+                durationMin={r?.duration_min}
+                topRight={total === 0 ? <Pill text="Full" tone="danger" /> : t.status === "boarding" ? <Status status="boarding" /> : undefined}
+                details={[
+                  { label: "Ferry line", value: t.company?.name ?? "—" },
+                  { label: "Seats left", value: <T bold size={14} color={total === 0 ? c.danger : total < 20 ? c.warning : c.text}>{String(total)}</T> },
+                  { label: "From", value: prices.length ? formatPeso(Math.min(...prices)) : "—" },
+                ]}
+                onPress={() => router.push({ pathname: "/trip/[id]", params: { id: t.id, ...(params.from ? { from: params.from } : {}) } })}
+                accessibilityLabel={`${r?.origin?.name} to ${r?.destination?.name}, ${formatManila(t.departs_at)}, ${t.company?.name}, ${total} seats left. Reserve.`}
+              />
             );
           })}
         </View>

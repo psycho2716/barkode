@@ -1,18 +1,28 @@
 import { router } from "expo-router";
-import { View } from "react-native";
+import { useState } from "react";
+import { Pressable, Text, View } from "react-native";
 import { formatManila, formatPeso } from "@barkode/shared";
-import { Card, Empty, Loading, Notice, Screen, Status, T, Title } from "@/components/ui";
+import { Empty, Loading, Notice, Screen, Status, T } from "@/components/ui";
+import { Icon, Segmented, TicketCard, formatDuration } from "@/components/ticket";
 import { useAuth } from "@/lib/auth";
 import { must, useNow, useQuery, useRealtime } from "@/lib/hooks";
 import { supabase } from "@/lib/supabase";
+import { fonts, useColors } from "@/lib/theme";
+
+const greeting = (now: number) => {
+  const h = Number(new Intl.DateTimeFormat("en-US", { hour: "numeric", hourCycle: "h23", timeZone: "Asia/Manila" }).format(now));
+  return h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
+};
 
 export default function MyTrips() {
-  const { session } = useAuth();
+  const c = useColors();
+  const { session, profile } = useAuth();
+  const [tab, setTab] = useState<"upcoming" | "past">("upcoming");
   const { data, error, loading, refresh } = useQuery(async () =>
     must(
       await supabase
         .from("reservations")
-        .select("id, status, total_centavos, created_at, trip:trips(departs_at, route_id, route:routes(origin:ports!routes_origin_port_id_fkey(name), destination:ports!routes_destination_port_id_fkey(name))), tickets(count)")
+        .select("id, status, total_centavos, created_at, expires_at, trip:trips(departs_at, route_id, status, vessel:vessels(name), route:routes(duration_min, origin:ports!routes_origin_port_id_fkey(name), destination:ports!routes_destination_port_id_fkey(name))), tickets(count)")
         .eq("account_id", session!.user.id)
         .order("created_at", { ascending: false })
         .limit(100),
@@ -22,28 +32,128 @@ export default function MyTrips() {
   const now = useNow();
 
   if (loading && !data) return <Loading />;
-  const upcoming = (data ?? []).filter((r) => ["reserved", "issued"].includes(r.status) && r.trip && new Date(r.trip.departs_at).getTime() > now - 6 * 3600_000);
+  const upcoming = (data ?? [])
+    .filter((r) => ["reserved", "issued"].includes(r.status) && r.trip && new Date(r.trip.departs_at).getTime() > now - 6 * 3600_000)
+    .sort((a, b) => new Date(a.trip!.departs_at).getTime() - new Date(b.trip!.departs_at).getTime());
   const past = (data ?? []).filter((r) => !upcoming.includes(r));
+  const [next, ...later] = upcoming;
+  const firstName = profile?.full_name?.trim().split(/\s+/)[0];
 
-  const row = (r: (typeof upcoming)[number]) => (
-    <Card key={r.id} onPress={() => router.push({ pathname: "/reservation/[id]", params: { id: r.id } })}>
-      <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
-        <T bold>{r.trip?.route?.origin?.name} → {r.trip?.route?.destination?.name}</T>
-        <Status status={r.status} />
-      </View>
-      <T>{r.trip ? formatManila(r.trip.departs_at) : ""}</T>
-      <T muted size={13}>{r.tickets?.[0]?.count ?? 0} passenger(s) · {formatPeso(r.total_centavos)}{r.status === "completed" ? " · tap to book again" : ""}</T>
-    </Card>
-  );
+  const open = (id: string) => router.push({ pathname: "/reservation/[id]", params: { id } });
+  const details = (r: (typeof upcoming)[number]) => [
+    { label: "Passengers", value: String(r.tickets?.[0]?.count ?? 0) },
+    { label: "Vessel", value: r.trip?.vessel?.name?.replace(/^MV\s+/i, "") ?? "—" },
+    { label: "Total", value: formatPeso(r.total_centavos) },
+  ];
 
   return (
     <Screen refreshing={loading} onRefresh={refresh}>
-      <Title>My trips</Title>
+      <View style={{ gap: 2, marginTop: 4 }}>
+        <T muted size={14}>{greeting(now)},</T>
+        <Text accessibilityRole="header" style={{ fontFamily: fonts.semibold, fontSize: 24, color: c.text, letterSpacing: -0.3 }}>
+          {firstName ?? "Welcome aboard"}
+        </Text>
+      </View>
       {error ? <Notice tone="danger">{error}</Notice> : null}
-      <T bold muted>Upcoming</T>
-      {upcoming.length ? upcoming.map(row) : <Empty>No upcoming trips. Reserve one from the Trips tab.</Empty>}
-      {past.length ? <T bold muted>Past and cancelled</T> : null}
-      {past.map(row)}
+      <Segmented value={tab} onChange={setTab} options={[{ value: "upcoming", label: "Upcoming" }, { value: "past", label: "Past" }]} />
+
+      {tab === "upcoming" ? (
+        next?.trip ? (
+          <>
+            <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+                <Icon name="calendar" size={18} color={c.text} />
+                <T bold size={16}>{formatManila(next.trip.departs_at, "date")}</T>
+              </View>
+              <T bold color={c.signal}>{new Date(next.trip.departs_at).getTime() > now ? `in ${formatDuration(new Date(next.trip.departs_at).getTime() - now)}` : "Departed"}</T>
+            </View>
+            <View style={{ gap: 0 }}>
+              <TicketCard
+                tone="primary"
+                from={next.trip.route?.origin?.name}
+                to={next.trip.route?.destination?.name}
+                departsAt={next.trip.departs_at}
+                durationMin={next.trip.route?.duration_min}
+                details={details(next)}
+                onPress={() => open(next.id)}
+                accessibilityLabel={`Next trip, ${next.trip.route?.origin?.name} to ${next.trip.route?.destination?.name}, ${formatManila(next.trip.departs_at)}. Open the boarding pass.`}
+              />
+              <NextStep reservation={next} now={now} onPress={() => open(next.id)} />
+            </View>
+            {later.length ? <T bold size={16} style={{ marginTop: 8 }}>Your other trips</T> : null}
+            {later.map((r) => (
+              <TicketCard
+                key={r.id}
+                from={r.trip?.route?.origin?.name}
+                to={r.trip?.route?.destination?.name}
+                departsAt={r.trip!.departs_at}
+                durationMin={r.trip?.route?.duration_min}
+                topRight={<Status status={r.status} />}
+                details={[{ label: "Date", value: formatManila(r.trip!.departs_at, "weekday") }, ...details(r).slice(0, 2)]}
+                onPress={() => open(r.id)}
+              />
+            ))}
+          </>
+        ) : (
+          <Empty>No upcoming trips. Reserve one from the Book tab.</Empty>
+        )
+      ) : past.length ? (
+        past.map((r) =>
+          r.trip ? (
+            <TicketCard
+              key={r.id}
+              from={r.trip.route?.origin?.name}
+              to={r.trip.route?.destination?.name}
+              departsAt={r.trip.departs_at}
+              durationMin={r.trip.route?.duration_min}
+              topRight={<Status status={r.status} />}
+              details={[{ label: "Date", value: formatManila(r.trip.departs_at, "weekday") }, ...details(r).slice(0, 1), { label: "Total", value: formatPeso(r.total_centavos) }]}
+              onPress={() => open(r.id)}
+              accessibilityLabel={r.status === "completed" ? "Past trip. Open to book again." : undefined}
+            />
+          ) : null,
+        )
+      ) : (
+        <Empty>No past trips yet.</Empty>
+      )}
     </Screen>
+  );
+}
+
+/** The strip under the next ticket: what to do next, with a progress bar toward it. */
+function NextStep({ reservation, now, onPress }: { reservation: { status: string; created_at: string; expires_at: string | null; trip: { departs_at: string } | null }; now: number; onPress: () => void }) {
+  const c = useColors();
+  const departs = new Date(reservation.trip!.departs_at).getTime();
+  let title: string, right: string, from: number, to: number;
+  if (reservation.status === "reserved" && reservation.expires_at) {
+    title = "Pay at the booth";
+    to = new Date(reservation.expires_at).getTime();
+    from = new Date(reservation.created_at).getTime();
+    right = to > now ? `${formatDuration(to - now)} left` : "Expired";
+  } else {
+    title = departs - now <= 3600_000 ? "Boarding now" : "Boarding opens";
+    to = departs - 3600_000;
+    from = new Date(reservation.created_at).getTime();
+    right = to > now ? `in ${formatDuration(to - now)}` : "Show your QR at the gangway";
+  }
+  const progress = Math.min(1, Math.max(0, (now - from) / Math.max(1, to - from)));
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={`${title}, ${right}`}
+      style={{ marginTop: -12, paddingTop: 22, paddingHorizontal: 16, paddingBottom: 14, borderBottomLeftRadius: 16, borderBottomRightRadius: 16, backgroundColor: c.card, borderWidth: 1, borderTopWidth: 0, borderColor: c.border, gap: 10, zIndex: -1 }}
+    >
+      <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "baseline" }}>
+        <View>
+          <T muted size={12}>Next step</T>
+          <T bold size={18}>{title}</T>
+        </View>
+        <T bold size={16} color={reservation.status === "reserved" ? c.warning : c.signal}>{right}</T>
+      </View>
+      <View style={{ height: 4, borderRadius: 2, backgroundColor: c.cardAlt, overflow: "hidden" }}>
+        <View style={{ width: `${progress * 100}%`, height: 4, backgroundColor: reservation.status === "reserved" ? c.warning : c.signal }} />
+      </View>
+    </Pressable>
   );
 }
