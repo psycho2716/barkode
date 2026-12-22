@@ -8,7 +8,11 @@ import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { AuthProvider, useAuth } from "@/lib/auth";
 import { Loading } from "@/components/ui";
+import { ErrorScreen } from "@/components/error-screen";
 import { fonts, useColors } from "@/lib/theme";
+
+/** Expo Router renders this instead of a route that throws while rendering. */
+export const ErrorBoundary = ErrorScreen;
 
 function RootStack() {
   const { session, loading } = useAuth();
