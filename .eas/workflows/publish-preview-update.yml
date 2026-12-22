@@ -3,17 +3,23 @@ name: Publish preview update
 # Run by hand (Expo connector workflow_run, or `eas workflow:run publish-preview-update.yml`).
 # Sends a JS-only over-the-air update to the Android preview build (channel "preview").
 # It only reaches builds with the same fingerprint, so native changes need a new build instead.
+# A custom job, not `type: update`: the app lives in apps/mobile and the pre-packaged job runs at the root.
 jobs:
   publish_preview_update:
     name: Publish to the preview channel
-    type: update
-    # The default update image has Node 18; this repo needs Node 22.
+    # The default image has Node 18; this repo needs Node 22.
     image: sdk-58
     environment: preview
     env:
       # Public values (the publishable key is safe in the client), the same as the preview build profile.
       EXPO_PUBLIC_SUPABASE_URL: https://lydwdeksznektmfqhvbs.supabase.co
       EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_jLYelZ3l3cDrjt7rVaokeg_bL-fCTUL
-    params:
-      channel: preview
-      platform: android
+    steps:
+      - uses: eas/checkout
+      - uses: eas/install_node_modules
+      - name: Publish update
+        working_directory: apps/mobile
+        run: |
+          npx --yes eas-cli@latest update \
+            --channel preview --platform android --environment preview \
+            --message "$(git log -1 --pretty=%s)" --non-interactive
