@@ -7,6 +7,8 @@ jobs:
   publish_preview_update:
     name: Publish to the preview channel
     type: update
+    # The default update image has Node 18; this repo needs Node 22.
+    image: sdk-58
     environment: preview
     env:
       # Public values (the publishable key is safe in the client), the same as the preview build profile.
