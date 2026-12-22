@@ -15,7 +15,8 @@
       "env": {
         "EXPO_PUBLIC_SUPABASE_URL": "https://lydwdeksznektmfqhvbs.supabase.co",
         "EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY": "sb_publishable_jLYelZ3l3cDrjt7rVaokeg_bL-fCTUL"
-      }
+      },
+      "channel": "preview"
     },
     "production": {
       "autoIncrement": true,

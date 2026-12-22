@@ -55,6 +55,9 @@ intentional definer-RPC WARNs (each now also checks the caller's company) plus `
 
 ## Done
 
+- **Cobalt rebrand (2026-12-21):** cool neutral surfaces, cobalt interaction states and a ferry mark with QR finder squares. Updated web, mobile and auth email assets.
+- **Harbour UI refresh (2026-12-21):** refined staff sign-in, dashboard navigation and shared controls, plus passenger schedule cards and availability states.
+
 - **Phase 1:** pnpm monorepo (`nodeLinker: hoisted` for Metro), Supabase project, schema and seed, Vitest, CI, README, AGENTS.md, MEMORY.md.
 - **Phase 2:** profile-on-signup, roles (`private.is_staff/is_admin`), RLS on every table plus column grants, admin RPCs; web staff sign-in (Supabase SSR + `proxy.ts`), admin screens for schedules, routes & fares & services, vessels & classes & seats, discounts, accounts (roles, suspension, staff creation with the secret key).
 - **Phase 3:** `quote_reservation` / `create_reservation` (trip row lock + seat check) / `cancel_reservation`, `reservation_qr` (Vault key), traveler edits flow to unpaid tickets; app with Expo Router: sign-up/in, live schedule (Realtime seats, fares, services), travelers, reserve with vehicles, QR screen, My trips, cancel.
@@ -70,11 +73,13 @@ intentional definer-RPC WARNs (each now also checks the caller's company) plus `
 - Install the preview APK on 2–3 Android phones and test sign-up, reservations, the QR code at the booth (USB scanner), and ML Kit ID reading. New APKs: Expo connector `build_run` (appId `d72fb560-494b-4d45-9ab6-d815916ddeb4`, profile `preview`, base directory `apps/mobile`, gitRef `main`).
 - Supabase Auth for production: **custom SMTP** (user sets it in the Supabase dashboard; the password never goes through Claude). Then run `scripts/sb-auth-config.sh supabase/templates/auth-email-config.json` to apply the branded templates (refused until then: free tier + default mailer → `entitlement_required`). Consider leaked-password protection.
 - Real companies register at `/register` and enter their own vessels, routes, seats and fares. Decide whether to delete "Sample Ferry Lines" (its trips show in the app) once a real company is live: `delete from public.companies where id = '5a3b1e00-0000-4000-8000-000000000001'` cascades to its data.
-- Rebuild the APK (multi-company + Sea glass rebrand: new icon, splash, screens) with the Expo connector; ask the user first.
-- Optional: admin cancel-trip flow that also notifies/cancels reservations (today a cancelled trip just refuses scans and closes booking); a Playwright check of the passenger web build in CI.
+- OTA: the installed preview build (36362293, channel `preview`, fingerprint runtime `bee7fdca…`) takes JS-only updates. **Native changes wait for the next build:** the Sea glass app icon, adaptive icon, splash and favicon (re-render with `node branding/render.mjs`), the splash/adaptive colour `#0A6CD1` and `userInterfaceStyle: "light"` in `app.json`. Until then `app.json` and those images stay exactly as built (from commit 2f6519d) so updates keep matching the build. Ask the user before building.
+- **Not in the repo (described in 2f6519d's notes, 2026-12-21):** the `cancel_trip` RPC, migration `20261221000100_cancel_trip_reservations.sql`, its dashboard flow and passenger cancellation notice, and the "Cobalt" web and email changes. They are not in any pushed commit (probably only on the user's computer). Ask the user to push them if they should be kept; they would need reconciling with Sea glass.
+- Optional: admin cancel-trip flow (see above); a Playwright check of the passenger web build in CI.
 
 ## Decisions and deviations from the plan
 
+- **Separate authentication pages (user, 2026-12-21):** Keep ferry company registration (`/register`) and ferry staff sign-in (`/login`) on the web dashboard. Keep passenger sign-up (`/sign-up`) and sign-in (`/sign-in`) on dedicated passenger pages in the app. Preserve separate routes and forms for the two audiences in future changes.
 - **Money is integer centavos** (`*_centavos` columns), not decimal pesos.
 - **Added a `trip_seat_counts` table** (16 tables, not 15), kept current by triggers on tickets, trips and vessel_seats. `trip_availability` is a security-invoker view over it. Why: under RLS a view over tickets would undercount for passengers, Realtime needs a table to stream, and the check `taken <= capacity` makes overbooking impossible even under races.
 - **QR token** = `BK1.<base64url JSON>.<base64url HMAC-SHA256>`. Short keys, no ticket ids (the booth matches tickets by reservation id). A 10-passenger reservation with typical addresses fits the 2,953-byte limit but makes a dense code.
@@ -107,6 +112,12 @@ intentional definer-RPC WARNs (each now also checks the caller's company) plus `
 
 ## Log
 
+- 2026-12-21: Configured Expo Update for Android internal builds on the `preview` channel. The fingerprint runtime matches updates to compatible native builds. From `apps/mobile`, publish compatible Android changes with `npx eas-cli@latest update --channel preview --environment preview --platform android --message "Describe the change"`. Rebuild through the Expo connector when the native runtime changes.
+- 2026-12-21: Recorded the requirement to keep ferry company registration and staff sign-in separate from passenger registration and sign-in. The current routes already follow this split.
+- 2026-12-21: Replaced the orange-accented palette and barcode ferry with the cobalt palette and QR ferry. Regenerated the local auth email templates.
+- 2026-12-21: Refined the Harbour UI across the web dashboard and passenger schedule. Updated the design reference.
+
+- 2026-12-21: Added an admin-only `cancel_trip` database RPC and dashboard flow. It locks a scheduled company trip and its active reservations, cancels reserved/issued tickets and reservations, and releases seats in one transaction. Passenger reservation updates arrive through the existing Realtime subscription and the reservation screen shows a cancellation notice with company contact details. Refunds for issued tickets remain an offline operator task. Migration `20261221000100_cancel_trip_reservations.sql` is prepared but not applied to hosted Supabase.
 - 2026-12-20: Rebrand "Harbour" (ui-ux-pro-max design system + frontend-design/design-tokens/shadcn-ui/design-md, reviewed with design-review and web-design-guidelines): new logo and all rendered assets, `DESIGN.md`, token-based dashboard (sidebar shell, Lucide icons, IBM Plex via @fontsource, status badges, schedules grouped by day, phone list for manifests), restyled auth pages, passenger app theme/fonts/components and boarding-pass QR, rebranded email templates (hosted apply still waits on SMTP). Playwright 13/13 (status labels now sentence case).
 
 - 2026-12-20: Multi-company support. Migrations 700 (multi_company) and 800 (routes origin index) applied to hosted and recorded; advisors re-run. Dashboard: `/register` company sign-up, Company profile page (with the counter's company id), company name in the header, every admin/booth/manifest query scoped to the company, accounts list shows members and passengers who booked. App: trips show the operating company, schedule filters by port pair, travelers use discount codes. Firmware: `COMPANY_ID`. Tests: SQL isolation checks, Playwright 13/13 (adds registration), Vitest 47.
@@ -125,3 +136,4 @@ intentional definer-RPC WARNs (each now also checks the caller's company) plus `
 - 2026-12-22: User set the team roles for this project: Sonnet is the lead developer, Haiku helpers take easy/medium tasks, Opus is the senior advisor (`AGENTS.md`, `.claude/agents/`, `.claude/settings.json`).
 - 2026-12-22: Added `advisorModel: "opus"` (the advisor tool) to `.claude/settings.json`; the environment setup script now installs the model team for every project.
 - 2026-12-22: Rebrand "Sea glass": module-hull logo and all rendered assets, light-only ocean-blue palette (web, app, emails), standout primary buttons, app screens rebuilt as tickets (Book search, My trips home with next-trip ticket and next-step strip, boarding pass). Helper (Haiku) did the dashboard/email palette swap. Checks: typecheck, lint, Vitest 47, SQL tests, Playwright 13/13.
+- 2026-12-22: Merged the user's OTA commit 2f6519d (expo-updates, fingerprint runtime, channel `preview`) into main, keeping its native config and icon images so the local Android fingerprint equals the build's (`bee7fdca…`, checked with `expo-updates fingerprint:generate`). Added `apps/mobile/.eas/workflows/publish-preview-update.yml` (type `update`, channel `preview`, Android) to publish through the Expo connector.

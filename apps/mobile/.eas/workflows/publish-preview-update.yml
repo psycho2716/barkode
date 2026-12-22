@@ -1,0 +1,17 @@
+name: Publish preview update
+
+# Run by hand (Expo connector workflow_run, or `eas workflow:run publish-preview-update.yml`).
+# Sends a JS-only over-the-air update to the Android preview build (channel "preview").
+# It only reaches builds with the same fingerprint, so native changes need a new build instead.
+jobs:
+  publish_preview_update:
+    name: Publish to the preview channel
+    type: update
+    environment: preview
+    env:
+      # Public values (the publishable key is safe in the client), the same as the preview build profile.
+      EXPO_PUBLIC_SUPABASE_URL: https://lydwdeksznektmfqhvbs.supabase.co
+      EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_jLYelZ3l3cDrjt7rVaokeg_bL-fCTUL
+    params:
+      channel: preview
+      platform: android
