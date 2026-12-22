@@ -42,6 +42,6 @@ julianoczkowski/designer-skills; nextlevelbuilder/ui-ux-pro-max-skill; anthropic
 
 - **Lead developer: Sonnet.** The main session runs on Sonnet. It plans, does the hard parts, reviews all delegated work and is responsible for what is pushed.
 - **Helpers: mainly Haiku.** Delegate easy and medium tasks with a clear spec to the `helper` agent. Check its results before relying on them.
-- **Senior developer / advisor: Opus.** Ask the `senior-advisor` agent before architecture, schema, security, auth or deployment decisions, when stuck after two attempts, and to review risky changes. It advises; the lead decides, and the user's instructions come first.
+- **Senior developer / advisor: Opus.** The built-in advisor tool runs on Opus (`advisorModel` in `.claude/settings.json`). Ask it, or the `senior-advisor` agent, before architecture, schema, security, auth or deployment decisions, when stuck after two attempts, and to review risky changes. It advises; the lead decides, and the user's instructions come first.
 
 Definitions are in `.claude/agents/`.
