@@ -1,18 +1,13 @@
 import { router } from "expo-router";
 import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
-import { formatManila, formatPeso } from "@barkode/shared";
+import { formatManila, formatPeso, manilaGreeting } from "@barkode/shared";
 import { Empty, Loading, Notice, Screen, Status, T } from "@/components/ui";
 import { Icon, Segmented, TicketCard, formatDuration } from "@/components/ticket";
 import { useAuth } from "@/lib/auth";
 import { must, useNow, useQuery, useRealtime } from "@/lib/hooks";
 import { supabase } from "@/lib/supabase";
 import { fonts, useColors } from "@/lib/theme";
-
-const greeting = (now: number) => {
-  const h = Number(new Intl.DateTimeFormat("en-US", { hour: "numeric", hourCycle: "h23", timeZone: "Asia/Manila" }).format(now));
-  return h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
-};
 
 export default function MyTrips() {
   const c = useColors();
@@ -49,7 +44,7 @@ export default function MyTrips() {
   return (
     <Screen refreshing={loading} onRefresh={refresh}>
       <View style={{ gap: 2, marginTop: 4 }}>
-        <T muted size={14}>{greeting(now)},</T>
+        <T muted size={14}>{manilaGreeting(now)},</T>
         <Text accessibilityRole="header" style={{ fontFamily: fonts.semibold, fontSize: 24, color: c.text, letterSpacing: -0.3 }}>
           {firstName ?? "Welcome aboard"}
         </Text>

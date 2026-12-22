@@ -29,10 +29,10 @@ the token names, never raw palette classes. There is no dark scheme: the app set
 | ink / ink-2 / muted | `#142536` / `#44566A` / `#5E7085` | text levels (muted ≥ 4.5:1 on white) |
 | brand | `#0A6CD1` | primary buttons, featured ticket, logo tile, splash (white text 5:1) |
 | brand-hover / brand-ink / brand-soft | `#085CB3` / `#0A63C2` / `#E6F1FD` | hover, links and active nav, soft fills |
-| signal | `#0E8A5F` | live accents: countdowns, "boarding" progress |
+| signal | `#0B7A54` | live accents: countdowns, "boarding" progress (5:1 on canvas) |
 | ok / warn / bad (+ -soft) | `#137A4B` / `#8A5300` / `#B42318` | status text on its soft background |
 
-Status badges: soft fill, a 6px dot, sentence-case text. Charts: series 1 `#0A6CD1` (app), series 2 `#0E8A5F` (walk-ins).
+Status badges: soft fill, a 6px dot, sentence-case text. Charts: series 1 `#0A6CD1` (app), series 2 `#0E8A5F` (walk-ins, graphics only).
 
 ## Type
 

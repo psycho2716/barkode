@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatManila, manilaDayRange, manilaLocalToUtcIso } from "../src";
+import { formatManila, manilaDayRange, manilaGreeting, manilaHour, manilaLocalToUtcIso } from "../src";
 
 describe("Manila time", () => {
   it("converts wall-clock time to UTC", () => {
@@ -23,5 +23,14 @@ describe("formatDateTyping", () => {
     expect(formatDateTyping("19900115")).toBe("1990-01-15");
     expect(formatDateTyping("1990-01-15")).toBe("1990-01-15");
     expect(formatDateTyping("1990011599")).toBe("1990-01-15");
+  });
+});
+
+describe("manilaGreeting", () => {
+  it("uses Manila time, UTC+8", () => {
+    expect(manilaHour(new Date("2026-12-22T23:30:00Z"))).toBe(7);
+    expect(manilaGreeting(new Date("2026-12-22T23:30:00Z"))).toBe("Good morning");
+    expect(manilaGreeting(new Date("2026-12-22T05:00:00Z"))).toBe("Good afternoon");
+    expect(manilaGreeting(new Date("2026-12-22T10:00:00Z"))).toBe("Good evening");
   });
 });

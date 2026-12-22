@@ -16,9 +16,9 @@ const light = {
   link: "#0a63c2",
   soft: "#e6f1fd",
   /** Labels on the blue ticket card. */
-  onPrimaryMuted: "#d6e8fc",
+  onPrimaryMuted: "#eaf3fe",
   navy: "#0a6cd1",
-  signal: "#0e8a5f",
+  signal: "#0b7a54",
   danger: "#b42318",
   dangerSoft: "#fdecea",
   success: "#137a4b",

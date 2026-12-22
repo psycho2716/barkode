@@ -37,3 +37,14 @@ export function formatDateTyping(input: string): string {
   if (d.length <= 6) return `${d.slice(0, 4)}-${d.slice(4)}`;
   return `${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6)}`;
 }
+
+/** The hour (0–23) in Asia/Manila. Manila has no daylight saving: UTC+8 all year. */
+export function manilaHour(at: Date | number = Date.now()): number {
+  return new Date(new Date(at).getTime() + 8 * 3_600_000).getUTCHours();
+}
+
+/** "Good morning" before noon, "Good afternoon" until 6 pm, then "Good evening", in Manila time. */
+export function manilaGreeting(at: Date | number = Date.now()): string {
+  const h = manilaHour(at);
+  return h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
+}
