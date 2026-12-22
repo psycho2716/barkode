@@ -149,7 +149,12 @@ export default function Schedule() {
               </Card>
             ))
         : null}
-      {grouped.length === 0 && !loading ? <Empty>No trips for this crossing in the next week.</Empty> : null}
+      {data ? <T muted size={13}>Reservations close 30 minutes before departure.</T> : null}
+      {data && grouped.length === 0 && !loading && !error ? (
+        <Card>
+          <Empty>{from || to ? "No bookable trips for this crossing. Choose Any port and Anywhere to see other departures." : "No bookable trips in the next week. Check back for new departures."}</Empty>
+        </Card>
+      ) : null}
       {grouped.map(([day, trips]) => (
         <View key={day} style={{ gap: 10 }}>
           <T bold size={16}>{formatManila(`${day}T04:00:00Z`, "weekday")}</T>

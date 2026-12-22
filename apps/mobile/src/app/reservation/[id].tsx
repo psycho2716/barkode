@@ -66,6 +66,13 @@ export default function ReservationScreen() {
 
   return (
     <Screen refreshing={loading} onRefresh={refresh}>
+      {data.trip?.status === "cancelled" ? (
+        <Notice tone="danger">
+          This trip was cancelled by the ferry company. Contact {data.company?.name ?? "the ferry company"}
+          {data.company?.contact_phone ? ` at ${data.company.contact_phone}` : ""} about next steps or any payment already made.
+        </Notice>
+      ) : null}
+
       {data.trip ? (
         <View style={{ backgroundColor: c.card, borderRadius: 20, borderWidth: 1, borderColor: c.border, padding: 14, gap: 14 }}>
           <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingHorizontal: 2 }}>
@@ -85,7 +92,7 @@ export default function ReservationScreen() {
             ]}
           />
           {/* The QR stays black on white with its quiet zone, at full size: 10-passenger codes are dense. */}
-          {qr && !allBoarded ? (
+          {qr && !allBoarded && data.trip.status !== "cancelled" ? (
             <>
               <Perforation />
               <T size={13} muted style={{ textAlign: "center" }}>Reservation code <T size={13} bold>{data.id.slice(0, 8).toUpperCase()}</T></T>
@@ -104,7 +111,7 @@ export default function ReservationScreen() {
         </View>
       ) : null}
 
-      {data.status === "reserved" && data.expires_at ? (
+      {data.status === "reserved" && data.expires_at && data.trip?.status !== "cancelled" ? (
         <Notice>Pay at the booth before {formatManila(data.expires_at, "time")} on {formatManila(data.expires_at, "date")}, or the reservation expires.</Notice>
       ) : null}
       {allBoarded ? <Notice tone="success">Everyone is on board. Have a good trip!</Notice> : null}

@@ -116,11 +116,16 @@ export default function MyTrips() {
 }
 
 /** The strip under the next ticket: what to do next, with a progress bar toward it. */
-function NextStep({ reservation, now, onPress }: { reservation: { status: string; created_at: string; expires_at: string | null; trip: { departs_at: string } | null }; now: number; onPress: () => void }) {
+function NextStep({ reservation, now, onPress }: { reservation: { status: string; created_at: string; expires_at: string | null; trip: { departs_at: string; status: string } | null }; now: number; onPress: () => void }) {
   const c = useColors();
   const departs = new Date(reservation.trip!.departs_at).getTime();
   let title: string, right: string, from: number, to: number;
-  if (reservation.status === "reserved" && reservation.expires_at) {
+  if (reservation.trip!.status === "cancelled") {
+    title = "Trip cancelled";
+    to = now;
+    from = new Date(reservation.created_at).getTime();
+    right = "Open for details";
+  } else if (reservation.status === "reserved" && reservation.expires_at) {
     title = "Pay at the booth";
     to = new Date(reservation.expires_at).getTime();
     from = new Date(reservation.created_at).getTime();

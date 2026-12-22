@@ -91,7 +91,8 @@ export function Button({ title, onPress, variant = "primary", disabled, busy }: 
       onPress={onPress}
       disabled={disabled || busy}
       accessibilityRole="button"
-      accessibilityState={{ disabled: disabled || busy }}
+      accessibilityLabel={title}
+      accessibilityState={{ disabled: disabled || busy, busy }}
       style={({ pressed }) => [
         styles.button,
         { backgroundColor: bg, borderColor: border, opacity: disabled ? 0.45 : 1 },
