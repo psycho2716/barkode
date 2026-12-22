@@ -47,9 +47,9 @@ figures (`.tnum`). Sizes: page title 22px/600, card title 15px/600, body 14–15
 - Dashboard: app shell with a 248px sidebar (company, grouped nav with icons, account) on ≥1024px; a top bar
   with a full-screen menu below that. Content max 1200px. Cards have a header bar and a body; tables bleed to
   the card edges. On phones, tables become lists.
-- Auth pages: navy product panel (how barKode works in three steps) beside the form; form only on phones.
-- App: native bottom tabs, 16px screen padding, 48px controls, chips at 44px, a boarding-pass QR card that
-  stays light in dark mode so scanners read it.
+- Auth pages: a pale-blue (brand-soft) product panel (how barKode works in three steps) beside the form; form only on phones.
+- App: native bottom tabs (Book, My trips, Travelers, Profile), 16px screen padding, 52px buttons, ticket cards
+  (16px radius) with the featured ticket in brand blue, and a boarding pass whose QR stays black on white.
 
 ## Icons and logo
 
