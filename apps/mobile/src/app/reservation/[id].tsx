@@ -65,9 +65,13 @@ export default function ReservationScreen() {
     <Screen refreshing={loading} onRefresh={refresh}>
       <Card>
         <T bold size={18}>{data.trip?.route?.origin?.name} → {data.trip?.route?.destination?.name}</T>
-        <T>{data.trip ? formatManila(data.trip.departs_at) : ""} · {data.trip?.vessel?.name}</T>
-        <T muted size={13}>{data.company?.name}{data.company?.contact_phone ? ` · ${data.company.contact_phone}` : ""}</T>
-        <View style={{ flexDirection: "row", gap: 8 }}><Status status={data.status} />{data.trip?.status !== "scheduled" ? <Status status={data.trip?.status ?? ""} /> : null}</View>
+        {data.trip ? <T bold>{formatManila(data.trip.departs_at)}</T> : null}
+        <T muted size={13}>{[data.company?.name, data.trip?.vessel?.name].filter(Boolean).join(" · ")}</T>
+        {data.company?.contact_phone ? <T muted size={13}>Ferry contact {data.company.contact_phone}</T> : null}
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+          <Status status={data.status} />
+          {data.trip && !["scheduled", data.status].includes(data.trip.status) ? <Status status={data.trip.status} /> : null}
+        </View>
       </Card>
 
       {data.trip?.status === "cancelled" ? (
@@ -77,6 +81,11 @@ export default function ReservationScreen() {
         </Notice>
       ) : null}
 
+      {data.status === "reserved" && data.expires_at && data.trip?.status !== "cancelled" ? (
+        <Notice>
+          Pay {formatPeso(data.total_centavos)} at the booth by {formatManila(data.expires_at, "time")} on {formatManila(data.expires_at, "date")} to keep your reservation.
+        </Notice>
+      ) : null}
       {/* The pass is always light, so scanners read it in dark mode too. */}
       {qr && !allBoarded ? (
         <Card style={{ alignItems: "center", backgroundColor: "#ffffff", borderColor: "#e0e4eb", padding: 0, gap: 0 }}>
@@ -94,9 +103,6 @@ export default function ReservationScreen() {
               : "Paid. Show it again at the gangway to board."}
           </T>
         </Card>
-      ) : null}
-      {data.status === "reserved" && data.expires_at ? (
-        <Notice>Pay at the booth before {formatManila(data.expires_at, "time")} on {formatManila(data.expires_at, "date")}, or the reservation expires.</Notice>
       ) : null}
       {allBoarded ? <Notice tone="success">Everyone is on board. Have a good trip!</Notice> : null}
 

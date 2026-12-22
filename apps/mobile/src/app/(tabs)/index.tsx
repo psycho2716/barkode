@@ -10,15 +10,14 @@ import { useColors } from "@/lib/theme";
 async function loadSchedule() {
   const now = new Date();
   const until = new Date(now.getTime() + 8 * 86_400_000).toISOString();
-  const [routes, trips, seats, fares, services, classes] = await Promise.all([
+  const [routes, trips, seats, fares, classes] = await Promise.all([
     supabase.from("routes").select("id, origin_port_id, destination_port_id, duration_min, origin:ports!routes_origin_port_id_fkey(name), destination:ports!routes_destination_port_id_fkey(name)").eq("active", true),
     supabase.from("trips").select("id, route_id, departs_at, status, company:companies(name), vessel:vessels(name)").in("status", ["scheduled", "boarding"]).gt("departs_at", now.toISOString()).lt("departs_at", until).order("departs_at"),
     supabase.from("trip_availability").select("trip_id, class_id, seats_left").gt("departs_at", now.toISOString()).lt("departs_at", until),
     supabase.from("fares").select("route_id, class_id, price_centavos"),
-    supabase.from("service_rates").select("id, route_id, name, price_centavos").eq("active", true).order("price_centavos"),
     supabase.from("accommodation_classes").select("id, name, sort_order").order("sort_order"),
   ]);
-  return { routes: must(routes), trips: must(trips), seats: must(seats), fares: must(fares), services: must(services), classes: must(classes) };
+  return { routes: must(routes), trips: must(trips), seats: must(seats), fares: must(fares), classes: must(classes) };
 }
 
 export default function Schedule() {
@@ -29,7 +28,7 @@ export default function Schedule() {
   const { data, error, loading, refresh } = useQuery(loadSchedule);
   const now = useNow();
   // Seats, schedules and prices update live while the screen is open.
-  useRealtime("schedule", ["trips", "trip_seat_counts", "fares", "service_rates"], refresh);
+  useRealtime("schedule", ["trips", "trip_seat_counts", "fares"], refresh);
 
   const pairById = useMemo(
     () => new Map((data?.routes ?? []).map((r) => [r.id, `${r.origin_port_id}>${r.destination_port_id}`])),
@@ -55,7 +54,7 @@ export default function Schedule() {
 
   return (
     <Screen headerless refreshing={loading} onRefresh={refresh}>
-      <Title sub="Compare fares and check live seat availability.">Find a ferry</Title>
+      <Title sub="Choose a route, then tap a departure to book.">Find a ferry</Title>
       {params.from ? <Notice tone="success">Book again: pick a new trip and your travelers will be filled in.</Notice> : null}
       {error ? <Notice tone="danger">{error}</Notice> : null}
       {!data && loading ? <Loading /> : null}
@@ -65,23 +64,6 @@ export default function Schedule() {
         onChange={setPair}
         options={[{ value: "all", label: "All routes" }, ...pairs.map(([key, r]) => ({ value: key, label: `${r.origin?.name?.replace(" Port", "")} → ${r.destination?.name?.replace(" Port", "")}` }))]}
       /> : null}
-      {routeId !== "all" && data
-        ? data.routes
-            .filter((r) => pairOf(r.id) === routeId)
-            .map((r) => (
-              <Card key={r.id}>
-                <T bold>{data.trips.find((t) => t.route_id === r.id)?.company?.name ?? "Fares and services"}</T>
-                {data.classes.map((cl) => {
-                  const f = data.fares.find((x) => x.route_id === r.id && x.class_id === cl.id);
-                  return f ? <T key={cl.id} muted>{cl.name}: {formatPeso(f.price_centavos)}</T> : null;
-                })}
-                {data.services.filter((sv) => sv.route_id === r.id).map((sv) => (
-                  <T key={sv.id} muted>{sv.name}: {formatPeso(sv.price_centavos)}</T>
-                ))}
-              </Card>
-            ))
-        : null}
-      {routeId !== "all" ? <T muted size={12}>Student, senior citizen and PWD discounts apply once the traveler&apos;s ID is verified.</T> : null}
       {data && <T muted size={13}>Reservations close 30 minutes before departure.</T>}
       {data && grouped.length === 0 && !loading && !error ? (
         <Card>
@@ -108,9 +90,13 @@ export default function Schedule() {
                     const cl = data!.classes.find((x) => x.id === s.class_id);
                     const fare = data!.fares.find((f) => f.route_id === t.route_id && f.class_id === s.class_id);
                     return (
-                      <T key={s.class_id} size={13} color={(s.seats_left ?? 0) === 0 ? c.danger : (s.seats_left ?? 0) < 10 ? c.warning : c.text}>
-                        {cl?.name}: {s.seats_left} left{fare ? ` · ${formatPeso(fare.price_centavos)}` : ""}
-                      </T>
+                      <View key={s.class_id} style={styles.fareRow}>
+                        <View style={{ flex: 1 }}>
+                          <T size={14} bold>{cl?.name ?? "Seat class"}</T>
+                          <T size={13} muted>{s.seats_left ? `${s.seats_left} left` : "Full"}</T>
+                        </View>
+                        <T size={14} bold style={styles.time}>{fare ? formatPeso(fare.price_centavos) : "—"}</T>
+                      </View>
                     );
                   })}
                 </View>}
@@ -128,5 +114,6 @@ const styles = StyleSheet.create({
   day: { gap: 10 },
   departure: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 8 },
   time: { fontVariant: ["tabular-nums"] },
-  fares: { flexDirection: "row", flexWrap: "wrap", gap: 12, marginTop: 4, paddingVertical: 10, borderTopWidth: 1, borderBottomWidth: 1, marginBottom: 4 },
+  fares: { gap: 8, marginTop: 4, paddingVertical: 10, borderTopWidth: 1, borderBottomWidth: 1, marginBottom: 4 },
+  fareRow: { flexDirection: "row", alignItems: "center", gap: 12 },
 });

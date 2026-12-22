@@ -72,10 +72,8 @@ export default function VerifyId() {
   if (loading && !traveler) return <Loading />;
   return (
     <Screen>
-      <T muted>
-        Photograph {traveler?.full_name}&apos;s valid ID on a flat surface, in good light, without glare. The name and birth
-        date are read on your phone and checked automatically. The photo is stored privately and only booth staff can see it.
-      </T>
+      <T bold size={18}>{traveler?.full_name ?? "Traveler ID"}</T>
+      <T muted>Choose the ID type, add a clear photo, then tap Check this ID. Make sure the name and birth date are readable.</T>
       <Choice label="ID type" value={idType} onChange={setIdType} options={ID_TYPES.map((t) => ({ value: t, label: ID_TYPE_LABELS[t] }))} />
       {photo ? <Image source={{ uri: photo }} style={{ width: "100%", aspectRatio: 1.6, borderRadius: 10 }} resizeMode="contain" accessibilityLabel="ID photo" /> : null}
       <Button title={photo ? "Retake photo" : "Take a photo of the ID"} variant={photo ? "secondary" : "primary"} onPress={() => pick(true)} />

@@ -79,8 +79,8 @@ function ReserveForm({ id, data, loading, refresh, suspended }: { id: string; da
   const now = useNow();
   const [chosen, setChosen] = useState<Record<string, string>>(() => prefillFrom(data).chosen); // traveler id -> class id
   const [services, setServices] = useState<ServiceLine[]>(() => prefillFrom(data).services);
-  const [quote, setQuote] = useState<Quote | null>(null);
-  const [quoteError, setQuoteError] = useState<string | null>(null);
+  const [pricing, setPricing] = useState<{ key: string; quote: Quote | null; error: string | null } | null>(null);
+  const [bookingError, setBookingError] = useState<{ key: string; message: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const classOptions = useMemo(() => classOptionsOf(data), [data]);
 
@@ -92,20 +92,26 @@ function ReserveForm({ id, data, loading, refresh, suspended }: { id: string; da
   useEffect(() => {
     const [p, sv] = JSON.parse(key) as [typeof passengers, typeof serviceInput];
     if (!p.length) return;
+    let active = true;
     const t = setTimeout(async () => {
       const { data: q, error: e } = await supabase.rpc("quote_reservation", { p_trip_id: id, p_passengers: p, p_services: sv });
-      setQuoteError(e ? errorText(e) : null);
-      setQuote(e ? null : (q as unknown as Quote));
+      if (active) setPricing({ key, quote: e ? null : (q as unknown as Quote), error: e ? errorText(e) : null });
     }, 250);
-    return () => clearTimeout(t);
+    return () => {
+      active = false;
+      clearTimeout(t);
+    };
   }, [key, id]);
-  const shownQuote = passengers.length ? quote : null;
+  const currentPricing = pricing?.key === key ? pricing : null;
+  const shownQuote = currentPricing?.quote ?? null;
+  const quoteError = bookingError?.key === key ? bookingError.message : currentPricing?.error;
 
   const reserve = async () => {
     setBusy(true);
+    setBookingError(null);
     const { data: reservationId, error: e } = await supabase.rpc("create_reservation", { p_trip_id: id, p_passengers: passengers, p_services: serviceInput });
     setBusy(false);
-    if (e) return setQuoteError(errorText(e));
+    if (e) return setBookingError({ key, message: errorText(e) });
     router.replace({ pathname: "/reservation/[id]", params: { id: reservationId } });
   };
 
@@ -117,13 +123,17 @@ function ReserveForm({ id, data, loading, refresh, suspended }: { id: string; da
       <Stack.Screen options={{ title: `Reserve · ${formatManila(trip.departs_at, "time")}` }} />
       <Card>
         <T bold size={18}>{trip.route?.origin?.name} → {trip.route?.destination?.name}</T>
-        <T>{formatManila(trip.departs_at)} · {trip.vessel?.name}</T>
+        <T bold>{formatManila(trip.departs_at)}</T>
+        <T muted size={13}>{trip.vessel?.name}</T>
         <T muted size={13}>Operated by {trip.company?.name}</T>
         {!open ? <Notice>Reservations for this trip are closed. Walk-ins may still be possible at the booth.</Notice> : null}
       </Card>
       {suspended ? <Notice tone="danger">Your account is suspended from reserving after 3 ID mismatches. Ask the ferry office to review it.</Notice> : null}
 
-      <T bold size={18}>Who is travelling?</T>
+      <View style={{ gap: 4 }}>
+        <T bold size={18}>Passengers and seats</T>
+        {data.travelers.length > 0 ? <T muted size={13}>Select each traveler, then choose their seat class.</T> : null}
+      </View>
       {data.travelers.length === 0 ? (
         <Card>
           <T>Add yourself and anyone you book for. Each traveler needs a photo of a valid ID.</T>
@@ -159,7 +169,10 @@ function ReserveForm({ id, data, loading, refresh, suspended }: { id: string; da
 
       {data.services.length > 0 ? (
         <>
-          <T bold size={18}>Vehicles and cargo</T>
+          <View style={{ gap: 4 }}>
+            <T bold size={18}>Vehicles and cargo</T>
+            <T muted size={13}>Optional. Skip this if everyone is traveling on foot.</T>
+          </View>
           {services.map((s, i) => {
             const rate = data.services.find((r) => r.id === s.serviceRateId);
             return (
@@ -177,13 +190,13 @@ function ReserveForm({ id, data, loading, refresh, suspended }: { id: string; da
       {quoteError ? <Notice tone="danger">{quoteError}</Notice> : null}
       <Card>
         <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
-          <T bold size={18}>Total</T>
-          <T bold size={18}>{shownQuote ? formatPeso(shownQuote.total) : "—"}</T>
+          <T bold size={18}>Due at the booth</T>
+          <T bold size={18} style={{ fontVariant: ["tabular-nums"] }}>{shownQuote ? formatPeso(shownQuote.total) : passengers.length && !currentPricing ? "Calculating…" : "—"}</T>
         </View>
-        <T muted size={13}>Pay at the booth when you show your QR code. Unpaid reservations expire 30 minutes before departure.</T>
-        <Pill text={`${passengers.length} passenger${passengers.length === 1 ? "" : "s"}`} />
+        <T muted size={13}>{passengers.length === 0 ? "Select a traveler to see your total." : "Show your QR code and pay at the booth at least 30 minutes before departure."}</T>
+        {passengers.length > 0 ? <Pill text={`${passengers.length} passenger${passengers.length === 1 ? "" : "s"}`} /> : null}
       </Card>
-      <Button title="Reserve" onPress={reserve} busy={busy} disabled={!open || !passengers.length || !shownQuote || suspended} />
+      <Button title="Reserve seats" onPress={reserve} busy={busy} disabled={!open || !passengers.length || !shownQuote || suspended} />
     </Screen>
   );
 }

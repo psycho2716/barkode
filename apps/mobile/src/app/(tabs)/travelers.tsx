@@ -13,12 +13,12 @@ export default function Travelers() {
   if (loading && !data) return <Loading />;
   return (
     <Screen headerless refreshing={loading} onRefresh={refresh}>
-      <Title sub="You and the people you book for. Every traveler needs a photo of a valid ID.">Travelers</Title>
+      <Title sub="Save the people you book for. Open a traveler to edit their details or check their ID.">Travelers</Title>
       {error ? <Notice tone="danger">{error}</Notice> : null}
-      {data?.travelers.length === 0 ? <Empty>Add yourself first.</Empty> : null}
+      {data?.travelers.length === 0 ? <Empty>Add yourself first, then add anyone who travels with you.</Empty> : null}
       {data?.travelers.map((t) => (
         <Card key={t.id} onPress={() => router.push({ pathname: "/traveler/[id]", params: { id: t.id } })}>
-          <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
             <T bold>{t.full_name}{t.is_account_holder ? " (you)" : ""}</T>
             <Status status={t.id_status} />
           </View>

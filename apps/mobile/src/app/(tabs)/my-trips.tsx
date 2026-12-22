@@ -1,7 +1,7 @@
 import { router } from "expo-router";
 import { View } from "react-native";
 import { formatManila, formatPeso } from "@barkode/shared";
-import { Card, Empty, Loading, Notice, Screen, Status, T, Title } from "@/components/ui";
+import { Button, Card, Empty, Loading, Notice, Screen, Status, T, Title } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import { must, useNow, useQuery, useRealtime } from "@/lib/hooks";
 import { supabase } from "@/lib/supabase";
@@ -22,26 +22,38 @@ export default function MyTrips() {
   const now = useNow();
 
   if (loading && !data) return <Loading />;
-  const upcoming = (data ?? []).filter((r) => ["reserved", "issued"].includes(r.status) && r.trip && new Date(r.trip.departs_at).getTime() > now - 6 * 3600_000);
+  const upcoming = (data ?? [])
+    .filter((r) => ["reserved", "issued"].includes(r.status) && r.trip && new Date(r.trip.departs_at).getTime() > now - 6 * 3600_000)
+    .sort((a, b) => (a.trip?.departs_at ?? "").localeCompare(b.trip?.departs_at ?? ""));
   const past = (data ?? []).filter((r) => !upcoming.includes(r));
 
-  const row = (r: (typeof upcoming)[number]) => (
+  const row = (r: (typeof upcoming)[number]) => {
+    const count = r.tickets?.[0]?.count ?? 0;
+    const action = r.status === "reserved" ? "View QR and payment deadline" : r.status === "issued" ? "View boarding pass" : r.status === "completed" ? "View trip or book again" : "View reservation";
+    return (
     <Card key={r.id} onPress={() => router.push({ pathname: "/reservation/[id]", params: { id: r.id } })}>
-      <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
-        <T bold>{r.trip?.route?.origin?.name} → {r.trip?.route?.destination?.name}</T>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", gap: 8 }}>
+        <T bold size={17}>{r.trip?.route?.origin?.name} → {r.trip?.route?.destination?.name}</T>
         <Status status={r.status} />
       </View>
       <T>{r.trip ? formatManila(r.trip.departs_at) : ""}</T>
-      <T muted size={13}>{r.tickets?.[0]?.count ?? 0} passenger(s) · {formatPeso(r.total_centavos)}{r.status === "completed" ? " · tap to book again" : ""}</T>
+      <T muted size={13}>{count} passenger{count === 1 ? "" : "s"} · {formatPeso(r.total_centavos)}</T>
+      <T bold size={14}>{action}</T>
     </Card>
-  );
+    );
+  };
 
   return (
     <Screen headerless refreshing={loading} onRefresh={refresh}>
-      <Title>My trips</Title>
+      <Title sub="Open a reservation to see its QR code or trip details.">My trips</Title>
       {error ? <Notice tone="danger">{error}</Notice> : null}
       <T bold muted>Upcoming</T>
-      {upcoming.length ? upcoming.map(row) : <Empty>No upcoming trips. Reserve one from the Trips tab.</Empty>}
+      {upcoming.length ? upcoming.map(row) : (
+        <Card>
+          <Empty>No upcoming trips.</Empty>
+          <Button title="Find a ferry" onPress={() => router.navigate("/")} />
+        </Card>
+      )}
       {past.length ? <T bold muted>Past and cancelled</T> : null}
       {past.map(row)}
     </Screen>
