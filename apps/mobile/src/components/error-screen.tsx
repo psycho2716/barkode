@@ -1,4 +1,5 @@
 import type { ErrorBoundaryProps } from "expo-router";
+import { StatusBar } from "expo-status-bar";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { supabase } from "@/lib/supabase";
 
@@ -18,6 +19,8 @@ export function ErrorScreen({ error, retry }: ErrorBoundaryProps) {
   );
   return (
     <ScrollView style={{ flex: 1, backgroundColor: "#f4f8fb" }} contentContainerStyle={{ padding: 20, paddingTop: 72, gap: 16 }}>
+      {/* The root layout's StatusBar is gone when this replaces it. */}
+      <StatusBar style="dark" />
       <View style={{ gap: 6 }}>
         <Text style={{ fontSize: 22, fontWeight: "700", color: "#142536" }} accessibilityRole="header">Something went wrong</Text>
         <Text style={{ fontSize: 14, color: "#44566a" }}>Take a screenshot of this screen so it can be fixed.</Text>
