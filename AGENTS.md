@@ -37,3 +37,11 @@ julianoczkowski/designer-skills; nextlevelbuilder/ui-ux-pro-max-skill; anthropic
 - Test against the hosted project only with clearly named test accounts (e.g. `barkode-test-*`), and delete them afterwards. Never weaken production auth settings without the user's explicit OK.
 - Ask the user before deploying to Vercel (team "My Projects", region `sin1`, root directory `apps/web`) or building with EAS.
 - Run `pnpm typecheck && pnpm lint && pnpm test` before committing.
+
+## Team roles (set by the project owner)
+
+- **Lead developer: Sonnet.** The main session runs on Sonnet. It plans, does the hard parts, reviews all delegated work and is responsible for what is pushed.
+- **Helpers: mainly Haiku.** Delegate easy and medium tasks with a clear spec to the `helper` agent. Check its results before relying on them.
+- **Senior developer / advisor: Opus.** Ask the `senior-advisor` agent before architecture, schema, security, auth or deployment decisions, when stuck after two attempts, and to review risky changes. It advises; the lead decides, and the user's instructions come first.
+
+Definitions are in `.claude/agents/`.
