@@ -11,7 +11,7 @@ Read this at the start of every session. Update it in the same commit as any cha
 ## Next session: start here
 
 - **Location on the owner's phone without Google services:** APK `84361f5f` plus updates use Android's own location and the app's town boundaries. It passed on the emulator; ask the owner what "Use my location" shows.
-- **Password reset on the web** ("invalid or has expired"): fixed in code, live only after it reaches `main` (Vercel). Emails requested from the dashboard must still be opened in the same browser; links sent from the app work anywhere.
+- **Password reset on the web** ("invalid or has expired"): fixed; merged to `main` with pull request 1 (2026-12-23). Check that Vercel's production deployment of the merge went through (its free daily build limit was being hit). Emails requested from the dashboard must still be opened in the same browser; links sent from the app work anywhere.
 - *Android testers* runs two emulators (with and without Google Play services) and prints each screenshot into the job log as `screenshot-base64:`.
 
 **Publishing to the phone:** JS-only changes go out with the Expo connector `workflow_run` (appId `d72fb560-494b-4d45-9ab6-d815916ddeb4`, `publish-preview-update.yml`, the pushed branch as `gitRef`; check the commit it used); check the fingerprint is still `2324fbba…` first. Native changes need `build_run` (profile `preview`, base directory `apps/mobile`).
@@ -201,3 +201,4 @@ intentional definer-RPC WARNs (each now also checks the caller's company) plus `
 - 2026-12-23: PR 1, run `51330593511`: the Google emulator was overloaded (Google services, keyboard, then the app not responding at sign-in). `run.sh` now waits for the emulator's load to drop before the test.
 - 2026-12-23: PR 1, run `51332474255`: the Google emulator dropped characters while typing the test email, so sign-in was refused. The journey now checks each field and retypes.
 - 2026-12-23: PR 1 green on `b611844` (both emulators, screenshots checked). Published that commit to the preview channel (workflow `01a2a307`, fingerprint `2324fbba…`).
+- 2026-12-23: Merging pull request 1 into `main` at the owner's request.
