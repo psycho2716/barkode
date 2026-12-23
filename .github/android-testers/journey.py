@@ -1,13 +1,14 @@
 """Drives the passenger app on an emulator and saves a screenshot of every step.
 
 Runs from a checkout of pierridotite/mobile-agent-testers (argv[1]): its screen.py takes each
-screenshot and element tree and reports crashes, its type.py types. Edit the steps at the bottom
+screenshot and element tree and reports crashes. Edit the steps at the bottom
 to test the screens a change touches. Usage: python3 journey.py <testers dir> <results dir>
 """
 import base64
 import io
 import os
 import re
+import shlex
 import subprocess
 import sys
 import time
@@ -134,6 +135,13 @@ def typed(text):
     return False
 
 
+def type_text(text):
+    """A few characters at a time: in one go, a busy emulator loses the end of the text."""
+    for i in range(0, len(text), 4):
+        adb("shell", "input", "text", shlex.quote(text[i : i + 4].replace(" ", "%s")))
+        time.sleep(0.4)
+
+
 def fill(label, text):
     back_if_keyboard()
     at = wait(label, field=True, scroll=True)
@@ -145,13 +153,14 @@ def fill(label, text):
         time.sleep(1.5)
         if attempt:
             adb("shell", "input", "keyevent", "KEYCODE_MOVE_END", *["KEYCODE_DEL"] * (len(text) + 4))
-        subprocess.run(["python3", str(TESTERS / "scripts/android/type.py"), text], check=True, timeout=120)
+        type_text(text)
         time.sleep(1)
         ok = typed(text)
         back_if_keyboard()
         if ok:
             return
-        print(f"retyping {label}: the field does not hold what was typed", flush=True)
+        held = [n.get("text") for n in nodes() if n.get("class", "").endswith("EditText") and n.get("password") != "true"]
+        print(f"retyping {label}: the fields hold {held}", flush=True)
     fail(f"could not type into {label}")
 
 
