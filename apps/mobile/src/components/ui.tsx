@@ -12,11 +12,14 @@ import {
   type TextInputProps,
   type ViewStyle,
 } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { fonts, useColors } from "@/lib/theme";
 
-export function Screen({ children, refreshing, onRefresh }: { children: ReactNode; refreshing?: boolean; onRefresh?: () => void }) {
+/** `noHeader`: for screens without a navigation header, which would otherwise start under the status bar. */
+export function Screen({ children, refreshing, onRefresh, noHeader }: { children: ReactNode; refreshing?: boolean; onRefresh?: () => void; noHeader?: boolean }) {
   const c = useColors();
-  return (
+  const { top } = useSafeAreaInsets();
+  const scroll = (
     <ScrollView
       style={{ flex: 1, backgroundColor: c.background }}
       contentContainerStyle={styles.screen}
@@ -27,6 +30,8 @@ export function Screen({ children, refreshing, onRefresh }: { children: ReactNod
       {children}
     </ScrollView>
   );
+  // Padding outside the scroll view, so scrolled content doesn't slide under the clock either.
+  return noHeader ? <View style={{ flex: 1, paddingTop: top, backgroundColor: c.background }}>{scroll}</View> : scroll;
 }
 
 export function Title({ children, sub }: { children: ReactNode; sub?: ReactNode }) {
