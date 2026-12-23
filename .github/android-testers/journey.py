@@ -73,6 +73,10 @@ def diagnose():
     print("widgets:", sorted({n.get("class", "").split(".")[-1] for n in nodes()}))
     lines = adb("logcat", "-d", "ReactNativeJS:V", "ReactNative:W", "*:S").splitlines()
     print("app log:", *lines[-30:], sep="\n  ")
+    # which requests reached the throwaway database (Kong's access log), without headers or query values
+    log = subprocess.run("docker logs --since 4m supabase_kong_barkode 2>&1", shell=True, capture_output=True, text=True, timeout=60).stdout
+    seen = [f"{m[0]} {m[1]} -> {m[2]}" for m in re.findall(r'"(GET|POST|HEAD|PATCH) (/[^ ?"]*)[^"]*" (\d{3})', log)]
+    print("requests:", *seen[-40:], sep="\n  ")
 
 
 def fail(message):
