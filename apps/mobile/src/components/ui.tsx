@@ -209,8 +209,14 @@ export function Notice({ children, tone = "warning" }: { children: ReactNode; to
   );
 }
 
+/** A screen that is still loading: the spinner sits in the middle of it. */
 export function Loading() {
-  return <ActivityIndicator style={{ marginTop: 32 }} />;
+  const c = useColors();
+  return (
+    <View style={{ flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: c.background }}>
+      <ActivityIndicator size="large" color={c.primary} accessibilityLabel="Loading" />
+    </View>
+  );
 }
 
 export function Empty({ children }: { children: ReactNode }) {

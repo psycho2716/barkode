@@ -1,13 +1,14 @@
 /**
  * The passenger's city or municipality, which decides which branches' sailings are shown. Detected from
  * the phone or picked by hand. barKode saves only the chosen place, on the phone, and never receives
- * coordinates (the phone's own geocoder turns them into a name). A detected place is refreshed on launch
- * and when the app comes back; a hand-picked one stays.
+ * coordinates: the phone's own geocoder turns them into a name, or, where there is none, boundaries kept
+ * in the app do. A detected place is refreshed on launch and when the app comes back; a hand-picked one
+ * stays.
  */
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Location from "expo-location";
 import { useEffect, useSyncExternalStore } from "react";
-import { AppState } from "react-native";
+import { AppState, Platform } from "react-native";
 import { matchPlace, type Place } from "@barkode/shared/places";
 
 const KEY = "barkode.place";
@@ -36,54 +37,94 @@ class LocateError extends Error {}
 
 const why = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
-async function position(): Promise<Location.LocationObject> {
+/**
+ * Android's own location service, without Google Play services (many Huawei phones have none, and
+ * the calls above need it). Loaded only here: the module exists on the phone only.
+ */
+async function androidPosition() {
+  const { Location: Next, LocationProvider, LocationProfile } = await import("expo-location/next");
+  Next.setLocationProvider(LocationProvider.Android());
+  // High accuracy asks the GPS; the default asks the network. A cold GPS fix can take the full 30 s.
+  for (const profile of [LocationProfile.OTHER_NAVIGATION, LocationProfile.DEFAULT]) {
+    const found = await within(35_000, Next.getPosition({ maxCachedAge: 10 * 60, timeout: 30, profile })).catch(
+      (error) => {
+        if (profile === LocationProfile.DEFAULT) throw error;
+        return null;
+      },
+    );
+    if (found) return found.coordinates;
+  }
+  throw new Error("none from Android either");
+}
+
+async function position(): Promise<{ latitude: number; longitude: number }> {
   const recent = await Location.getLastKnownPositionAsync({ maxAge: 10 * 60_000 }).catch(() => null);
-  if (recent) return recent;
+  if (recent) return recent.coords;
   let failure = "no position";
   // Phones differ in which of these they answer, so try both before giving up.
   for (const accuracy of [Location.Accuracy.Balanced, Location.Accuracy.High]) {
     try {
-      return await within(15_000, Location.getCurrentPositionAsync({ accuracy }));
+      return (await within(15_000, Location.getCurrentPositionAsync({ accuracy }))).coords;
     } catch (error) {
       failure = why(error);
     }
   }
   const older = await Location.getLastKnownPositionAsync({ maxAge: 24 * 60 * 60_000 }).catch(() => null);
-  if (older) return older;
+  if (older) return older.coords;
+  if (Platform.OS === "android") {
+    try {
+      return await androidPosition();
+    } catch (error) {
+      failure = `${failure}; ${why(error)}`;
+    }
+  }
   throw new LocateError(`Your phone didn't give a location (${failure}).`);
 }
 
 async function locate(): Promise<Place> {
-  const { coords } = await position();
+  const coords = await position();
   let address: Location.LocationGeocodedAddress | undefined;
+  let failure: string | null = null;
   try {
     [address] = await within(15_000, Location.reverseGeocodeAsync(coords));
   } catch (error) {
-    throw new LocateError(`We found you, but couldn't get the place name. Check your internet (${why(error)}).`);
+    failure = why(error);
   }
-  const place = address ? matchPlace(address) : null;
-  if (place) return place;
+  const named = address ? matchPlace(address) : null;
+  if (named) return named;
+  // Phones without Google services often have no geocoder: the app's own town boundaries answer instead.
+  const { placeAt } = await import("@barkode/shared/places-geo");
+  const found = placeAt(coords.latitude, coords.longitude);
+  if (found) return found;
   const said = address ? [address.district, address.city, address.subregion, address.region].filter(Boolean).join(", ") : "";
-  throw new LocateError(`We couldn't match your location. Your phone says: ${said || "nothing"}.`);
+  throw new LocateError(`We couldn't match your location to a town. Your phone says: ${said || failure || "nothing"}.`);
 }
 
 /** Ask the phone where it is. Returns false, with the reason shown, when the passenger has to choose. */
 export async function detectPlace(): Promise<boolean> {
   set({ status: "detecting", problem: null });
+  // Finding a position can take over a minute; a town picked by hand meanwhile wins.
+  const before = state.place;
+  const pickedMeanwhile = () => state.place !== before && state.place?.source === "manual";
   const failed = (problem: string) => {
-    set({ status: "ready", problem: `${problem} Choose your city or municipality instead.` });
+    if (!pickedMeanwhile()) set({ status: "ready", problem: `${problem} Choose your city or municipality instead.` });
     return false;
   };
+  let approximate = false;
   try {
     const permission = await Location.requestForegroundPermissionsAsync();
+    approximate = permission.android?.accuracy === "coarse";
     if (!permission.granted) return failed("barKode isn't allowed to use your location. Allow it in your phone's app settings.");
     if (!(await Location.hasServicesEnabledAsync())) return failed("Location is turned off on your phone.");
     // Offers to switch on network-based location, which approximate location relies on.
-    await Location.enableNetworkProviderAsync().catch(() => undefined);
-    await choosePlace(await locate(), "gps");
+    await within(30_000, Location.enableNetworkProviderAsync()).catch(() => undefined);
+    const place = await locate();
+    if (pickedMeanwhile()) return false;
+    await choosePlace(place, "gps");
     return true;
   } catch (error) {
-    return failed(error instanceof LocateError ? error.message : `We couldn't get your location (${why(error)}).`);
+    const reason = error instanceof LocateError ? error.message : `We couldn't get your location (${why(error)}).`;
+    return failed(approximate ? `${reason} Only approximate location is allowed: turn on precise location in your phone's app settings.` : reason);
   }
 }
 

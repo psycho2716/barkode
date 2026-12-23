@@ -47,4 +47,9 @@ test("forgot password sends the branded reset email", async ({ page, request }) 
   const html = (await (await request.get(`${mailpit}/api/v1/message/${id}`)).json()).HTML as string;
   expect(html).toContain("Choose a new password");
   expect(html).toContain("/reset-password");
+
+  // Following the link in the same browser must reach the form, not "invalid or expired".
+  const link = html.match(/href="([^"]*\/auth\/v1\/verify[^"]*)"/)![1]!.replaceAll("&amp;", "&");
+  await page.goto(link);
+  await expect(page.getByLabel("New password", { exact: false }).first()).toBeVisible();
 });

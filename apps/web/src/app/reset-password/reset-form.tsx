@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button, Field, Input } from "@/components/ui";
-import { createClient } from "@/lib/supabase/client";
+import { createRecoveryClient } from "@/lib/supabase/client";
 
 type Stage = "checking" | "ready" | "done" | "invalid";
 
@@ -17,9 +17,12 @@ export function ResetForm() {
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [busy, setBusy] = useState(false);
+  const client = useRef<ReturnType<typeof createRecoveryClient>>(null);
 
   useEffect(() => {
-    const supabase = createClient();
+    // The link works once: don't read it again if React runs this effect twice.
+    if (client.current) return;
+    const supabase = (client.current = createRecoveryClient());
     const hash = new URLSearchParams(window.location.hash.replace(/^#/, ""));
     const code = new URLSearchParams(window.location.search).get("code");
     (async () => {
@@ -44,7 +47,7 @@ export function ResetForm() {
     if (password.length < 8) return setMessage("Use at least 8 characters.");
     if (password !== confirm) return setMessage("The passwords don't match.");
     setBusy(true);
-    const supabase = createClient();
+    const supabase = client.current!;
     const { error } = await supabase.auth.updateUser({ password });
     setBusy(false);
     if (error) return setMessage(error.message);
@@ -56,7 +59,8 @@ export function ResetForm() {
   if (stage === "invalid")
     return (
       <p role="alert" className="text-sm text-bad">
-        {message ?? "This reset link is invalid or has expired."} Request a new one from the app or the sign-in page.
+        {message ?? "This reset link is invalid or has expired."} Request a new one from the app or the sign-in page, and
+        open it in the same browser you asked from.
       </p>
     );
   if (stage === "done")

@@ -1,0 +1,139 @@
+# Runs the passenger app on an Android emulator against a throwaway local Supabase (never the hosted
+# project) and uploads a screenshot of every step. Method and helper scripts:
+# github.com/pierridotite/mobile-agent-testers (pinned below). Nothing here calls a model.
+name: Android testers
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["claude/**"]
+    paths:
+      - "apps/mobile/**"
+      - "packages/shared/**"
+      - "supabase/**"
+      - ".github/android-testers/**"
+      - ".github/workflows/android-testers.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-testers-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  emulator:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    # Without Google Play services (many Huawei phones: the harder case for location) and with them
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [default, google_apis]
+    steps:
+      - uses: actions/checkout@v5
+        with: { persist-credentials: false }
+      - uses: actions/checkout@v5
+        with:
+          repository: pierridotite/mobile-agent-testers
+          ref: 2feb47529e538fcc2690cb8463b2c1882935b5c7
+          path: .testers
+          persist-credentials: false
+      # Two emulator images plus the Gradle build do not fit without this
+      - name: Free disk space
+        run: sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: "17" }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { cache-read-only: false }
+      - run: pnpm install --frozen-lockfile
+      - run: pip install -q pillow
+
+      - name: Start a local Supabase with seed data and one passenger
+        run: |
+          pnpm exec supabase start -x studio,imgproxy,vector,logflare,edge-runtime,mailpit,postgres-meta
+          eval "$(pnpm exec supabase status -o env)"
+          PASSWORD="Test-$(openssl rand -hex 8)"
+          EMAIL=barkode-test-android@example.com
+          curl -fsS -o /dev/null "$API_URL/auth/v1/admin/users" \
+            -H "apikey: $SERVICE_ROLE_KEY" -H "Authorization: Bearer $SERVICE_ROLE_KEY" -H "Content-Type: application/json" \
+            -d "{\"email\":\"$EMAIL\",\"password\":\"$PASSWORD\",\"email_confirm\":true,\"user_metadata\":{\"full_name\":\"Test Passenger\"}}"
+          {
+            echo "TEST_EMAIL=$EMAIL"
+            echo "TEST_PASSWORD=$PASSWORD"
+            echo "EXPO_PUBLIC_SUPABASE_URL=http://10.0.2.2:54321"
+            echo "EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$ANON_KEY"
+          } >> "$GITHUB_ENV"
+
+      # the same app sources give the same APK (the local stack's URL and key never change)
+      - name: Reuse the APK if the app has not changed
+        id: apk
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/app.apk
+          key: testers-apk-v1-${{ hashFiles('apps/mobile/**', '!apps/mobile/node_modules/**', 'packages/shared/src/**', 'pnpm-lock.yaml') }}
+
+      - name: Build a release APK of this commit
+        id: build
+        if: steps.apk.outputs.cache-hit != 'true'
+        working-directory: apps/mobile
+        run: |
+          CI=1 npx expo prebuild --platform android --no-install
+          MANIFEST=android/app/src/main/AndroidManifest.xml
+          # CI only (app.json is untouched): allow plain HTTP to the local stack, and no OTA updates
+          sed -i 's/<application /<application android:usesCleartextTraffic="true" /' "$MANIFEST"
+          sed -i 's/\(expo.modules.updates.ENABLED" android:value="\)true/\1false/' "$MANIFEST"
+          grep -q usesCleartextTraffic "$MANIFEST"
+          grep -q 'updates.ENABLED" android:value="false"' "$MANIFEST"
+          cd android
+          build() { ./gradlew assembleRelease -PreactNativeArchitectures=x86_64 --build-cache -q; }
+          build || { echo "::warning::build failed, retrying once (downloads can fail)"; sleep 60; build; }
+          cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/app.apk"
+          ./gradlew --stop # idle build daemons hold memory the emulator needs
+
+      # saved here, not at the end of the job: a failing test must not cost the next run a rebuild
+      - name: Keep the APK for later runs
+        if: steps.apk.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/app.apk
+          key: ${{ steps.apk.outputs.cache-primary-key }}
+
+      - name: Make room for the emulator
+        run: |
+          rm -rf apps/mobile/android/app/build apps/mobile/android/app/.cxx apps/mobile/android/build
+          find node_modules -type d \( -path '*/android/build' -o -path '*/android/.cxx' \) -prune -exec rm -rf {} +
+          sudo rm -rf "$ANDROID_HOME/ndk" /usr/share/swift /usr/local/share/boost
+          docker image prune -af > /dev/null
+          df -h / | tail -1
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+
+      - name: Use the app on an emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: ${{ matrix.target }}
+          arch: x86_64
+          profile: pixel_6
+          cores: 4
+          ram-size: 4096M
+          disable-animations: true
+          disk-size: 2048M
+          script: bash .github/android-testers/run.sh android-test-results
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: android-test-results-${{ matrix.target }}
+          path: android-test-results/
+          if-no-files-found: warn
+          retention-days: 7
