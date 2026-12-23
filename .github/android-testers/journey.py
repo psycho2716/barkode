@@ -124,11 +124,35 @@ def back_if_keyboard():
         time.sleep(1)
 
 
+def typed(text):
+    """Is `text` in some field? A password shows as dots, and the birth date gains dashes."""
+    for n in nodes():
+        if n.get("class", "").endswith("EditText"):
+            value = n.get("text") or ""
+            if value.replace("-", "") == text.replace("-", "") or (n.get("password") == "true" and len(value) == len(text)):
+                return True
+    return False
+
+
 def fill(label, text):
     back_if_keyboard()
-    tap(label, field=True, scroll=True)
-    subprocess.run(["python3", str(TESTERS / "scripts/android/type.py"), text], check=True, timeout=120)
-    back_if_keyboard()
+    at = wait(label, field=True, scroll=True)
+    if not at:
+        fail(f"not on screen: {label}")
+    # a slow emulator drops keystrokes: check the field, and type again if some are missing
+    for attempt in range(3):
+        adb("shell", "input", "tap", str(at[0]), str(at[1]))
+        time.sleep(1.5)
+        if attempt:
+            adb("shell", "input", "keyevent", "KEYCODE_MOVE_END", *["KEYCODE_DEL"] * (len(text) + 4))
+        subprocess.run(["python3", str(TESTERS / "scripts/android/type.py"), text], check=True, timeout=120)
+        time.sleep(1)
+        ok = typed(text)
+        back_if_keyboard()
+        if ok:
+            return
+        print(f"retyping {label}: the field does not hold what was typed", flush=True)
+    fail(f"could not type into {label}")
 
 
 def finish():

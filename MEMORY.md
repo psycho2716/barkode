@@ -199,3 +199,4 @@ intentional definer-RPC WARNs (each now also checks the caller's company) plus `
 - 2026-12-23: Owner asked for a pull request; put the Google emulator pass back and printed screenshots into the log first.
 - 2026-12-23: Android testers run `51325569803`: screenshots checked on both emulators (app fine; the Google one failed only on ANRs of Google's own services, now ignored). Seen, not fixed: tab screen titles (Book, Travelers, My trips, Profile) run under the Android status bar. Opened a pull request to `main` at the owner's request.
 - 2026-12-23: PR 1, run `51330593511`: the Google emulator was overloaded (Google services, keyboard, then the app not responding at sign-in). `run.sh` now waits for the emulator's load to drop before the test.
+- 2026-12-23: PR 1, run `51332474255`: the Google emulator dropped characters while typing the test email, so sign-in was refused. The journey now checks each field and retypes.
