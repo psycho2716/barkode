@@ -25,7 +25,7 @@ export async function upcomingTrip() {
 }
 
 /** The passenger books through the same RPCs the app uses and gets the signed QR token. */
-export async function passengerReservation(names: string[]) {
+export async function passengerReservation(names: string[], discountCode = "regular") {
   const trip = await upcomingTrip();
   const passenger = await signedInClient(users.passenger);
   const { data: me } = await passenger.auth.getUser();
@@ -35,7 +35,7 @@ export async function passengerReservation(names: string[]) {
   for (const name of names) {
     const { data, error } = await passenger
       .from("travelers")
-      .insert({ account_id: me.user!.id, full_name: name, address: "Calapan City", birth_date: "1990-01-15", contact_number: "09171234567", discount_code: "regular" })
+      .insert({ account_id: me.user!.id, full_name: name, address: "Calapan City", birth_date: "1990-01-15", contact_number: "09171234567", discount_code: discountCode })
       .select("id")
       .single();
     if (error) throw error;

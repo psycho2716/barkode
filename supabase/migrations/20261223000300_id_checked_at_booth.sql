@@ -43,12 +43,12 @@ $$;
 drop function public.review_id(uuid, boolean);
 drop function private.enforce_discount(uuid);
 
--- The discount staff refused (null when none was), so a mistaken tap can be undone.
+-- The discount staff refused (null when none was), so a mistaken tap can be undone. No foreign key on
+-- purpose: a second one to discount_types would make the apps' `discount_types` embed on tickets ambiguous.
 alter table public.tickets
-  add column rejected_discount_type_id uuid references public.discount_types (id),
+  add column rejected_discount_type_id uuid,
   add column discount_rejected_by uuid references auth.users (id) on delete set null,
   add column discount_rejected_at timestamptz;
-create index tickets_rejected_discount_type_id_idx on public.tickets (rejected_discount_type_id);
 create index tickets_discount_rejected_by_idx on public.tickets (discount_rejected_by);
 
 create function public.set_ticket_discount_rejected(p_ticket_id uuid, p_rejected boolean) returns void

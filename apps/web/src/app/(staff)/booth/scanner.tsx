@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { formatPeso, ID_TYPE_LABELS, type IdType } from "@barkode/shared";
 import { Badge, Button, Card, Input, StatusBadge, Table, Td, Th, cn } from "@/components/ui";
 import type { ActionResult } from "@/lib/actions";
+import { CameraScan } from "./camera";
 import { boardPassengers, issueTickets, scanToken, setDiscountRejected } from "./actions";
 import type { ScanResponse, ScanTicket } from "./types";
 
@@ -21,7 +22,8 @@ export function Scanner() {
   const [pending, start] = useTransition();
 
   useEffect(() => {
-    if (!pending) input.current?.focus();
+    // Keep the field ready for a USB scanner, but don't pop up a phone's keyboard.
+    if (!pending && window.matchMedia("(pointer: fine)").matches) input.current?.focus();
   }, [pending, scan]);
 
   const lookup = (value: string) =>
@@ -61,7 +63,7 @@ export function Scanner() {
 
   return (
     <div className="flex flex-col gap-4">
-      <Card title="Check in and board" description="Scan a passenger's QR code with the USB scanner. The first scan takes payment and issues; the second, at the gangway, boards.">
+      <Card title="Check in and board" description="Scan a passenger's QR code with the USB scanner or your camera. The first scan takes payment and issues; the second, at the gangway, boards.">
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -83,6 +85,13 @@ export function Scanner() {
         />
         <Button type="submit" disabled={pending}>{pending ? "Checking…" : "Check"}</Button>
       </form>
+      <CameraScan
+        disabled={pending}
+        onScan={(value) => {
+          setToken(value);
+          lookup(value);
+        }}
+      />
       {!scan && <p className="mt-3 text-xs text-muted">The field stays selected, so each scan replaces the last one. Codes can also be typed or pasted.</p>}
       {scan?.error && <p role="alert" className="mt-3 rounded-md bg-bad-soft px-3 py-2 text-sm text-bad">{scan.error}</p>}
       </Card>

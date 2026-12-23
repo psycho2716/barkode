@@ -28,6 +28,20 @@ test("reserve in the app, then scan, issue and board at the booth", async ({ pag
   await expect(page.getByRole("row", { name: /Juan Booth Test/ })).toContainText("Boarded");
 });
 
+test("an ID that isn't valid is charged the regular fare in one tap", async ({ page }) => {
+  const r = await passengerReservation(["Student Id Test"], "student");
+  await signIn(page, users.staff);
+  await page.getByLabel("QR code").fill(r.token);
+  await page.getByLabel("QR code").press("Enter");
+  const row = page.getByRole("row", { name: /Student Id Test/ });
+  await row.getByRole("button", { name: /ID not valid/ }).click();
+  await expect(page.getByText("Regular fare applied.")).toBeVisible();
+  await expect(row).toContainText("Regular");
+  await row.getByRole("button", { name: /Undo/ }).click();
+  await expect(page.getByText("Discount restored.")).toBeVisible();
+  await expect(row).toContainText("Student");
+});
+
 test("an edited or foreign code is refused", async ({ page }) => {
   const r = await passengerReservation(["Edited Code Test"]);
   await signIn(page, users.staff);
