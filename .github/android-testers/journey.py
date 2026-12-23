@@ -146,7 +146,10 @@ if not wait(r"^Book a ferry$", 20):
         x1, y1, x2, y2 = map(int, re.findall(r"-?\d+", buttons[-1].get("bounds")))
         adb("shell", "input", "tap", str((x1 + x2) // 2), str((y1 + y2) // 2))
 if not wait(r"^Book a ferry$", 60):
-    fail("schedule after sign-in: still loading after 60 s")
+    # not fail(): that stops the run, and the restart below is the point
+    problems.append("schedule after sign-in: still loading after 60 s")
+    diagnose()
+    shot("still loading after sign-in")
     # does a restart with the saved session load it? (tells a sign-in problem from a loading problem)
     adb("shell", "am", "force-stop", APP)
     adb("shell", "monkey", "-p", APP, "-c", "android.intent.category.LAUNCHER", "1")

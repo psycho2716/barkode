@@ -13,6 +13,7 @@ export function useQuery<T>(load: () => Promise<T>, deps: unknown[] = []) {
   });
 
   const refresh = useCallback(async () => {
+    console.log("useQuery: refresh");
     try {
       setError(null);
       setData(await loadRef.current());
@@ -26,6 +27,7 @@ export function useQuery<T>(load: () => Promise<T>, deps: unknown[] = []) {
   const key = JSON.stringify(deps);
   useFocusEffect(
     useCallback(() => {
+      console.log("useQuery: focused");
       void refresh();
       // `key` re-runs the load when the caller's inputs (e.g. a route param) change.
       // eslint-disable-next-line react-hooks/exhaustive-deps

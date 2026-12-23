@@ -68,7 +68,7 @@ jobs:
       # the same app sources give the same APK (the local stack's URL and key never change)
       - name: Reuse the APK if the app has not changed
         id: apk
-        uses: actions/cache@v4
+        uses: actions/cache/restore@v4
         with:
           path: ${{ runner.temp }}/app.apk
           key: testers-apk-v1-${{ hashFiles('apps/mobile/**', '!apps/mobile/node_modules/**', 'packages/shared/src/**', 'pnpm-lock.yaml') }}
@@ -90,6 +90,14 @@ jobs:
           build || { echo "::warning::build failed, retrying once (downloads can fail)"; sleep 60; build; }
           cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/app.apk"
           ./gradlew --stop # idle build daemons hold memory the emulator needs
+
+      # saved here, not at the end of the job: a failing test must not cost the next run a rebuild
+      - name: Keep the APK for later runs
+        if: steps.apk.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/app.apk
+          key: ${{ steps.apk.outputs.cache-primary-key }}
 
       - name: Make room for the emulator
         run: |
