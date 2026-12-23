@@ -173,9 +173,9 @@ if not find(r"Batangas City, Batangas"):
     tap(r"^Use my location$")
     if not wait(r"Batangas City, Batangas", 40):
         shot("GPS detection did not pick Batangas City")
-        fill(r"^Search", "Batangas")
+        fill(r"^Search", "Batang")  # part of the name, so the tap cannot land on the box itself
         tap(r"^Batangas$")
-        fill(r"^Search", "Batangas City")
+        fill(r"^Search", "Batangas Cit")
         tap(r"^Batangas City$")
 see(r"Batangas City, Batangas", "schedule for Batangas City")
 

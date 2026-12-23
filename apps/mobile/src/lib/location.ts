@@ -86,6 +86,8 @@ async function locate(): Promise<Place> {
   try {
     [address] = await within(15_000, Location.reverseGeocodeAsync(coords));
   } catch (error) {
+    // Phones without Google services often have no geocoder at all: the internet is not the problem there.
+    if (/geocoder/i.test(why(error))) throw new LocateError("We found you, but your phone can't turn that into a town name.");
     throw new LocateError(`We found you, but couldn't get the place name. Check your internet (${why(error)}).`);
   }
   const place = address ? matchPlace(address) : null;
