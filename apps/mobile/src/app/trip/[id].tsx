@@ -124,6 +124,7 @@ function ReserveForm({ id, data, loading, refresh, suspended }: { id: string; da
       {suspended ? <Notice tone="danger">Your account is suspended from reserving after 3 ID mismatches. Ask the ferry office to review it.</Notice> : null}
 
       <T bold size={18}>Who is travelling?</T>
+      {data.services.some((s) => s.free_passengers > 0) ? <T muted size={13}>Bringing a vehicle? Select the driver first: its free places go to the travelers in the order you select them.</T> : null}
       {data.travelers.length === 0 ? (
         <Card>
           <T>Add yourself and anyone you book for. Each traveler needs a photo of a valid ID.</T>
@@ -161,7 +162,6 @@ function ReserveForm({ id, data, loading, refresh, suspended }: { id: string; da
       {data.services.length > 0 ? (
         <>
           <T bold size={18}>Vehicles and cargo</T>
-          <T muted size={13}>Vehicles include free passengers, given to the travelers you selected first. Select the driver first.</T>
           {services.map((s, i) => {
             const rate = data.services.find((r) => r.id === s.serviceRateId);
             return (
