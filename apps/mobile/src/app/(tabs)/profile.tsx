@@ -34,7 +34,7 @@ function ProfileForm({ profile }: { profile: Tables<"profiles"> | null }) {
   };
 
   return (
-    <Screen>
+    <Screen noHeader>
       <Title sub={session?.user.email}>Profile</Title>
       {profile?.suspended ? (
         <Notice tone="danger">Your account is suspended from reserving. Visit or call the ferry office to have it reviewed.</Notice>
