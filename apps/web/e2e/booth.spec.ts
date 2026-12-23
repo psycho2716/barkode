@@ -63,6 +63,26 @@ test("staff correct a changed vehicle before taking payment", async ({ page }) =
   await expect(page.getByText("Amount due")).toBeHidden();
 });
 
+test("the scan field is ready again after the walk-in tab", async ({ page }) => {
+  await signIn(page, users.staff);
+  await page.getByRole("tab", { name: "Walk-in" }).click();
+  await page.getByRole("tab", { name: "Scan QR" }).click();
+  await expect(page.getByLabel("QR code")).toBeFocused();
+});
+
+test.describe("on a phone", () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  test("next passenger clears the result without opening the keyboard", async ({ page }) => {
+    const r = await passengerReservation(["Phone Next Test"]);
+    await signIn(page, users.staff);
+    await page.getByLabel("QR code").fill(r.token);
+    await page.getByRole("button", { name: "Check" }).click();
+    await page.getByRole("button", { name: "Next passenger" }).click();
+    await expect(page.getByText("Amount due")).toBeHidden();
+    await expect(page.getByLabel("QR code")).not.toBeFocused();
+  });
+});
+
 test("an edited or foreign code is refused", async ({ page }) => {
   const r = await passengerReservation(["Edited Code Test"]);
   await signIn(page, users.staff);

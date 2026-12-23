@@ -23,6 +23,8 @@ export function Scanner() {
   const [done, setDone] = useState<ActionResult>(null);
   const [pending, start] = useTransition();
   const [editing, setEditing] = useState(false);
+  // Tickets were just issued here: the next job is the next passenger, not boarding this one.
+  const [issued, setIssued] = useState(false);
 
   useEffect(() => {
     // Keep the field ready for a USB scanner, but don't pop up a phone's keyboard.
@@ -33,6 +35,7 @@ export function Scanner() {
     start(async () => {
       setDone(null);
       setEditing(false);
+      setIssued(false);
       setScanned(value);
       setScan(await scanToken(value));
     });
@@ -49,8 +52,11 @@ export function Scanner() {
     setToken("");
     setScanned("");
     setEditing(false);
-    input.current?.focus({ preventScroll: false });
+    // The effect above refocuses the field on desktop; on a phone, go back up to the camera button.
+    if (window.matchMedia("(pointer: coarse)").matches) window.scrollTo({ top: 0, behavior: "smooth" });
   };
+
+  const discounts = (scan?.result?.tickets ?? []).filter((t) => t.discount_code !== "regular").length;
 
   const act = (fn: (id: string) => Promise<ActionResult>) =>
     start(async () => {
@@ -60,7 +66,10 @@ export function Scanner() {
       setDone(r);
       setScan(await scanToken(scanned));
       // Ready for the next passenger: clear the field once the action went through.
-      if (r && "ok" in r) setToken("");
+      if (r && "ok" in r) {
+        setToken("");
+        if (fn === issueTickets) setIssued(true);
+      }
     });
 
   const setRejected = (ticketId: string, rejected: boolean) =>
@@ -99,6 +108,7 @@ export function Scanner() {
           onFocus={(e) => e.target.select()}
           placeholder="BK1.…"
           aria-label="QR code"
+          data-autofocus
           autoComplete="off"
           spellCheck={false}
           className="font-mono text-base"
@@ -138,6 +148,11 @@ export function Scanner() {
                 <p className="max-sm:w-full">
                   <span className="block text-xs text-muted">Amount due</span>
                   <span className="text-2xl font-semibold tnum">{formatPeso(result.reservation.total)}</span>
+                  {result.action === "issue" && discounts > 0 && (
+                    <span className="block text-xs font-medium text-warn">
+                      {discounts} discount{discounts === 1 ? "" : "s"}: check {discounts === 1 ? "the ID" : "IDs"} below
+                    </span>
+                  )}
                 </p>
                 {result.action === "issue" && (
                   <Button onClick={() => act(issueTickets)} disabled={pending || editing} className="max-sm:w-full max-sm:justify-center">
@@ -145,7 +160,7 @@ export function Scanner() {
                   </Button>
                 )}
                 {result.action === "board" && (
-                  <Button onClick={() => act(boardPassengers)} disabled={pending} className="max-sm:w-full max-sm:justify-center">
+                  <Button variant={issued ? "secondary" : "primary"} onClick={() => act(boardPassengers)} disabled={pending} className="max-sm:w-full max-sm:justify-center">
                     Board {result.tickets.filter((t) => t.status === "issued").length} passenger(s)
                   </Button>
                 )}
@@ -153,7 +168,7 @@ export function Scanner() {
             )}
           </div>
           {!editing && (
-            <Button variant="ghost" onClick={next} disabled={pending} className="mt-2 -ml-2">
+            <Button variant={issued ? "primary" : "secondary"} onClick={next} disabled={pending} className="mt-3 max-sm:w-full">
               Next passenger
             </Button>
           )}
@@ -182,6 +197,7 @@ export function Scanner() {
                   setScan(await scanToken(scanned));
                   setEditing(false);
                   setDone({ ok: message, at: 0 });
+                  requestAnimationFrame(() => resultBox.current?.scrollIntoView({ block: "start", behavior: "smooth" }));
                 })
               }
             />

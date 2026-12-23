@@ -18,7 +18,12 @@ export function BoothTabs({ tabs }: { tabs: { id: string; label: string; panel: 
             aria-selected={active === t.id}
             aria-controls={`panel-${t.id}`}
             tabIndex={active === t.id ? 0 : -1}
-            onClick={() => setActive(t.id)}
+            onClick={() => {
+              setActive(t.id);
+              // A USB scanner types into the focused field, so give it back (not on phones: no keyboard pop-up).
+              if (window.matchMedia("(pointer: fine)").matches)
+                requestAnimationFrame(() => document.querySelector<HTMLElement>(`#panel-${t.id} [data-autofocus]`)?.focus());
+            }}
             onKeyDown={(e) => {
               if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
               const to = tabs[(i + (e.key === "ArrowRight" ? 1 : tabs.length - 1)) % tabs.length]!.id;

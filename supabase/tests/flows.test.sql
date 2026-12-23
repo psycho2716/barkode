@@ -346,6 +346,13 @@ select public.staff_update_reservation(:'er',
   jsonb_build_array(pg_temp.svc(:'er') -> 0 || jsonb_build_object('service_rate_id', :'car', 'plate_number', 'c2')));
 select pg_temp.ok((select total_centavos from public.reservations where id = :'er') = 350000, 'car: two ride free');
 select pg_temp.ok((select plate_number from public.reservation_services where reservation_id = :'er') = 'C2', 'new plate');
+select pg_temp.act_as('a0000000-0000-4000-8000-000000000003');
+select public.staff_update_reservation(:'er', pg_temp.pax(:'er') || jsonb_build_array(pg_temp.pax(:'er') -> 0
+  || '{"ticket_id": null, "full_name": "Added At Booth", "free_with_vehicle": false}'), pg_temp.svc(:'er'));
+select pg_temp.act_as('a0000000-0000-4000-8000-000000000001');
+select pg_temp.ok(exists (select 1 from public.tickets where reservation_id = :'er' and full_name = 'Added At Booth' and traveler_id is null),
+  'passenger reads a ticket staff added');
+select pg_temp.act_as('a0000000-0000-4000-8000-000000000003');
 -- A motorcycle carries only one.
 select pg_temp.fails(format('select public.staff_update_reservation(%L, %L, %L)', :'er', pg_temp.pax(:'er'),
   jsonb_build_array(pg_temp.svc(:'er') -> 0 || jsonb_build_object('service_rate_id', :'moto'))), 'too many free places');
@@ -363,7 +370,7 @@ select taken as taken_before from public.trip_seat_counts where trip_id = :'trip
 select public.staff_update_reservation(:'er',
   jsonb_build_array(pg_temp.pax(:'er') -> 0 || '{"free_with_vehicle": false}'), '[]');
 select pg_temp.ok((select taken from public.trip_seat_counts where trip_id = :'trip_id' and class_id = :'eco')
-  = :taken_before - 1, 'removed passenger frees the seat');
+  = :taken_before - 2, 'removed passengers free their seats');
 select pg_temp.ok((select total_centavos from public.reservations where id = :'er') =
   (select fare_centavos from public.tickets where reservation_id = :'er' and status = 'reserved'), 'total follows');
 select pg_temp.ok((public.booth_scan(:'eqr') ->> 'action') = 'issue', 'the old QR still works');

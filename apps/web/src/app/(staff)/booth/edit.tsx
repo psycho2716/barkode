@@ -114,7 +114,7 @@ export function EditReservation({ result, options, onSaved, onCancel }: { result
 
       {used > slots && <p role="alert" className="text-sm text-bad">These vehicles carry {slots} free. Untick {used - slots}.</p>}
       {error && <p role="alert" className="text-sm text-bad">{error}</p>}
-      <div className="flex flex-wrap gap-3 border-t border-line pt-4">
+      <div className="sticky bottom-0 -mx-4 -mb-4 flex flex-wrap gap-3 rounded-b-lg border-t border-line bg-surface px-4 py-3">
         <Button type="submit" disabled={saving || used > slots}>{saving ? "Saving…" : "Save changes"}</Button>
         <Button type="button" variant="secondary" onClick={onCancel} disabled={saving}>Discard</Button>
       </div>
