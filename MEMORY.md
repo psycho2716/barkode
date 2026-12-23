@@ -190,3 +190,4 @@ intentional definer-RPC WARNs (each now also checks the caller's company) plus `
 - 2026-12-23: Emulator: after sign-in, `profiles` loads but no schedule request is sent. Suspect `useQuery` loading only in `useFocusEffect`; temporary `console.log`s in `hooks.ts` to check (remove them before a PR or publish).
 - 2026-12-23: A second phone, with Google Play services, showed the old generic message ("We couldn't get your location."), which is the APK's built-in code: no update applied there yet, so nothing is known about location on it.
 - 2026-12-23: Owner: location now works on the phone with Google Play services; the VPN on that phone was the problem. The phone without Google Play services is still unconfirmed.
+- 2026-12-23: Phone without Google Play services still shows the location request rejected. Owner asked for centered, normal-size screen loaders (`Loading` in `ui.tsx`); committed, not yet published.
