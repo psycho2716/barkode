@@ -37,6 +37,7 @@ julianoczkowski/designer-skills; nextlevelbuilder/ui-ux-pro-max-skill; anthropic
 - Test against the hosted project only with clearly named test accounts (e.g. `barkode-test-*`), and delete them afterwards. Never weaken production auth settings without the user's explicit OK.
 - Ask the user before deploying to Vercel (team "My Projects", region `sin1`, root directory `apps/web`) or building with EAS.
 - Run `pnpm typecheck && pnpm lint && pnpm test` before committing.
+- **Before opening a pull request that touches the app, shared package or database, test the Android app:** push the `claude/**` branch, wait for the *Android testers* workflow (`.github/workflows/android-testers.yml`), download `android-test-results` and look at the screenshots yourself; a green job alone is not proof. Extend `.github/android-testers/journey.py` to cover the screens you changed.
 
 ## Team roles (set by the project owner)
 

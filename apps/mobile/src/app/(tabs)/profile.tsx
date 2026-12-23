@@ -1,9 +1,15 @@
+import * as Updates from "expo-updates";
 import { useState } from "react";
 import type { Tables } from "@barkode/shared";
 import { phMobile } from "@barkode/shared";
 import { Button, Card, Field, Notice, Screen, T, Title } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import { errorText, supabase } from "@/lib/supabase";
+
+// Which JavaScript is running, so a screenshot shows whether an over-the-air update arrived.
+const version = Updates.updateId && !Updates.isEmbeddedLaunch
+  ? `Update ${Updates.updateId.slice(0, 8)} · ${Updates.createdAt?.toISOString().slice(0, 16).replace("T", " ")} UTC`
+  : "Built-in version (no update applied)";
 
 export default function Profile() {
   const { profile } = useAuth();
@@ -42,6 +48,7 @@ function ProfileForm({ profile }: { profile: Tables<"profiles"> | null }) {
         <T muted size={13}>Your own travel details (name, birth date, address) are on the Travelers tab, as the account holder.</T>
       </Card>
       <Button title="Sign out" variant="secondary" onPress={() => supabase.auth.signOut()} />
+      <T muted size={12}>{version}</T>
     </Screen>
   );
 }
