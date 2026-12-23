@@ -41,11 +41,19 @@ const why = (error: unknown) => (error instanceof Error ? error.message : String
  * the calls above need it). Loaded only here: the module exists on the phone only.
  */
 async function androidPosition() {
-  const { Location: Next, LocationProvider } = await import("expo-location/next");
+  const { Location: Next, LocationProvider, LocationProfile } = await import("expo-location/next");
   Next.setLocationProvider(LocationProvider.Android());
-  const found = await within(25_000, Next.getPosition({ maxCachedAge: 10 * 60, timeout: 20 }));
-  if (!found) throw new Error("none from Android either");
-  return found.coordinates;
+  // High accuracy asks the GPS; the default asks the network. A cold GPS fix can take the full 30 s.
+  for (const profile of [LocationProfile.OTHER_NAVIGATION, LocationProfile.DEFAULT]) {
+    const found = await within(35_000, Next.getPosition({ maxCachedAge: 10 * 60, timeout: 30, profile })).catch(
+      (error) => {
+        if (profile === LocationProfile.DEFAULT) throw error;
+        return null;
+      },
+    );
+    if (found) return found.coordinates;
+  }
+  throw new Error("none from Android either");
 }
 
 async function position(): Promise<{ latitude: number; longitude: number }> {
@@ -93,8 +101,10 @@ export async function detectPlace(): Promise<boolean> {
     set({ status: "ready", problem: `${problem} Choose your city or municipality instead.` });
     return false;
   };
+  let approximate = false;
   try {
     const permission = await Location.requestForegroundPermissionsAsync();
+    approximate = permission.android?.accuracy === "coarse";
     if (!permission.granted) return failed("barKode isn't allowed to use your location. Allow it in your phone's app settings.");
     if (!(await Location.hasServicesEnabledAsync())) return failed("Location is turned off on your phone.");
     // Offers to switch on network-based location, which approximate location relies on.
@@ -102,7 +112,8 @@ export async function detectPlace(): Promise<boolean> {
     await choosePlace(await locate(), "gps");
     return true;
   } catch (error) {
-    return failed(error instanceof LocateError ? error.message : `We couldn't get your location (${why(error)}).`);
+    const reason = error instanceof LocateError ? error.message : `We couldn't get your location (${why(error)}).`;
+    return failed(approximate ? `${reason} Only approximate location is allowed: turn on precise location in your phone's app settings.` : reason);
   }
 }
 

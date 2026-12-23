@@ -145,6 +145,14 @@ if not wait(r"^Book a ferry$", 20):
     if buttons:
         x1, y1, x2, y2 = map(int, re.findall(r"-?\d+", buttons[-1].get("bounds")))
         adb("shell", "input", "tap", str((x1 + x2) // 2), str((y1 + y2) // 2))
+# location first, by its own link, so a stuck Book screen does not hide it
+adb("shell", "am", "start", "-a", "android.intent.action.VIEW", "-d", "barkode://location", APP)
+tap(r"^Use my location$", seconds=30)
+for _ in range(6):
+    adb("emu", "geo", "fix", "121.0583", "13.7565")
+    time.sleep(10)
+shot("use my location")
+adb("shell", "input", "keyevent", "KEYCODE_BACK")
 if not wait(r"^Book a ferry$", 60):
     # not fail(): that stops the run, and the restart below is the point
     problems.append("schedule after sign-in: still loading after 60 s")
