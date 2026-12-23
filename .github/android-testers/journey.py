@@ -68,8 +68,16 @@ def shot(name):
         problems.append(f"step {step:02d} {name}: errors in logcat")
 
 
+def diagnose():
+    """What a screenshot would show, as text in the log: the widgets on screen and the app's own messages."""
+    print("widgets:", sorted({n.get("class", "").split(".")[-1] for n in nodes()}))
+    lines = adb("logcat", "-d", "ReactNativeJS:V", "ReactNative:W", "*:S").splitlines()
+    print("app log:", *lines[-30:], sep="\n  ")
+
+
 def fail(message):
     problems.append(message)
+    diagnose()
     shot("failed here")
     finish()
 
