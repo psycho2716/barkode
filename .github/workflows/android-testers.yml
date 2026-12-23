@@ -65,8 +65,17 @@ jobs:
             echo "EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$ANON_KEY"
           } >> "$GITHUB_ENV"
 
+      # the same app sources give the same APK (the local stack's URL and key never change)
+      - name: Reuse the APK if the app has not changed
+        id: apk
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/app.apk
+          key: testers-apk-v1-${{ hashFiles('apps/mobile/**', '!apps/mobile/node_modules/**', 'packages/shared/src/**', 'pnpm-lock.yaml') }}
+
       - name: Build a release APK of this commit
         id: build
+        if: steps.apk.outputs.cache-hit != 'true'
         working-directory: apps/mobile
         run: |
           CI=1 npx expo prebuild --platform android --no-install
@@ -79,10 +88,11 @@ jobs:
           cd android
           build() { ./gradlew assembleRelease -PreactNativeArchitectures=x86_64 --build-cache -q; }
           build || { echo "::warning::build failed, retrying once (downloads can fail)"; sleep 60; build; }
+          cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/app.apk"
+          ./gradlew --stop # idle build daemons hold memory the emulator needs
 
       - name: Make room for the emulator
         run: |
-          cp apps/mobile/android/app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/app.apk"
           rm -rf apps/mobile/android/app/build apps/mobile/android/app/.cxx apps/mobile/android/build
           find node_modules -type d \( -path '*/android/build' -o -path '*/android/.cxx' \) -prune -exec rm -rf {} +
           sudo rm -rf "$ANDROID_HOME/ndk" /usr/share/swift /usr/local/share/boost
@@ -94,29 +104,19 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
 
+      # Without Google Play services, as on many Huawei phones: the harder case for location
       - name: Use the app on an emulator
-        uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: 34
-          target: google_apis
-          arch: x86_64
-          profile: pixel_6
-          disable-animations: true
-          disk-size: 2048M
-          script: bash .github/android-testers/run.sh android-test-results/google-play
-
-      # The same APK on a phone without Google Play services (many Huawei phones): location must still work
-      - name: Use the app on an emulator without Google Play services
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
           target: default
           arch: x86_64
           profile: pixel_6
+          cores: 4
+          ram-size: 4096M
           disable-animations: true
           disk-size: 2048M
-          script: bash .github/android-testers/run.sh android-test-results/no-google-play
+          script: bash .github/android-testers/run.sh android-test-results
 
       - uses: actions/upload-artifact@v4
         if: always()

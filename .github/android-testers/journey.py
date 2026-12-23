@@ -4,6 +4,8 @@ Runs from a checkout of pierridotite/mobile-agent-testers (argv[1]): its screen.
 screenshot and element tree and reports crashes, its type.py types. Edit the steps at the bottom
 to test the screens a change touches. Usage: python3 journey.py <testers dir> <results dir>
 """
+import base64
+import io
 import os
 import re
 import subprocess
@@ -11,6 +13,8 @@ import sys
 import time
 import xml.etree.ElementTree as ET
 from pathlib import Path
+
+from PIL import Image
 
 TESTERS, OUT = Path(sys.argv[1]).resolve(), Path(sys.argv[2]).resolve()
 APP = "ph.barkode.app"
@@ -77,6 +81,13 @@ def diagnose():
     log = subprocess.run("docker logs --since 4m supabase_kong_barkode 2>&1", shell=True, capture_output=True, text=True, timeout=60).stdout
     seen = [f"{m[0]} {m[1]} -> {m[2]}" for m in re.findall(r'"(GET|POST|HEAD|PATCH) (/[^ ?"]*)[^"]*" (\d{3})', log)]
     print("requests:", *seen[-40:], sep="\n  ")
+    # artifacts can't be downloaded from everywhere the log can, so put a small screenshot in the log
+    png = subprocess.run(["adb", "exec-out", "screencap", "-p"], capture_output=True, timeout=60).stdout
+    image = Image.open(io.BytesIO(png)).convert("RGB")
+    image.thumbnail((360, 800))
+    small = io.BytesIO()
+    image.save(small, "JPEG", quality=50)
+    print("screenshot-base64:", base64.b64encode(small.getvalue()).decode())
 
 
 def fail(message):
@@ -134,7 +145,12 @@ if not wait(r"^Book a ferry$", 20):
     if buttons:
         x1, y1, x2, y2 = map(int, re.findall(r"-?\d+", buttons[-1].get("bounds")))
         adb("shell", "input", "tap", str((x1 + x2) // 2), str((y1 + y2) // 2))
-see(r"^Book a ferry$", "schedule after sign-in", 60)
+if not wait(r"^Book a ferry$", 60):
+    fail("schedule after sign-in: still loading after 60 s")
+    # does a restart with the saved session load it? (tells a sign-in problem from a loading problem)
+    adb("shell", "am", "force-stop", APP)
+    adb("shell", "monkey", "-p", APP, "-c", "android.intent.category.LAUNCHER", "1")
+see(r"^Book a ferry$", "schedule", 60)
 
 if not find(r"Batangas City, Batangas"):
     tap(r"^Location:")
