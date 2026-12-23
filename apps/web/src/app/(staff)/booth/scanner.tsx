@@ -1,13 +1,14 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition } from "react";
-import { formatPeso, ID_TYPE_LABELS, type IdType } from "@barkode/shared";
+import { formatPeso } from "@barkode/shared";
 import { Button, Card, Input, StatusBadge, cn } from "@/components/ui";
 import type { ActionResult } from "@/lib/actions";
 import { CameraScan } from "./camera";
+import { IdCheck } from "./id-check";
 import { EditReservation } from "./edit";
 import { boardPassengers, issueTickets, scanToken, setDiscountRejected } from "./actions";
-import type { ScanResponse, ScanTicket } from "./types";
+import type { ScanResponse } from "./types";
 
 /**
  * The USB scanner types the QR payload and presses Enter, like a keyboard. The field keeps focus so staff
@@ -79,14 +80,6 @@ export function Scanner() {
     });
 
   const result = scan?.result;
-  // One tap per discounted passenger, only before payment.
-  const idButton = (t: ScanTicket) =>
-    result?.action === "issue" && (t.discount_rejected || t.discount_code !== "regular") ? (
-      <Button variant="secondary" className="px-2 py-1 text-xs" disabled={pending} onClick={() => setRejected(t.id, !t.discount_rejected)}>
-        {t.discount_rejected ? `Undo: restore ${t.rejected_discount}` : "ID not valid: regular fare"}
-        <span className="sr-only"> for {t.full_name}</span>
-      </Button>
-    ) : null;
   const tone = !result ? "slate" : result.ok ? "ok" : "bad";
 
   return (
@@ -208,12 +201,6 @@ export function Scanner() {
                 const photo = t.id_photo_path ? scan?.photos[t.id_photo_path] : undefined;
                 return (
                   <li key={t.id} className="flex flex-wrap items-start gap-x-4 gap-y-2 py-3">
-                    {photo ? (
-                      <a href={photo} target="_blank" rel="noreferrer" className="shrink-0">
-                        {/* eslint-disable-next-line @next/next/no-img-element -- short-lived signed URL */}
-                        <img src={photo} alt={`ID of ${t.full_name}`} width={80} height={48} className="h-12 w-20 rounded border object-cover" />
-                      </a>
-                    ) : null}
                     <div className="min-w-0 flex-1 basis-48">
                       <p className="font-medium break-words">{t.full_name}</p>
                       <p className="text-sm text-ink-2">
@@ -221,19 +208,34 @@ export function Scanner() {
                         {t.free_with_vehicle ? " · Free with vehicle" : ""}
                       </p>
                       <p className="text-xs break-words text-muted">{t.address}{t.contact_number ? ` · ${t.contact_number}` : ""}</p>
-                      {discounted && (
-                        <p className="text-xs text-muted">{t.id_photo_path ? (t.id_type ? ID_TYPE_LABELS[t.id_type as IdType] : "ID photo on file") : "No photo: check the ID"}</p>
-                      )}
                     </div>
-                    <StatusBadge status={t.status} />
-                    <p className="w-24 text-right font-medium tnum">{formatPeso(t.fare)}</p>
-                    {(result.action === "issue" && (discounted || t.discount_rejected)) && <div className="flex basis-full justify-end sm:basis-auto">{idButton(t)}</div>}
+                    <div className="ml-auto flex items-center gap-4">
+                      <StatusBadge status={t.status} />
+                      <p className="w-24 text-right font-medium tnum">{formatPeso(t.fare)}</p>
+                    </div>
+                    {(discounted || t.discount_rejected) && (
+                      <IdCheck
+                        ticket={t}
+                        photo={photo}
+                        regularFare={t.free_with_vehicle ? undefined : scan?.options?.classes.find((c) => c.id === t.class_id)?.fare}
+                        canChange={result.action === "issue"}
+                        disabled={pending}
+                        onChange={(rejected) => setRejected(t.id, rejected)}
+                      />
+                    )}
                   </li>
                 );
               })}
               {result.services?.map((s, i) => (
                 <li key={`s${i}`} className="flex justify-between gap-3 py-3">
-                  <span>{s.name} × {s.quantity}{s.plate_number ? ` · plate ${s.plate_number}` : ""}</span>
+                  <span>
+                    {s.name}{s.quantity > 1 ? ` × ${s.quantity}` : ""}{s.plate_number ? ` · plate ${s.plate_number}` : ""}
+                    {s.driver_ticket_id ? (
+                      <span className="block text-sm text-ink-2">Driver: {result.tickets?.find((t) => t.id === s.driver_ticket_id)?.full_name ?? "not chosen"}</span>
+                    ) : scan?.options?.services.find((r) => r.id === s.service_rate_id)?.needsDriver ? (
+                      <span className="block text-sm font-medium text-warn">No driver yet: use Edit details</span>
+                    ) : null}
+                  </span>
                   <span className="w-24 text-right font-medium tnum">{formatPeso(s.price * s.quantity)}</span>
                 </li>
               ))}

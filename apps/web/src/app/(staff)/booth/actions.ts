@@ -34,7 +34,7 @@ export async function scanToken(token: string): Promise<ScanResponse> {
         supabase.from("accommodation_classes").select("id, name").eq("company_id", t.company_id).order("sort_order"),
         supabase.from("fares").select("class_id, price_centavos").eq("route_id", t.route_id),
         supabase.from("discount_types").select("id, name, percent").eq("company_id", t.company_id).order("sort_order"),
-        supabase.from("service_rates").select("id, name, price_centavos, free_passengers, needs_plate_number, active").eq("route_id", t.route_id).order("price_centavos"),
+        supabase.from("service_rates").select("id, name, price_centavos, free_passengers, needs_plate_number, needs_driver, active").eq("route_id", t.route_id).order("price_centavos"),
       ]);
       options = {
         classes: (classes.data ?? []).flatMap((c) => {
@@ -44,7 +44,7 @@ export async function scanToken(token: string): Promise<ScanResponse> {
         }),
         discounts: (discounts.data ?? []).map((d) => ({ ...d, percent: Number(d.percent) })),
         services: (services.data ?? []).map((s) => ({
-          id: s.id, name: s.name, price: s.price_centavos, freePassengers: s.free_passengers, needsPlate: s.needs_plate_number, active: s.active,
+          id: s.id, name: s.name, price: s.price_centavos, freePassengers: s.free_passengers, needsPlate: s.needs_plate_number, needsDriver: s.needs_driver, active: s.active,
         })),
       };
     }
@@ -85,7 +85,7 @@ export async function updateReservation(reservationId: string, input: unknown): 
       discount_type_id: p.discountTypeId,
       free_with_vehicle: p.free,
     })),
-    p_services: parsed.data.services.map((s) => ({ id: s.id ?? null, service_rate_id: s.serviceRateId, quantity: s.quantity, plate_number: s.plateNumber })),
+    p_services: parsed.data.services.map((s) => ({ id: s.id ?? null, service_rate_id: s.serviceRateId, quantity: s.quantity, plate_number: s.plateNumber, driver: s.driver ?? null })),
   });
   if (error) return fail(error);
   revalidatePath("/manifests");
@@ -117,7 +117,7 @@ export async function createWalkIn(input: unknown): Promise<WalkInResponse> {
       class_id: p.classId,
       discount_type_id: p.discountTypeId,
     })),
-    p_services: w.services.map((s) => ({ service_rate_id: s.serviceRateId, quantity: s.quantity, plate_number: s.plateNumber ?? null })),
+    p_services: w.services.map((s) => ({ service_rate_id: s.serviceRateId, quantity: s.quantity, plate_number: s.plateNumber ?? null, driver: s.driver ?? null })),
   });
   if (error) return { error: error.message };
   const { data: res } = await supabase.from("reservations").select("total_centavos").eq("id", id).single();

@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState, useTransition } from "react";
-import { applyDiscount, fareWithVehicle, formatPeso, freePassengerSlots } from "@barkode/shared";
+import { applyDiscount, fareWithVehicle, formatPeso, freePassengerIndexes } from "@barkode/shared";
 import { Button, Card, Field, Input, Select } from "@/components/ui";
 import { createWalkIn } from "./actions";
 import type { WalkInResponse } from "./types";
@@ -10,10 +10,10 @@ interface Trip { id: string; label: string; route_id: string; classIds: string[]
 interface Option { id: string; name: string }
 interface Discount extends Option { percent: number; min_age: number | null }
 interface Fare { route_id: string; class_id: string; price_centavos: number }
-interface Service extends Option { route_id: string; price_centavos: number; needs_plate_number: boolean; free_passengers: number }
+interface Service extends Option { route_id: string; price_centavos: number; needs_plate_number: boolean; needs_driver: boolean; free_passengers: number }
 
 interface Pax { fullName: string; address: string; age: string; contactNumber: string; classId: string; discountTypeId: string }
-interface Svc { serviceRateId: string; quantity: string; plateNumber: string }
+interface Svc { serviceRateId: string; quantity: string; plateNumber: string; driver: string }
 
 export function WalkInForm({ trips, classes, discounts, fares, services }: { trips: Trip[]; classes: Option[]; discounts: Discount[]; fares: Fare[]; services: Service[] }) {
   const regular = discounts.find((d) => d.percent === 0)?.id ?? discounts[0]?.id ?? "";
@@ -27,9 +27,15 @@ export function WalkInForm({ trips, classes, discounts, fares, services }: { tri
   const trip = trips.find((t) => t.id === tripId);
   const routeServices = services.filter((s) => s.route_id === trip?.route_id);
   const fareOf = (classId: string) => fares.find((f) => f.route_id === trip?.route_id && f.class_id === classId)?.price_centavos;
-  const freeSlots = freePassengerSlots(
-    svcs.map((s) => ({ freePassengers: routeServices.find((r) => r.id === s.serviceRateId)?.free_passengers ?? 0, quantity: Number(s.quantity) || 0 })),
-  );
+  const rateOf = (s: Svc) => routeServices.find((r) => r.id === s.serviceRateId);
+  // A vehicle is one line with one driver; cargo keeps its quantity.
+  const lines = svcs.map((s) => ({
+    ...s,
+    quantity: rateOf(s)?.needs_driver ? 1 : Number(s.quantity) || 0,
+    driver: rateOf(s)?.needs_driver && s.driver !== "" && Number(s.driver) < pax.length ? Number(s.driver) : undefined,
+    freePassengers: rateOf(s)?.free_passengers ?? 0,
+  }));
+  const free = freePassengerIndexes(lines, pax.length);
   const sailing = (trip?.classIds ?? []).map(fareOf).filter((f): f is number => f !== undefined);
   const cheapest = sailing.length ? Math.min(...sailing) : undefined;
   const preview = useMemo(() => {
@@ -39,9 +45,9 @@ export function WalkInForm({ trips, classes, discounts, fares, services }: { tri
       if (base === undefined) return;
       const percent = discounts.find((x) => x.id === p.discountTypeId)?.percent ?? 0;
       const fare = applyDiscount(base, percent);
-      total += i < freeSlots && cheapest !== undefined ? fareWithVehicle(fare, cheapest, percent) : fare;
+      total += free.has(i) && cheapest !== undefined ? fareWithVehicle(fare, cheapest, percent) : fare;
     });
-    for (const s of svcs) total += (routeServices.find((r) => r.id === s.serviceRateId)?.price_centavos ?? 0) * (Number(s.quantity) || 0);
+    for (const s of svcs) total += (routeServices.find((r) => r.id === s.serviceRateId)?.price_centavos ?? 0) * (rateOf(s)?.needs_driver ? 1 : Number(s.quantity) || 0);
     return total;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pax, svcs, tripId]);
@@ -52,7 +58,7 @@ export function WalkInForm({ trips, classes, discounts, fares, services }: { tri
       const r = await createWalkIn({
         tripId,
         passengers: pax.map((p) => ({ ...p, age: Number(p.age), contactNumber: p.contactNumber.trim() || undefined })),
-        services: svcs.map((s) => ({ serviceRateId: s.serviceRateId, quantity: Number(s.quantity), plateNumber: s.plateNumber.trim() || undefined })),
+        services: lines.map((s) => ({ serviceRateId: s.serviceRateId, quantity: s.quantity, plateNumber: s.plateNumber.trim() || undefined, driver: s.driver })),
       });
       setResult(r);
       if (!r.error) {
@@ -73,7 +79,7 @@ export function WalkInForm({ trips, classes, discounts, fares, services }: { tri
         </Field>
         {pax.map((p, i) => (
           <fieldset key={i} className="grid grid-cols-2 gap-3 rounded-md border border-line p-3 sm:grid-cols-4">
-            <legend className="px-1 text-xs font-medium text-muted">Passenger {i + 1}{i < freeSlots ? " · free with vehicle" : ""}</legend>
+            <legend className="px-1 text-xs font-medium text-muted">Passenger {i + 1}{free.has(i) ? " · free with vehicle" : ""}</legend>
             <Field label="Full name" className="col-span-2"><Input value={p.fullName} onChange={(e) => update(i, { fullName: e.target.value })} /></Field>
             <Field label="Address" className="col-span-2"><Input value={p.address} onChange={(e) => update(i, { address: e.target.value })} /></Field>
             <Field label="Age"><Input inputMode="numeric" value={p.age} onChange={(e) => update(i, { age: e.target.value })} /></Field>
@@ -89,7 +95,18 @@ export function WalkInForm({ trips, classes, discounts, fares, services }: { tri
               </Select>
             </Field>
             <div className="flex items-end">
-              {pax.length > 1 && <Button variant="ghost" onClick={() => setPax(pax.filter((_, j) => j !== i))}>Remove</Button>}
+              {pax.length > 1 && (
+                <Button
+                  variant="ghost"
+                  onClick={() => {
+                    setPax(pax.filter((_, j) => j !== i));
+                    // Drivers are positions in the list, so they shift with it.
+                    setSvcs(svcs.map((s) => ({ ...s, driver: s.driver === "" || Number(s.driver) === i ? "" : String(Number(s.driver) - (Number(s.driver) > i ? 1 : 0)) })));
+                  }}
+                >
+                  Remove
+                </Button>
+              )}
             </div>
           </fieldset>
         ))}
@@ -100,16 +117,25 @@ export function WalkInForm({ trips, classes, discounts, fares, services }: { tri
                 {routeServices.map((r) => <option key={r.id} value={r.id}>{r.name} · {formatPeso(r.price_centavos)}</option>)}
               </Select>
             </Field>
-            <Field label="Quantity"><Input inputMode="numeric" value={s.quantity} onChange={(e) => setSvcs(svcs.map((x, j) => (j === i ? { ...x, quantity: e.target.value } : x)))} /></Field>
+            {rateOf(s)?.needs_driver ? (
+              <Field label="Driver">
+                <Select value={s.driver} onChange={(e) => setSvcs(svcs.map((x, j) => (j === i ? { ...x, driver: e.target.value } : x)))}>
+                  <option value="">Choose the driver…</option>
+                  {pax.map((p, k) => <option key={k} value={k}>Passenger {k + 1}{p.fullName ? `: ${p.fullName}` : ""}</option>)}
+                </Select>
+              </Field>
+            ) : (
+              <Field label="Quantity"><Input inputMode="numeric" value={s.quantity} onChange={(e) => setSvcs(svcs.map((x, j) => (j === i ? { ...x, quantity: e.target.value } : x)))} /></Field>
+            )}
             <Field label="Plate number"><Input value={s.plateNumber} onChange={(e) => setSvcs(svcs.map((x, j) => (j === i ? { ...x, plateNumber: e.target.value } : x)))} /></Field>
             <div className="flex items-end"><Button variant="ghost" onClick={() => setSvcs(svcs.filter((_, j) => j !== i))}>Remove</Button></div>
           </div>
         ))}
-        {freeSlots > 0 && <p className="text-xs text-muted">The first {freeSlots === 1 ? "passenger rides" : `${freeSlots} passengers ride`} free with the vehicle, so list the driver first. An upgrade pays the difference.</p>}
+        {free.size > 0 && <p className="text-xs text-muted">Each vehicle&apos;s driver rides free; any other free place goes to the next passenger listed. An upgrade pays the difference.</p>}
         <div className="flex flex-wrap gap-2">
           {pax.length < 10 && <Button variant="secondary" onClick={() => setPax([...pax, blank()])}>Add passenger</Button>}
           {routeServices.length > 0 && (
-            <Button variant="secondary" onClick={() => setSvcs([...svcs, { serviceRateId: routeServices[0]!.id, quantity: "1", plateNumber: "" }])}>Add vehicle or cargo</Button>
+            <Button variant="secondary" onClick={() => setSvcs([...svcs, { serviceRateId: routeServices[0]!.id, quantity: "1", plateNumber: "", driver: "" }])}>Add vehicle or cargo</Button>
           )}
         </div>
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3">

@@ -27,7 +27,7 @@ export default async function ManifestPage({ params, searchParams }: PageProps<"
       .eq("trip_id", tripId)
       .in("status", statuses as ("reserved" | "issued" | "boarded" | "no_show" | "cancelled")[])
       .order("full_name"),
-    supabase.from("reservation_services").select("name, quantity, plate_number, reservation:reservations!inner(trip_id, status)").eq("reservation.trip_id", tripId),
+    supabase.from("reservation_services").select("name, quantity, plate_number, driver_ticket_id, reservation:reservations!inner(trip_id, status)").eq("reservation.trip_id", tripId),
   ]);
   const vehicles = (services ?? []).filter((s) => s.reservation && !["cancelled", "expired"].includes(s.reservation.status));
 
@@ -109,6 +109,7 @@ export default async function ManifestPage({ params, searchParams }: PageProps<"
               <li key={i}>
                 {v.name} × {v.quantity}
                 {v.plate_number ? ` · ${v.plate_number}` : ""}
+                {v.driver_ticket_id ? ` · Driver: ${tickets?.find((t) => t.id === v.driver_ticket_id)?.full_name ?? "not listed"}` : ""}
               </li>
             ))}
           </ul>

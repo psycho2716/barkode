@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ageOn, applyDiscount, discountIneligibility, fareWithVehicle, formatPeso, freePassengerSlots, manilaDate, quoteFare, reservationTotal, type DiscountRule } from "../src";
+import { ageOn, applyDiscount, discountIneligibility, fareWithVehicle, formatPeso, freePassengerIndexes, freePassengerSlots, manilaDate, quoteFare, reservationTotal, type DiscountRule } from "../src";
 
 const regular: DiscountRule = { code: "regular", percent: 0, requiresId: false, minAge: null, requiredIdType: null };
 const senior: DiscountRule = { code: "senior", percent: 20, requiresId: true, minAge: 60, requiredIdType: null };
@@ -96,5 +96,13 @@ describe("free places with a vehicle", () => {
     expect(fareWithVehicle(40000, 40000, 0)).toBe(0);
     expect(fareWithVehicle(60000, 40000, 0)).toBe(20000);
     expect(fareWithVehicle(48000, 40000, 20)).toBe(16000);
+  });
+});
+
+describe("who rides free", () => {
+  it("gives the driver the vehicle's place first, then the others in order", () => {
+    expect([...freePassengerIndexes([{ freePassengers: 1, quantity: 1, driver: 2 }], 3)]).toEqual([2]);
+    expect([...freePassengerIndexes([{ freePassengers: 2, quantity: 1, driver: 2 }], 3)].sort()).toEqual([0, 2]);
+    expect([...freePassengerIndexes([{ freePassengers: 1, quantity: 1 }], 3)]).toEqual([0]);
   });
 });

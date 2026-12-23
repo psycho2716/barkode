@@ -102,6 +102,20 @@ export function freePassengerSlots(vehicles: readonly { freePassengers: number; 
 }
 
 /**
+ * Which passengers (positions in the list) ride free: each vehicle's driver first, then the next passengers
+ * listed until the free places are used up. Mirrors private.free_passengers_of in SQL.
+ */
+export function freePassengerIndexes(
+  vehicles: readonly { freePassengers: number; quantity: number; driver?: number }[],
+  passengers: number,
+): Set<number> {
+  const free = new Set(vehicles.filter((v) => v.freePassengers > 0 && v.driver !== undefined).map((v) => v.driver!));
+  const slots = freePassengerSlots(vehicles);
+  for (let i = 0; i < passengers && free.size < slots; i++) free.add(i);
+  return free;
+}
+
+/**
  * Fare for a passenger who rides with a vehicle: waived up to the cheapest class on the trip (at the same
  * discount), so an upgrade costs only the difference.
  */

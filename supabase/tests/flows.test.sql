@@ -120,7 +120,7 @@ select public.create_reservation(:'trip_id',
   -- Maria is listed first, so she takes the motorcycle's free place and Juan still pays.
   json_build_array(json_build_object('traveler_id', :'maria', 'class_id', :'tour'),
                    json_build_object('traveler_id', :'juan', 'class_id', :'eco'))::jsonb,
-  json_build_array(json_build_object('service_rate_id', :'moto', 'quantity', 1, 'plate_number', 'abc 1234'))::jsonb
+  json_build_array(json_build_object('service_rate_id', :'moto', 'quantity', 1, 'plate_number', 'abc 1234', 'driver', 0))::jsonb
 ) as res_id \gset
 select pg_temp.ok((select count(*) from public.tickets where reservation_id = :'res_id') = 2, 'two tickets');
 select pg_temp.ok((select total_centavos from public.reservations where id = :'res_id') =
@@ -313,7 +313,7 @@ select public.create_walk_in(:'trip_id', json_build_array(
     json_build_object('full_name', 'Driver One', 'age', 30, 'class_id', :'eco'),
     json_build_object('full_name', 'Rider Two', 'age', 30, 'class_id', :'eco'),
     json_build_object('full_name', 'Rider Three', 'age', 30, 'class_id', :'eco'))::jsonb,
-  json_build_array(json_build_object('service_rate_id', :'car', 'quantity', 1, 'plate_number', 'B2'))::jsonb) as vwalk \gset
+  json_build_array(json_build_object('service_rate_id', :'car', 'quantity', 1, 'plate_number', 'B2', 'driver', 0))::jsonb) as vwalk \gset
 select pg_temp.ok((select count(*) from public.tickets where reservation_id = :'vwalk' and fare_centavos = 0) = 2,
   'a car carries the driver and one more');
 select pg_temp.ok((select total_centavos from public.reservations where id = :'vwalk') = :eco_fare + 350000, 'third passenger pays');
@@ -338,12 +338,12 @@ create function pg_temp.pax(p_res uuid) returns jsonb language sql as $$
   from public.tickets where reservation_id = p_res and status <> 'cancelled' $$;
 create function pg_temp.svc(p_res uuid) returns jsonb language sql as $$
   select coalesce(jsonb_agg(jsonb_build_object('id', id, 'service_rate_id', service_rate_id, 'quantity', quantity,
-    'plate_number', plate_number)), '[]') from public.reservation_services where reservation_id = p_res $$;
+    'plate_number', plate_number, 'driver', 0)), '[]') from public.reservation_services where reservation_id = p_res $$;
 
 -- Motorcycle becomes a car: both ride free.
 select public.staff_update_reservation(:'er',
   (select jsonb_agg(p || '{"free_with_vehicle": true}') from jsonb_array_elements(pg_temp.pax(:'er')) p),
-  jsonb_build_array(pg_temp.svc(:'er') -> 0 || jsonb_build_object('service_rate_id', :'car', 'plate_number', 'c2')));
+  jsonb_build_array(pg_temp.svc(:'er') -> 0 || jsonb_build_object('service_rate_id', :'car', 'plate_number', 'c2', 'driver', 0)));
 select pg_temp.ok((select total_centavos from public.reservations where id = :'er') = 350000, 'car: two ride free');
 select pg_temp.ok((select plate_number from public.reservation_services where reservation_id = :'er') = 'C2', 'new plate');
 select pg_temp.act_as('a0000000-0000-4000-8000-000000000003');
@@ -386,5 +386,34 @@ select public.staff_update_reservation(:'er', jsonb_build_array(pg_temp.pax(:'er
 select pg_temp.ok((select count(*) from public.tickets where reservation_id = :'er' and full_name = 'Paid Fix') = 1, 'paid name fix');
 select pg_temp.fails(format('select public.staff_update_reservation(%L, %L)', :'er',
   jsonb_build_array(pg_temp.pax(:'er') -> 0 || jsonb_build_object('class_id', :'tour'))), 'paid price change');
+
+-- ------------------------------------------------------------ vehicle drivers
+select pg_temp.as_postgres();
+update public.trip_seat_counts set capacity = taken + 20 where trip_id = :'trip_id';
+select pg_temp.act_as('a0000000-0000-4000-8000-000000000001');
+select public.create_reservation(:'trip_id',
+  json_build_array(json_build_object('traveler_id', :'maria', 'class_id', :'eco'),
+                   json_build_object('traveler_id', :'juan', 'class_id', :'eco'))::jsonb,
+  json_build_array(json_build_object('service_rate_id', :'moto', 'quantity', 1, 'plate_number', 'D1', 'driver', 1))::jsonb) as dr \gset
+select pg_temp.ok((select t.traveler_id = :'juan' and t.free_with_vehicle from public.reservation_services s
+  join public.tickets t on t.id = s.driver_ticket_id where s.reservation_id = :'dr'), 'the chosen driver rides free');
+select pg_temp.fails(format($$select public.create_reservation(%L, %L, %L)$$, :'trip_id',
+  json_build_array(json_build_object('traveler_id', :'juan', 'class_id', :'eco')),
+  json_build_array(json_build_object('service_rate_id', :'moto', 'plate_number', 'A', 'driver', 0),
+                   json_build_object('service_rate_id', :'car', 'plate_number', 'B', 'driver', 0))), 'one driver, two vehicles');
+select pg_temp.fails(format($$select public.create_reservation(%L, %L, %L)$$, :'trip_id',
+  json_build_array(json_build_object('traveler_id', :'juan', 'class_id', :'eco')),
+  json_build_array(json_build_object('service_rate_id', :'moto', 'plate_number', 'A', 'quantity', 2))), 'two vehicles on one line');
+-- An older app sends no driver: booked, but staff must choose one before issuing.
+select public.create_reservation(:'trip_id',
+  json_build_array(json_build_object('traveler_id', :'juan', 'class_id', :'eco'))::jsonb,
+  json_build_array(json_build_object('service_rate_id', :'moto', 'quantity', 1, 'plate_number', 'E1'))::jsonb) as nd \gset
+select pg_temp.act_as('a0000000-0000-4000-8000-000000000003');
+select pg_temp.fails(format('select public.issue_reservation(%L)', :'nd'), 'issue without a driver');
+select public.staff_update_reservation(:'nd', pg_temp.pax(:'nd'), pg_temp.svc(:'nd'));
+select public.issue_reservation(:'nd');
+select pg_temp.fails(format('select public.create_walk_in(%L, %L, %L)', :'trip_id',
+  json_build_array(json_build_object('full_name', 'No Driver', 'age', 30, 'class_id', :'eco')),
+  json_build_array(json_build_object('service_rate_id', :'moto', 'plate_number', 'F1'))), 'walk-in without a driver');
 
 rollback;

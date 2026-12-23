@@ -29,6 +29,8 @@ export const reservationServiceInput = z.object({
   serviceRateId: uuid,
   quantity: z.number().int().min(1).max(20),
   plateNumber: z.string().trim().toUpperCase().max(15).optional(),
+  /** Which passenger (position in the list) drives this vehicle. */
+  driver: z.number().int().min(0).max(MAX_PASSENGERS_PER_RESERVATION - 1).optional(),
 });
 export type ReservationServiceInput = z.infer<typeof reservationServiceInput>;
 

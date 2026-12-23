@@ -12,7 +12,8 @@ interface Quote {
   passengers: { traveler_id: string; fare: number; base_fare: number; discount_code: string; dropped_reason: string | null; free_with_vehicle?: boolean }[];
   total: number;
 }
-interface ServiceLine { serviceRateId: string; quantity: string; plate: string }
+/** `driver` is the traveler who drives this vehicle. */
+interface ServiceLine { serviceRateId: string; quantity: string; plate: string; driver: string }
 
 function useReserveData(id: string, from: string | undefined) {
   return useQuery(async () => {
@@ -23,7 +24,7 @@ function useReserveData(id: string, from: string | undefined) {
       supabase.from("trip_availability").select("class_id, seats_left").eq("trip_id", id),
       supabase.from("fares").select("class_id, price_centavos").eq("route_id", trip.route_id),
       supabase.from("travelers").select("*").order("is_account_holder", { ascending: false }).order("created_at"),
-      supabase.from("service_rates").select("id, name, price_centavos, needs_plate_number, free_passengers").eq("route_id", trip.route_id).eq("active", true).order("price_centavos"),
+      supabase.from("service_rates").select("id, name, price_centavos, needs_plate_number, needs_driver, free_passengers").eq("route_id", trip.route_id).eq("active", true).order("price_centavos"),
       supabase.from("accommodation_classes").select("id, name").eq("company_id", trip.company_id).order("sort_order"),
       supabase.from("discount_types").select("id, name, code, percent").eq("company_id", trip.company_id),
       from
@@ -68,7 +69,7 @@ function prefillFrom(data: Loaded): { chosen: Record<string, string>; services: 
   const services = (data.previous?.reservation_services ?? [])
     .map((s) => {
       const same = data.services.find((r) => r.id === s.service_rate_id) ?? data.services.find((r) => r.name === s.service?.name);
-      return same ? { serviceRateId: same.id, quantity: String(s.quantity), plate: s.plate_number ?? "" } : null;
+      return same ? { serviceRateId: same.id, quantity: String(s.quantity), plate: s.plate_number ?? "", driver: "" } : null;
     })
     .filter((s): s is ServiceLine => s !== null);
   return { chosen, services };
@@ -85,7 +86,17 @@ function ReserveForm({ id, data, loading, refresh, suspended }: { id: string; da
   const classOptions = useMemo(() => classOptionsOf(data), [data]);
 
   const passengers = Object.entries(chosen).map(([traveler_id, class_id]) => ({ traveler_id, class_id }));
-  const serviceInput = services.map((s) => ({ service_rate_id: s.serviceRateId, quantity: Number(s.quantity) || 1, plate_number: s.plate.trim() || null }));
+  const needsDriver = (s: ServiceLine) => !!data.services.find((r) => r.id === s.serviceRateId)?.needs_driver;
+  const serviceInput = services.map((s) => {
+    const driver = passengers.findIndex((p) => p.traveler_id === s.driver);
+    return {
+      service_rate_id: s.serviceRateId,
+      quantity: needsDriver(s) ? 1 : Number(s.quantity) || 1,
+      plate_number: s.plate.trim() || null,
+      driver: needsDriver(s) && driver >= 0 ? driver : null,
+    };
+  });
+  const missingDriver = serviceInput.some((s, i) => needsDriver(services[i]!) && s.driver === null);
   const key = JSON.stringify([passengers, serviceInput]);
 
   // Live price from the server's own fare rules.
@@ -124,7 +135,7 @@ function ReserveForm({ id, data, loading, refresh, suspended }: { id: string; da
       {suspended ? <Notice tone="danger">Your account is suspended from reserving. Ask the ferry office to review it.</Notice> : null}
 
       <T bold size={18}>Who is travelling?</T>
-      {data.services.some((s) => s.free_passengers > 0) ? <T muted size={13}>Bringing a vehicle? Select the driver first: its free places go to the travelers in the order you select them.</T> : null}
+      {data.services.some((s) => s.free_passengers > 0) ? <T muted size={13}>Bringing a vehicle? Its driver rides free, and any other free place goes to the next traveler you selected.</T> : null}
       {data.travelers.length === 0 ? (
         <Card>
           <T>Add yourself and anyone you book for. For a discount, bring a valid ID to the booth.</T>
@@ -167,11 +178,21 @@ function ReserveForm({ id, data, loading, refresh, suspended }: { id: string; da
               <Card key={i}>
                 <Choice value={s.serviceRateId} onChange={(v) => setServices(services.map((x, j) => (j === i ? { ...x, serviceRateId: v } : x)))} options={data.services.map((r) => ({ value: r.id, label: `${r.name} ${formatPeso(r.price_centavos)}${r.free_passengers ? ` · ${r.free_passengers} free` : ""}` }))} />
                 {rate?.needs_plate_number ? <Field label="Plate number" value={s.plate} onChangeText={(v) => setServices(services.map((x, j) => (j === i ? { ...x, plate: v.toUpperCase() } : x)))} autoCapitalize="characters" /> : null}
+                {rate?.needs_driver ? (
+                  passengers.length ? (
+                    <Choice
+                      label="Who drives it?"
+                      value={s.driver}
+                      onChange={(v) => setServices(services.map((x, j) => (j === i ? { ...x, driver: v } : x)))}
+                      options={passengers.map((p) => ({ value: p.traveler_id, label: data.travelers.find((t) => t.id === p.traveler_id)?.full_name ?? "Traveler" }))}
+                    />
+                  ) : <T muted size={13}>Select who is travelling, then choose the driver.</T>
+                ) : null}
                 <Button title="Remove" variant="secondary" onPress={() => setServices(services.filter((_, j) => j !== i))} />
               </Card>
             );
           })}
-          <Button title="Add a vehicle or cargo" variant="secondary" onPress={() => setServices([...services, { serviceRateId: data.services[0]!.id, quantity: "1", plate: "" }])} />
+          <Button title="Add a vehicle or cargo" variant="secondary" onPress={() => setServices([...services, { serviceRateId: data.services[0]!.id, quantity: "1", plate: "", driver: "" }])} />
         </>
       ) : null}
 
@@ -184,7 +205,7 @@ function ReserveForm({ id, data, loading, refresh, suspended }: { id: string; da
         <T muted size={13}>Pay at the booth when you show your QR code. Unpaid reservations expire 30 minutes before departure.</T>
         <Pill text={`${passengers.length} passenger${passengers.length === 1 ? "" : "s"}`} />
       </Card>
-      <Button title="Reserve" onPress={reserve} busy={busy} disabled={!open || !passengers.length || !shownQuote || suspended} />
+      <Button title="Reserve" onPress={reserve} busy={busy} disabled={!open || !passengers.length || !shownQuote || suspended || missingDriver} />
     </Screen>
   );
 }

@@ -21,7 +21,7 @@ export default function ReservationScreen() {
         .eq("id", id)
         .single(),
       supabase.from("tickets").select("id, full_name, age, fare_centavos, free_with_vehicle, status, class:accommodation_classes(name), discount:discount_types(name, code)").eq("reservation_id", id).order("created_at"),
-      supabase.from("reservation_services").select("name, quantity, plate_number, price_centavos").eq("reservation_id", id),
+      supabase.from("reservation_services").select("name, quantity, plate_number, price_centavos, driver_ticket_id").eq("reservation_id", id),
     ]);
     return { ...must(reservation), tickets: must(tickets), reservation_services: must(services) };
   }, [id]);
@@ -132,7 +132,10 @@ export default function ReservationScreen() {
         ))}
         {(data.reservation_services ?? []).map((s, i) => (
           <View key={i} style={{ flexDirection: "row", justifyContent: "space-between" }}>
-            <T>{s.name} × {s.quantity}{s.plate_number ? ` · ${s.plate_number}` : ""}</T>
+            <View style={{ flex: 1 }}>
+              <T>{s.name}{s.quantity > 1 ? ` × ${s.quantity}` : ""}{s.plate_number ? ` · ${s.plate_number}` : ""}</T>
+              {s.driver_ticket_id ? <T muted size={13}>Driver: {data.tickets?.find((t) => t.id === s.driver_ticket_id)?.full_name}</T> : null}
+            </View>
             <T>{formatPeso(s.price_centavos * s.quantity)}</T>
           </View>
         ))}

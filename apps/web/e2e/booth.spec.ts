@@ -52,10 +52,13 @@ test("staff correct a changed vehicle before taking payment", async ({ page }) =
   await page.getByRole("button", { name: "Add vehicle or cargo" }).click();
   await page.getByLabel("Service").selectOption({ index: 1 });
   await page.getByLabel("Plate number").fill("abc 123");
-  await page.getByRole("checkbox", { name: "Rides free with the vehicle" }).first().check();
+  // Saving waits for a driver, who then takes the free place.
+  await expect(page.getByRole("button", { name: "Save changes" })).toBeDisabled();
+  await page.getByLabel("Driver").selectOption({ label: "Second Rider Test" });
   await page.getByRole("button", { name: "Save changes" }).click();
   await expect(page.getByText("Changes saved.")).toBeVisible();
   await expect(page.getByText(/plate ABC 123/)).toBeVisible();
+  await expect(page.getByText("Driver: Second Rider Test")).toBeVisible();
   await expect(page.getByRole("listitem").filter({ hasText: "Free with vehicle" })).toHaveCount(1);
   await page.getByRole("button", { name: "Payment received: issue tickets" }).click();
   await expect(page.getByText("Paid: tickets issued")).toBeVisible();

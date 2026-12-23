@@ -70,8 +70,8 @@ insert into public.discount_types (company_id, code, name, percent, requires_id,
 on conflict (company_id, code) do nothing;
 
 -- Vehicle and cargo rates per route.
-insert into public.service_rates (route_id, name, price_centavos, needs_plate_number, free_passengers)
-select rt.id, s.name, s.price, s.plate, s.free
+insert into public.service_rates (route_id, name, price_centavos, needs_plate_number, free_passengers, needs_driver)
+select rt.id, s.name, s.price, s.plate, s.free, true
 from public.routes rt
 cross join (values
   ('Bicycle', 15000, false, 0),
@@ -80,7 +80,7 @@ cross join (values
   ('Car', 350000, true, 2),
   ('Truck', 800000, true, 2)
 ) as s (name, price, plate, free)
-on conflict (route_id, name) do update set price_centavos = excluded.price_centavos, free_passengers = excluded.free_passengers;
+on conflict (route_id, name) do update set price_centavos = excluded.price_centavos, free_passengers = excluded.free_passengers, needs_driver = excluded.needs_driver;
 
 -- Trips for the next 14 days. Voyager and Horizon alternate on Batangas–Calapan; Pearl sails Matnog–Allen.
 insert into public.trips (route_id, vessel_id, departs_at)

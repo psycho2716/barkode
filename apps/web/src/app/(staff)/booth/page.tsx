@@ -25,7 +25,7 @@ export default async function BoothPage() {
     supabase.from("accommodation_classes").select("id, name").eq("company_id", companyId).order("sort_order"),
     supabase.from("discount_types").select("id, name, percent, min_age").eq("company_id", companyId).order("sort_order"),
     supabase.from("fares").select("route_id, class_id, price_centavos, route:routes!inner(company_id)").eq("route.company_id", companyId),
-    supabase.from("service_rates").select("id, name, route_id, price_centavos, needs_plate_number, free_passengers, route:routes!inner(company_id)").eq("route.company_id", companyId).eq("active", true),
+    supabase.from("service_rates").select("id, name, route_id, price_centavos, needs_plate_number, needs_driver, free_passengers, route:routes!inner(company_id)").eq("route.company_id", companyId).eq("active", true),
   ]);
   return (
     <>
@@ -42,7 +42,7 @@ export default async function BoothPage() {
                   classes={classes ?? []}
                   discounts={(discounts ?? []).map((d) => ({ ...d, percent: Number(d.percent) }))}
                   fares={(fares ?? []).map(({ route_id, class_id, price_centavos }) => ({ route_id, class_id, price_centavos }))}
-                  services={(services ?? []).map(({ id, name, route_id, price_centavos, needs_plate_number, free_passengers }) => ({ id, name, route_id, price_centavos, needs_plate_number, free_passengers }))}
+                  services={(services ?? []).map(({ id, name, route_id, price_centavos, needs_plate_number, needs_driver, free_passengers }) => ({ id, name, route_id, price_centavos, needs_plate_number, needs_driver, free_passengers }))}
                 />
             ),
           },

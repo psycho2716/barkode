@@ -150,6 +150,7 @@ export default async function RoutesPage({ searchParams }: PageProps<"/admin/rou
                   <Field label="Price (₱)"><Input name="price" inputMode="decimal" className="w-28" required /></Field>
                   <Field label="Free"><Input name="free_passengers" type="number" min={0} max={10} defaultValue={0} className="w-16" /></Field>
                   <label className="flex items-center gap-1 pb-2 text-sm"><input type="checkbox" name="needs_plate_number" defaultChecked /> Plate</label>
+                  <label className="flex items-center gap-1 pb-2 text-sm"><input type="checkbox" name="needs_driver" defaultChecked /> Has a driver</label>
                   <Button type="submit" variant="secondary">Add</Button>
                 </ActionForm>
               </div>

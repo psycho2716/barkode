@@ -94,6 +94,7 @@ export async function addService(_p: ActionResult, form: FormData): Promise<Acti
     name,
     price_centavos: price,
     needs_plate_number: form.get("needs_plate_number") === "on",
+    needs_driver: form.get("needs_driver") === "on",
     free_passengers: free,
   });
   if (error) return fail(error);

@@ -147,14 +147,14 @@ isOneToOne: false
                   ]
                 },"reservation_services": {
                   Row: {
-                    "created_at": string,"id": string,"name": string,"plate_number": string | null,"price_centavos": number,"quantity": number,"reservation_id": string,"service_rate_id": string
+                    "created_at": string,"driver_ticket_id": string | null,"id": string,"name": string,"plate_number": string | null,"price_centavos": number,"quantity": number,"reservation_id": string,"service_rate_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"id"?: string,"name": string,"plate_number"?: string | null,"price_centavos": number,"quantity"?: number,"reservation_id": string,"service_rate_id": string
+                    "created_at"?: string,"driver_ticket_id"?: string | null,"id"?: string,"name": string,"plate_number"?: string | null,"price_centavos": number,"quantity"?: number,"reservation_id": string,"service_rate_id": string
                   }
                   Update: {
-                    "created_at"?: string,"id"?: string,"name"?: string,"plate_number"?: string | null,"price_centavos"?: number,"quantity"?: number,"reservation_id"?: string,"service_rate_id"?: string
+                    "created_at"?: string,"driver_ticket_id"?: string | null,"id"?: string,"name"?: string,"plate_number"?: string | null,"price_centavos"?: number,"quantity"?: number,"reservation_id"?: string,"service_rate_id"?: string
                   }
                   Relationships: [
                     {
@@ -255,14 +255,14 @@ isOneToOne: false
                   ]
                 },"service_rates": {
                   Row: {
-                    "free_passengers": number,"active": boolean,"id": string,"name": string,"needs_plate_number": boolean,"price_centavos": number,"route_id": string,"updated_at": string
+                    "free_passengers": number,"active": boolean,"id": string,"name": string,"needs_driver": boolean,"needs_plate_number": boolean,"price_centavos": number,"route_id": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "free_passengers"?: number,"active"?: boolean,"id"?: string,"name": string,"needs_plate_number"?: boolean,"price_centavos": number,"route_id": string,"updated_at"?: string
+                    "free_passengers"?: number,"active"?: boolean,"id"?: string,"name": string,"needs_driver"?: boolean,"needs_plate_number"?: boolean,"price_centavos": number,"route_id": string,"updated_at"?: string
                   }
                   Update: {
-                    "free_passengers"?: number,"active"?: boolean,"id"?: string,"name"?: string,"needs_plate_number"?: boolean,"price_centavos"?: number,"route_id"?: string,"updated_at"?: string
+                    "free_passengers"?: number,"active"?: boolean,"id"?: string,"name"?: string,"needs_driver"?: boolean,"needs_plate_number"?: boolean,"price_centavos"?: number,"route_id"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
