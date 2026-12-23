@@ -13,7 +13,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 TESTERS, OUT = Path(sys.argv[1]).resolve(), Path(sys.argv[2]).resolve()
-APP = "com.barkode.app"
+APP = "ph.barkode.app"
 step = 0
 problems = []
 
