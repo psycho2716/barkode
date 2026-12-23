@@ -60,6 +60,11 @@ cabin on a three-row stepped hull, white on a flat ocean-blue tile. Source: `bra
 every asset with `node branding/render.mjs`; `apps/web/src/components/brand.tsx` holds the same rects inline.
 Wordmark: "bar" in ink, "Kode" in brand-ink, Plex Sans 600.
 
+## Emails
+
+Source: `scripts/build-email-templates.py`. White card with a 4px brand top stripe; white header with the 48px logo
+tile and the wordmark (never the tile on a blue band, where it disappears); a dashed "tear line" above the footer.
+
 ## Motion and access
 
 Colour transitions only, 150ms. `prefers-reduced-motion` turns transitions off. Visible focus rings

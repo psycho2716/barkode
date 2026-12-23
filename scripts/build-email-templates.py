@@ -12,12 +12,13 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = ROOT / "supabase" / "templates"
 
 SEA = "#0a6cd1"  # sea glass brand
-SEA_DARK = "#085cb3"
 LINK = "#0a63c2"
-SIGNAL = "#0b7a54"
 INK = "#142536"
 MUTED = "#5e7085"
 LINE = "#e2eaf1"
+LINE_STRONG = "#c9d5e0"
+# Plex where the mail app has it installed; most will use the fallbacks.
+FONT = "'IBM Plex Sans',Arial,Helvetica,sans-serif"
 # PNG, because many mail apps block SVG. Served by the dashboard (apps/web/public/email-logo.png).
 LOGO_URL = "https://barkode-ferry.vercel.app/email-logo.png"
 
@@ -38,28 +39,31 @@ def layout(title: str, body: str, preheader: str) -> str:
     <td align="center" style="padding:24px 12px;">
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;background-color:#ffffff;border-radius:10px;overflow:hidden;border:1px solid {LINE};">
         <tr>
-          <td style="background-color:{SEA};padding:20px 28px;border-bottom:3px solid {SIGNAL};">
+          <td style="height:4px;line-height:4px;font-size:0;background-color:{SEA};">&nbsp;</td>
+        </tr>
+        <tr>
+          <td style="padding:22px 28px;border-bottom:1px solid {LINE};">
             <table role="presentation" cellpadding="0" cellspacing="0" border="0">
               <tr>
                 <td style="padding-right:14px;vertical-align:middle;">
-                  <img src="{LOGO_URL}" width="40" height="40" alt="barKode" style="display:block;border:0;border-radius:9px;">
+                  <img src="{LOGO_URL}" width="48" height="48" alt="" style="display:block;border:0;border-radius:11px;">
                 </td>
                 <td style="vertical-align:middle;">
-                  <span style="font-family:Arial,Helvetica,sans-serif;font-size:22px;font-weight:bold;color:#ffffff;letter-spacing:-0.3px;">bar<span style="color:#dbeafe;">Kode</span></span><br>
-                  <span style="font-family:Arial,Helvetica,sans-serif;font-size:13px;color:#e6f1fd;">Ferry tickets and boarding by QR code</span>
+                  <span translate="no" style="font-family:{FONT};font-size:22px;font-weight:600;color:{INK};">bar<span style="color:{LINK};">Kode</span></span><br>
+                  <span style="font-family:{FONT};font-size:13px;color:{MUTED};">Ferry tickets and boarding by QR code</span>
                 </td>
               </tr>
             </table>
           </td>
         </tr>
         <tr>
-          <td style="padding:28px;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.6;color:{INK};">
+          <td style="padding:28px;font-family:{FONT};font-size:15px;line-height:1.6;color:{INK};">
             <h1 style="margin:0 0 16px 0;font-size:22px;line-height:1.3;color:{INK};">{title}</h1>
             {body}
           </td>
         </tr>
         <tr>
-          <td style="padding:18px 28px;border-top:1px solid {LINE};font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.5;color:{MUTED};">
+          <td style="padding:18px 28px;border-top:2px dashed {LINE_STRONG};font-family:{FONT};font-size:12px;line-height:1.5;color:{MUTED};">
             This message was sent to {{{{ .Email }}}} by barKode, the ferry ticketing and boarding system.
             We use your personal information only for ticketing and trip manifests, as required by the
             Data Privacy Act of 2012 (RA 10173). barKode will never ask for your password by email.
@@ -86,7 +90,7 @@ def button(label: str, url: str = "{{ .ConfirmationURL }}") -> str:
     return f"""<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 20px 0;">
               <tr>
                 <td style="border-radius:6px;background-color:{SEA};">
-                  <a href="{url}" style="display:inline-block;padding:13px 26px;font-family:Arial,Helvetica,sans-serif;font-size:16px;font-weight:bold;color:#ffffff;text-decoration:none;border-radius:6px;">{label}</a>
+                  <a href="{url}" style="display:inline-block;padding:13px 26px;font-family:{FONT};font-size:16px;font-weight:bold;color:#ffffff;text-decoration:none;border-radius:6px;">{label}</a>
                 </td>
               </tr>
             </table>
@@ -98,7 +102,8 @@ def not_you(action: str) -> str:
 
 
 # Only the emails barKode actually sends are branded (the rest keep Supabase's defaults and never fire):
-#   confirmation - a passenger signs up in the app (link lands on the dashboard's /welcome page)
+#   confirmation - a passenger signs up in the app, or a ferry company registers on the dashboard
+#                  (link lands on /welcome)
 #   recovery     - "Forgot password?" in the app or on the dashboard (link lands on /reset-password)
 # name: (subject, title, preheader, body)
 TEMPLATES = {
@@ -106,7 +111,7 @@ TEMPLATES = {
         "Confirm your barKode account",
         "Confirm your email",
         "One tap to finish creating your barKode account.",
-        p("Welcome aboard! Confirm this email address to finish creating your barKode account. Then you can reserve ferry tickets, add the people you travel with, and board with a QR code.")
+        p("Welcome aboard! Confirm this email address to finish creating your barKode account. Passengers can then reserve ferry tickets and board with a QR code. Ferry companies can set up their routes, vessels and staff.")
         + button("Confirm my email")
         + not_you("create a barKode account"),
     ),
