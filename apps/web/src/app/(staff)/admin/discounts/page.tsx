@@ -23,7 +23,7 @@ export default async function DiscountsPage() {
             key={d.id}
             title={d.name}
             description={[
-              d.requires_id ? "Needs a verified ID" : "No ID needed",
+              d.requires_id ? "Staff check the ID" : "No ID needed",
               d.min_age ? `age ${d.min_age}+ on the trip date` : null,
               d.required_id_type ? `ID type: ${ID_TYPE_LABELS[d.required_id_type as IdType]}` : null,
             ]

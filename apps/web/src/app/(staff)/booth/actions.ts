@@ -48,6 +48,14 @@ export async function boardPassengers(reservationId: string): Promise<ActionResu
   return ok(`${data} passenger${data === 1 ? "" : "s"} boarded.`);
 }
 
+/** The ID didn't pass the staff's look: charge the regular fare (or undo a mistaken tap). */
+export async function setDiscountRejected(ticketId: string, rejected: boolean): Promise<ActionResult> {
+  await requireStaff();
+  const { error } = await (await createClient()).rpc("set_ticket_discount_rejected", { p_ticket_id: ticketId, p_rejected: rejected });
+  if (error) return fail(error);
+  return ok(rejected ? "Regular fare applied." : "Discount restored.");
+}
+
 /** Walk-in: validated with the shared schema, then booked through the same seat check as the app. */
 export async function createWalkIn(input: unknown): Promise<WalkInResponse> {
   await requireStaff();

@@ -7,7 +7,6 @@ import {
   Building2,
   CalendarClock,
   ClipboardList,
-  IdCard,
   Menu,
   Percent,
   Route,
@@ -23,7 +22,6 @@ interface NavLink { href: string; label: string; icon: LucideIcon }
 const staffLinks: NavLink[] = [
   { href: "/booth", label: "Booth", icon: ScanLine },
   { href: "/manifests", label: "Manifests", icon: ClipboardList },
-  { href: "/id-review", label: "ID review", icon: IdCard },
 ];
 const adminLinks: NavLink[] = [
   { href: "/admin", label: "Analytics", icon: BarChart3 },

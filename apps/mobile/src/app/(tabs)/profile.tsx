@@ -31,9 +31,7 @@ function ProfileForm({ profile }: { profile: Tables<"profiles"> | null }) {
     <Screen>
       <Title sub={session?.user.email}>Profile</Title>
       {profile?.suspended ? (
-        <Notice tone="danger">Your account is suspended from reserving after {profile.mismatch_count} ID mismatches. Visit or call the ferry office to have it reviewed.</Notice>
-      ) : profile && profile.mismatch_count > 0 ? (
-        <Notice>{profile.mismatch_count} ID mismatch(es) so far. At 3, reserving is suspended until an admin reviews the account.</Notice>
+        <Notice tone="danger">Your account is suspended from reserving. Visit or call the ferry office to have it reviewed.</Notice>
       ) : null}
       <Field label="Full name" value={fullName} onChangeText={setFullName} />
       <Field label="Mobile number" value={phone} onChangeText={setPhone} keyboardType="phone-pad" />

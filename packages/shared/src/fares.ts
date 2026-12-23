@@ -2,7 +2,7 @@
  * Fare, discount and age rules. Money is always integer centavos (₱1 = 100) so sums never drift.
  * The database copy (private.quote_ticket and friends) is authoritative; keep the two in step.
  */
-import { DISPLAY_TIME_ZONE, SENIOR_MIN_AGE, type IdStatus, type IdType } from "./constants";
+import { DISPLAY_TIME_ZONE, SENIOR_MIN_AGE, type IdType } from "./constants";
 
 export interface DiscountRule {
   code: string;
@@ -47,23 +47,13 @@ export function ageOn(birthDate: string, onInstant: Date): number {
 
 export interface DiscountEligibilityInput {
   rule: DiscountRule;
-  idStatus: IdStatus;
-  /** The ID type that was verified for this traveler, if any. */
-  verifiedIdType: IdType | null;
   /** Age on the day of the trip, from the ID's birth date. */
   age: number;
 }
 
-/** Why a requested discount was not applied, or null when it applies. */
-export function discountIneligibility(input: DiscountEligibilityInput): string | null {
-  const { rule, idStatus, verifiedIdType, age } = input;
-  if (rule.percent === 0) return null;
-  // A mismatch means the details were replaced from the ID, so they are ID-backed too.
-  if (rule.requiresId && (idStatus === "pending" || verifiedIdType === null)) return "ID not verified yet";
-  if (rule.minAge !== null && age < rule.minAge) return `Must be at least ${rule.minAge} on the day of the trip`;
-  if (rule.requiredIdType !== null && verifiedIdType !== rule.requiredIdType) {
-    return `Needs a verified ${rule.requiredIdType.replace(/_/g, " ")}`;
-  }
+/** Why a requested discount was not applied, or null when it applies. Staff check the ID itself at the booth. */
+export function discountIneligibility({ rule, age }: DiscountEligibilityInput): string | null {
+  if (rule.percent > 0 && rule.minAge !== null && age < rule.minAge) return `Must be at least ${rule.minAge} on the day of the trip`;
   return null;
 }
 

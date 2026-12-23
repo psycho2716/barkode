@@ -275,14 +275,14 @@ isOneToOne: false
                   ]
                 },"tickets": {
                   Row: {
-                    "free_with_vehicle": boolean,"address": string,"age": number,"boarded_at": string | null,"boarded_by": string | null,"class_id": string,"company_id": string,"contact_number": string | null,"created_at": string,"discount_type_id": string,"entered_by": string | null,"fare_centavos": number,"full_name": string,"id": string,"issued_at": string | null,"issued_by": string | null,"reservation_id": string,"status": Database["public"]['Enums']["ticket_status"],"traveler_id": string | null,"trip_id": string,"updated_at": string
+                    "free_with_vehicle": boolean,"address": string,"age": number,"boarded_at": string | null,"boarded_by": string | null,"class_id": string,"company_id": string,"contact_number": string | null,"created_at": string,"discount_type_id": string,"entered_by": string | null,"fare_centavos": number,"discount_rejected_at": string | null,"discount_rejected_by": string | null,"rejected_discount_type_id": string | null,"full_name": string,"id": string,"issued_at": string | null,"issued_by": string | null,"reservation_id": string,"status": Database["public"]['Enums']["ticket_status"],"traveler_id": string | null,"trip_id": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "free_with_vehicle"?: boolean,"address"?: string,"age": number,"boarded_at"?: string | null,"boarded_by"?: string | null,"class_id": string,"company_id": string,"contact_number"?: string | null,"created_at"?: string,"discount_type_id": string,"entered_by"?: string | null,"fare_centavos": number,"full_name": string,"id"?: string,"issued_at"?: string | null,"issued_by"?: string | null,"reservation_id": string,"status"?: Database["public"]['Enums']["ticket_status"],"traveler_id"?: string | null,"trip_id": string,"updated_at"?: string
+                    "free_with_vehicle"?: boolean,"address"?: string,"age": number,"boarded_at"?: string | null,"boarded_by"?: string | null,"class_id": string,"company_id": string,"contact_number"?: string | null,"created_at"?: string,"discount_type_id": string,"entered_by"?: string | null,"fare_centavos": number,"discount_rejected_at": string | null,"discount_rejected_by": string | null,"rejected_discount_type_id": string | null,"full_name": string,"id"?: string,"issued_at"?: string | null,"issued_by"?: string | null,"reservation_id": string,"status"?: Database["public"]['Enums']["ticket_status"],"traveler_id"?: string | null,"trip_id": string,"updated_at"?: string
                   }
                   Update: {
-                    "free_with_vehicle"?: boolean,"address"?: string,"age"?: number,"boarded_at"?: string | null,"boarded_by"?: string | null,"class_id"?: string,"company_id"?: string,"contact_number"?: string | null,"created_at"?: string,"discount_type_id"?: string,"entered_by"?: string | null,"fare_centavos"?: number,"full_name"?: string,"id"?: string,"issued_at"?: string | null,"issued_by"?: string | null,"reservation_id"?: string,"status"?: Database["public"]['Enums']["ticket_status"],"traveler_id"?: string | null,"trip_id"?: string,"updated_at"?: string
+                    "free_with_vehicle"?: boolean,"address"?: string,"age"?: number,"boarded_at"?: string | null,"boarded_by"?: string | null,"class_id"?: string,"company_id"?: string,"contact_number"?: string | null,"created_at"?: string,"discount_type_id"?: string,"entered_by"?: string | null,"fare_centavos"?: number,"discount_rejected_at"?: string | null,"discount_rejected_by"?: string | null,"rejected_discount_type_id"?: string | null,"full_name"?: string,"id"?: string,"issued_at"?: string | null,"issued_by"?: string | null,"reservation_id"?: string,"status"?: Database["public"]['Enums']["ticket_status"],"traveler_id"?: string | null,"trip_id"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -621,8 +621,8 @@ isOneToOne: false
 "reservation_qr":
 { Args: { "p_reservation_id": string }; Returns: string
                            },
-"review_id":
-{ Args: { "p_approve": boolean,"p_verification_id": string }; Returns: undefined
+"set_ticket_discount_rejected":
+{ Args: { "p_rejected": boolean,"p_ticket_id": string }; Returns: undefined
                            },
 "submit_id_reading":
 { Args: { "p_birth_date_on_id": string,"p_id_type": Database["public"]['Enums']["id_type"],"p_name_on_id": string,"p_photo_path": string,"p_traveler_id": string }; Returns: Json

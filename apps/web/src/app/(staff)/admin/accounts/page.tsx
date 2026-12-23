@@ -40,7 +40,7 @@ export default async function AccountsPage({ searchParams }: PageProps<"/admin/a
         >
           <Table>
             <thead>
-              <tr><Th>Name</Th><Th>Email</Th><Th>Role</Th><Th>ID mismatches</Th><Th>Joined</Th><Th /></tr>
+              <tr><Th>Name</Th><Th>Email</Th><Th>Role</Th><Th>Joined</Th><Th /></tr>
             </thead>
             <tbody>
               {shown.map((a) => (
@@ -51,7 +51,6 @@ export default async function AccountsPage({ searchParams }: PageProps<"/admin/a
                   </Td>
                   <Td>{a.email}</Td>
                   <Td><StatusBadge status={a.role} /></Td>
-                  <Td>{a.mismatch_count}</Td>
                   <Td>{formatManila(a.created_at, "date")}</Td>
                   <Td className="text-right">
                     <AccountControls userId={a.id} role={a.role} suspended={a.suspended} self={a.id === session.userId} />

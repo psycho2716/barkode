@@ -4,8 +4,8 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { formatPeso, ID_TYPE_LABELS, type IdType } from "@barkode/shared";
 import { Badge, Button, Card, Input, StatusBadge, Table, Td, Th, cn } from "@/components/ui";
 import type { ActionResult } from "@/lib/actions";
-import { boardPassengers, issueTickets, scanToken } from "./actions";
-import type { ScanResponse } from "./types";
+import { boardPassengers, issueTickets, scanToken, setDiscountRejected } from "./actions";
+import type { ScanResponse, ScanTicket } from "./types";
 
 /**
  * The USB scanner types the QR payload and presses Enter, like a keyboard. The field keeps focus so staff
@@ -42,7 +42,21 @@ export function Scanner() {
       if (r && "ok" in r) setToken("");
     });
 
+  const setRejected = (ticketId: string, rejected: boolean) =>
+    start(async () => {
+      setDone(await setDiscountRejected(ticketId, rejected));
+      setScan(await scanToken(scanned));
+    });
+
   const result = scan?.result;
+  // One tap per discounted passenger, only before payment.
+  const idButton = (t: ScanTicket) =>
+    result?.action === "issue" && (t.discount_rejected || t.discount_code !== "regular") ? (
+      <Button variant="secondary" className="mt-1 px-2 py-1 text-xs" disabled={pending} onClick={() => setRejected(t.id, !t.discount_rejected)}>
+        {t.discount_rejected ? `Undo: restore ${t.rejected_discount}` : "ID not valid: regular fare"}
+        <span className="sr-only"> for {t.full_name}</span>
+      </Button>
+    ) : null;
   const tone = !result ? "slate" : result.ok ? "ok" : "bad";
 
   return (
@@ -90,7 +104,7 @@ export function Scanner() {
               {result.reservation.source === "app" ? "App reservation" : "Walk-in"}
             </p>
           )}
-          {result.reservation && !result.reservation.payload_total_matches && (
+          {result.reservation && !result.reservation.payload_total_matches && !result.tickets?.some((t) => t.discount_rejected) && (
             <p className="mt-2 text-sm text-warn">
               The passenger&apos;s QR code is older than the reservation (details changed since). The amounts below are current.
             </p>
@@ -99,7 +113,7 @@ export function Scanner() {
       )}
 
       {result?.tickets && result.tickets.length > 0 && (
-        <Card title={`${result.tickets.length} passenger${result.tickets.length === 1 ? "" : "s"}`} description="Check each physical ID against the photo on file.">
+        <Card title={`${result.tickets.length} passenger${result.tickets.length === 1 ? "" : "s"}`} description="Look at the ID of anyone with a discount. If it isn't valid, charge the regular fare.">
           {/* Phones: one row per passenger so the fare and amount due never scroll out of view. */}
           <ul className="flex flex-col divide-y divide-line sm:hidden">
             {result.tickets.map((t) => (
@@ -120,8 +134,8 @@ export function Scanner() {
                   </p>
                   <div className="mt-1 flex flex-wrap gap-1">
                     <StatusBadge status={t.status} />
-                    {t.id_status && <StatusBadge status={t.id_status} />}
                   </div>
+                  {idButton(t)}
                 </div>
               </li>
             ))}
@@ -149,6 +163,7 @@ export function Scanner() {
                   <Td>
                     {t.discount_code === "regular" ? "Regular" : <Badge tone="info">{t.discount}</Badge>}
                     {t.free_with_vehicle && <div className="text-xs text-muted">Free with vehicle</div>}
+                    <div>{idButton(t)}</div>
                   </Td>
                   <Td>
                     {t.id_photo_path && scan?.photos[t.id_photo_path] ? (
@@ -156,13 +171,11 @@ export function Scanner() {
                         {/* eslint-disable-next-line @next/next/no-img-element -- short-lived signed URL */}
                         <img src={scan.photos[t.id_photo_path]} alt={`ID of ${t.full_name}`} width={80} height={48} className="h-12 w-20 rounded border object-cover" />
                         <span className="text-xs">
-                          {t.verified_id_type ? ID_TYPE_LABELS[t.verified_id_type as IdType] : ""}
-                          <br />
-                          {t.id_status && <StatusBadge status={t.id_status} />}
+                          {t.id_type ? ID_TYPE_LABELS[t.id_type as IdType] : ""}
                         </span>
                       </a>
                     ) : (
-                      <span className="text-xs text-muted">{t.traveler_id ? "No photo yet" : "Walk-in"}</span>
+                      <span className="text-xs text-muted">{t.traveler_id ? "No photo: check the ID" : "Walk-in"}</span>
                     )}
                   </Td>
                   <Td className="text-right tnum">{formatPeso(t.fare)}</Td>

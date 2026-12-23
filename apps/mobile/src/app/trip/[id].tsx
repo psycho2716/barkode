@@ -2,7 +2,7 @@ import { Link, router, Stack, useLocalSearchParams } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 import { View } from "react-native";
 import { formatManila, formatPeso, MAX_PASSENGERS_PER_RESERVATION } from "@barkode/shared";
-import { Button, Card, Checkbox, Choice, Field, Loading, Notice, Pill, Screen, Status, T } from "@/components/ui";
+import { Button, Card, Checkbox, Choice, Field, Loading, Notice, Pill, Screen, T } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import { must, useNow, useQuery, useRealtime } from "@/lib/hooks";
 import { errorText, supabase } from "@/lib/supabase";
@@ -121,13 +121,13 @@ function ReserveForm({ id, data, loading, refresh, suspended }: { id: string; da
         <T muted size={13}>Operated by {trip.company?.name}</T>
         {!open ? <Notice>Reservations for this trip are closed. Walk-ins may still be possible at the booth.</Notice> : null}
       </Card>
-      {suspended ? <Notice tone="danger">Your account is suspended from reserving after 3 ID mismatches. Ask the ferry office to review it.</Notice> : null}
+      {suspended ? <Notice tone="danger">Your account is suspended from reserving. Ask the ferry office to review it.</Notice> : null}
 
       <T bold size={18}>Who is travelling?</T>
       {data.services.some((s) => s.free_passengers > 0) ? <T muted size={13}>Bringing a vehicle? Select the driver first: its free places go to the travelers in the order you select them.</T> : null}
       {data.travelers.length === 0 ? (
         <Card>
-          <T>Add yourself and anyone you book for. Each traveler needs a photo of a valid ID.</T>
+          <T>Add yourself and anyone you book for. For a discount, bring a valid ID to the booth.</T>
           <Link href={{ pathname: "/traveler/[id]", params: { id: "new" } }} style={{ fontFamily: fonts.semibold, color: c.link, paddingVertical: 8 }}>Add a traveler</Link>
         </Card>
       ) : null}
@@ -144,15 +144,14 @@ function ReserveForm({ id, data, loading, refresh, suspended }: { id: string; da
           })}>
             <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
               <Checkbox checked={on} label={tr.full_name} />
-              <Status status={tr.id_status} />
             </View>
-            <T muted size={13}>{disc?.name ?? "Regular"} fare requested{disc && Number(disc.percent) > 0 ? ` (−${Number(disc.percent)}% with a verified ID)` : ""}</T>
+            <T muted size={13}>{disc?.name ?? "Regular"} fare requested{disc && Number(disc.percent) > 0 ? ` (−${Number(disc.percent)}% ID checked at the booth)` : ""}</T>
             {on ? (
               <>
                 <Choice value={chosen[tr.id] ?? ""} onChange={(v) => setChosen((all) => ({ ...all, [tr.id]: v }))} options={classOptions} />
                 {q ? <T>{formatPeso(q.fare)}{q.fare < q.base_fare ? `  (was ${formatPeso(q.base_fare)})` : ""}</T> : null}
                 {q?.free_with_vehicle ? <T muted size={13}>Free with your vehicle. An upgraded class costs the difference.</T> : null}
-                {q?.dropped_reason ? <T muted size={13}>Regular fare: {q.dropped_reason}. It updates automatically once the ID is verified.</T> : null}
+                {q?.dropped_reason ? <T muted size={13}>Regular fare: {q.dropped_reason}.</T> : null}
               </>
             ) : null}
           </Card>

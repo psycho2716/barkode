@@ -109,9 +109,8 @@ select pg_temp.fails(format($$select public.create_reservation(%L, %L)$$, :'trip
 select pg_temp.act_as('a0000000-0000-4000-8000-000000000001');
 select public.quote_reservation(:'trip_id',
   json_build_array(json_build_object('traveler_id', :'juan', 'class_id', :'eco'))::jsonb) as quote \gset
-select pg_temp.ok((:'quote'::jsonb -> 'passengers' -> 0 ->> 'fare')::int = :eco_fare,
-  'senior discount not applied before the ID is verified');
-select pg_temp.ok((:'quote'::jsonb -> 'passengers' -> 0 ->> 'dropped_reason') = 'ID not verified yet', 'quote says why');
+select pg_temp.ok((:'quote'::jsonb -> 'passengers' -> 0 ->> 'fare')::int = private.apply_discount(:eco_fare, 20),
+  'discount applies without an ID photo');
 
 select pg_temp.fails(format($$select public.create_reservation(%L, %L, %L)$$, :'trip_id',
   json_build_array(json_build_object('traveler_id', :'juan', 'class_id', :'eco')),
@@ -148,33 +147,13 @@ values ('id-photos', 'a0000000-0000-4000-8000-000000000001/juan/1.jpg', 'a000000
 select pg_temp.act_as('a0000000-0000-4000-8000-000000000001');
 
 select public.submit_id_reading(:'juan', 'philsys', 'a0000000-0000-4000-8000-000000000001/juan/1.jpg',
-  'DELA CRUZ, JUAN PEREZ', '1960-01-15') as idr \gset
-select pg_temp.ok(:'idr'::jsonb ->> 'result' = 'verified', 'matching ID verifies');
-select pg_temp.ok((select fare_centavos from public.tickets where traveler_id = :'juan') =
-  private.apply_discount(:eco_fare, 20), 'verified senior gets the discount on the unpaid ticket');
-
--- Unreadable twice -> staff review.
-select public.submit_id_reading(:'maria', 'drivers_license', 'a0000000-0000-4000-8000-000000000001/maria/1.jpg',
   null, null) ->> 'result' as r1 \gset
+-- A reading that doesn't match changes nothing and suspends nobody.
 select public.submit_id_reading(:'maria', 'drivers_license', 'a0000000-0000-4000-8000-000000000001/maria/1.jpg',
-  'MARIA', null) ->> 'result' as r2 \gset
-select pg_temp.ok(:'r1' = 'retake' and :'r2' = 'needs_review', 'unreadable: retake, then staff review');
-
--- Mismatch replaces details and counts.
-select public.submit_id_reading(:'maria', 'drivers_license', 'a0000000-0000-4000-8000-000000000001/maria/1.jpg',
-  'SANTOS, MARIA CLARA', '1995-06-02') as mm \gset
-select pg_temp.ok(:'mm'::jsonb ->> 'result' = 'mismatch', 'mismatch detected');
-select pg_temp.ok((select full_name from public.travelers where id = :'maria') = 'Santos, Maria Clara'
-  and (select birth_date from public.travelers where id = :'maria') = '1995-06-02', 'ID details replace entries');
-select pg_temp.ok((select full_name from public.tickets where traveler_id = :'maria') = 'Santos, Maria Clara',
-  'ticket follows the corrected name');
-select pg_temp.ok((select mismatch_count from public.profiles where id = auth.uid()) = 1, 'mismatch counted');
-
--- Passenger edits the name: back to pending.
-update public.travelers set full_name = 'Juan Dela Cruz' where id = :'juan';
-select pg_temp.ok((select id_status from public.travelers where id = :'juan') = 'pending', 'name edit -> pending');
-select pg_temp.ok((select fare_centavos from public.tickets where traveler_id = :'juan') = :eco_fare,
-  'pending traveler back at the regular fare');
+  'PEDRO SANTOS', '1960-01-15') ->> 'result' as r2 \gset
+select pg_temp.ok(:'r1' = 'needs_review' and :'r2' = 'needs_review', 'photo saved for staff');
+select pg_temp.ok((select full_name from public.travelers where id = :'maria') = 'Maria Clara'
+  and (select mismatch_count = 0 and not suspended from public.profiles where id = auth.uid()), 'nothing enforced');
 
 -- ------------------------------------------------------------ booth
 select public.reservation_qr(:'res_id') as qr \gset
@@ -191,18 +170,29 @@ select pg_temp.ok((public.booth_scan(regexp_replace(:'qr', '.$', 'A')) ->> 'reas
   or (public.booth_scan(regexp_replace(:'qr', '.$', 'B')) ->> 'reason') = 'bad_signature', 'edited code refused');
 select pg_temp.ok((public.booth_scan('hello') ->> 'reason') = 'malformed', 'garbage refused');
 
+select id as juan_ticket from public.tickets where reservation_id = :'res_id' and traveler_id = :'juan' \gset
+select total_centavos as before_total from public.reservations where id = :'res_id' \gset
+select public.set_ticket_discount_rejected(:'juan_ticket', true);
+select pg_temp.ok((select fare_centavos from public.tickets where id = :'juan_ticket') = :eco_fare, 'refused: regular fare');
+select pg_temp.ok((select total_centavos from public.reservations where id = :'res_id') =
+  :before_total + :eco_fare - private.apply_discount(:eco_fare, 20), 'refused: total follows');
+select pg_temp.act_as('a0000000-0000-4000-8000-000000000001');
+select pg_temp.fails(format('select public.set_ticket_discount_rejected(%L, false)', :'juan_ticket'), 'passenger restores own discount');
+update public.travelers set address = 'Calapan' where id = :'juan';
+select pg_temp.ok((select fare_centavos from public.tickets where id = :'juan_ticket') = :eco_fare,
+  'refusal survives a traveler edit');
+select pg_temp.act_as('a0000000-0000-4000-8000-000000000003');
+select public.set_ticket_discount_rejected(:'juan_ticket', false);
+select pg_temp.ok((select total_centavos from public.reservations where id = :'res_id') = :before_total, 'undo restores the discount');
+
 select public.issue_reservation(:'res_id');
+select pg_temp.fails(format('select public.set_ticket_discount_rejected(%L, true)', :'juan_ticket'), 'no change after payment');
 select pg_temp.ok((select count(*) from public.tickets where reservation_id = :'res_id' and status = 'issued') = 2, 'issued');
 select pg_temp.ok((select issued_by from public.tickets where reservation_id = :'res_id' limit 1)
   = 'a0000000-0000-4000-8000-000000000003', 'audit: issued_by');
 select pg_temp.ok((public.booth_scan(:'qr') ->> 'action') = 'board', 'second scan: board');
 select public.board_reservation(:'res_id');
 select pg_temp.ok((public.booth_scan(:'qr') ->> 'action') is null, 'third scan refused (used)');
-
--- Staff review list.
-select id as review_id from public.id_verifications where traveler_id = :'maria' and result = 'needs_review' \gset
-select public.review_id(:'review_id', false);
-select pg_temp.ok((select result from public.id_verifications where id = :'review_id') = 'rejected', 'staff reject');
 
 -- Walk-ins.
 select public.create_walk_in(:'trip_id', json_build_array(
@@ -225,12 +215,10 @@ select public.cancel_reservation(:'res2');
 select pg_temp.ok((select status from public.tickets where reservation_id = :'res2') = 'cancelled', 'cancel frees tickets');
 select pg_temp.fails(format('select public.reservation_qr(%L)', :'res2'), 'no QR for a cancelled reservation');
 
-select pg_temp.as_postgres();
-update public.profiles set mismatch_count = 2 where id = 'a0000000-0000-4000-8000-000000000001';
+-- An admin can still suspend and reinstate by hand.
+select pg_temp.act_as('a0000000-0000-4000-8000-000000000004');
+select public.admin_set_suspended('a0000000-0000-4000-8000-000000000001', true);
 select pg_temp.act_as('a0000000-0000-4000-8000-000000000001');
-select public.submit_id_reading(:'juan', 'philsys', 'a0000000-0000-4000-8000-000000000001/juan/1.jpg',
-  'PEDRO SANTOS', '1960-01-15') ->> 'suspended' as susp \gset
-select pg_temp.ok(:'susp'::boolean, 'third mismatch suspends');
 select pg_temp.fails(format($$select public.create_reservation(%L, %L)$$, :'trip_id',
   json_build_array(json_build_object('traveler_id', :'juan', 'class_id', :'eco'))), 'suspended account reserves');
 
@@ -315,6 +303,10 @@ select pg_temp.ok((select total_centavos from public.reservations where id = :'v
 update public.travelers set address = 'Moved, Batangas' where id = :'juan';
 select pg_temp.ok((select fare_centavos from public.tickets where reservation_id = :'vres' and free_with_vehicle) = 0,
   'still free after the traveler changes');
+select id as free_ticket from public.tickets where reservation_id = :'vres' and free_with_vehicle \gset
+select pg_temp.act_as('a0000000-0000-4000-8000-000000000003');
+select public.set_ticket_discount_rejected(:'free_ticket', true);
+select pg_temp.ok((select fare_centavos from public.tickets where id = :'free_ticket') = 0, 'refused driver still rides free');
 
 select pg_temp.act_as('a0000000-0000-4000-8000-000000000003');
 select public.create_walk_in(:'trip_id', json_build_array(

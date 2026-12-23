@@ -48,35 +48,22 @@ describe("applyDiscount", () => {
 });
 
 describe("discount eligibility", () => {
-  it("always allows the regular fare", () => {
-    expect(discountIneligibility({ rule: regular, idStatus: "pending", verifiedIdType: null, age: 30 })).toBeNull();
+  it("applies at booking: staff check the ID at the booth", () => {
+    expect(discountIneligibility({ rule: regular, age: 30 })).toBeNull();
+    expect(discountIneligibility({ rule: student, age: 19 })).toBeNull();
   });
-  it("needs a verified ID", () => {
-    expect(discountIneligibility({ rule: senior, idStatus: "pending", verifiedIdType: null, age: 70 })).toMatch(/not verified/);
-    expect(discountIneligibility({ rule: senior, idStatus: "verified", verifiedIdType: null, age: 70 })).toMatch(/not verified/);
-    // After a mismatch the details come from the ID, so ID-supported discounts still apply.
-    expect(discountIneligibility({ rule: senior, idStatus: "mismatch", verifiedIdType: "philsys", age: 70 })).toBeNull();
-  });
-  it("gives the senior fare from 60 with any valid ID", () => {
-    expect(discountIneligibility({ rule: senior, idStatus: "verified", verifiedIdType: "philsys", age: 60 })).toBeNull();
-    expect(discountIneligibility({ rule: senior, idStatus: "verified", verifiedIdType: "philsys", age: 59 })).toMatch(/at least 60/);
-  });
-  it("needs the matching ID type for the student fare", () => {
-    expect(discountIneligibility({ rule: student, idStatus: "verified", verifiedIdType: "school_id", age: 19 })).toBeNull();
-    expect(discountIneligibility({ rule: student, idStatus: "verified", verifiedIdType: "philsys", age: 19 })).toMatch(/school id/);
+  it("still needs the senior age", () => {
+    expect(discountIneligibility({ rule: senior, age: 60 })).toBeNull();
+    expect(discountIneligibility({ rule: senior, age: 59 })).toMatch(/at least 60/);
   });
 });
 
 describe("quoteFare", () => {
   it("applies an eligible discount", () => {
-    expect(quoteFare(60_000, { rule: senior, idStatus: "verified", verifiedIdType: "umid", age: 65 })).toEqual({
-      fareCentavos: 48_000,
-      appliedDiscountCode: "senior",
-      droppedReason: null,
-    });
+    expect(quoteFare(60_000, { rule: senior, age: 65 })).toEqual({ fareCentavos: 48_000, appliedDiscountCode: "senior", droppedReason: null });
   });
   it("falls back to the regular fare and says why", () => {
-    const q = quoteFare(60_000, { rule: senior, idStatus: "verified", verifiedIdType: "umid", age: 45 });
+    const q = quoteFare(60_000, { rule: senior, age: 45 });
     expect(q.fareCentavos).toBe(60_000);
     expect(q.appliedDiscountCode).toBe("regular");
     expect(q.droppedReason).toMatch(/60/);

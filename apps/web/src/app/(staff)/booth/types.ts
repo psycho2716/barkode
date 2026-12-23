@@ -11,9 +11,10 @@ export interface ScanTicket {
   free_with_vehicle: boolean;
   status: string;
   traveler_id: string | null;
-  id_status: string | null;
-  verified_id_type: string | null;
+  discount_rejected: boolean;
+  rejected_discount: string | null;
   id_photo_path: string | null;
+  id_type: string | null;
 }
 
 export interface ScanResult {
