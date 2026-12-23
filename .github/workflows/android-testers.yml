@@ -34,6 +34,9 @@ jobs:
           ref: 2feb47529e538fcc2690cb8463b2c1882935b5c7
           path: .testers
           persist-credentials: false
+      # Two emulator images plus the Gradle build do not fit without this
+      - name: Free disk space
+        run: sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v5
         with:
@@ -63,6 +66,7 @@ jobs:
           } >> "$GITHUB_ENV"
 
       - name: Build a release APK of this commit
+        id: build
         working-directory: apps/mobile
         run: |
           CI=1 npx expo prebuild --platform android --no-install
@@ -72,7 +76,9 @@ jobs:
           sed -i 's/\(expo.modules.updates.ENABLED" android:value="\)true/\1false/' "$MANIFEST"
           grep -q usesCleartextTraffic "$MANIFEST"
           grep -q 'updates.ENABLED" android:value="false"' "$MANIFEST"
-          cd android && ./gradlew assembleRelease -PreactNativeArchitectures=x86_64 --build-cache -q
+          cd android
+          build() { ./gradlew assembleRelease -PreactNativeArchitectures=x86_64 --build-cache -q; }
+          build || { echo "::warning::build failed, retrying once (downloads can fail)"; sleep 60; build; }
 
       - name: Enable KVM
         run: |
@@ -91,7 +97,7 @@ jobs:
 
       # The same APK on a phone without Google Play services (many Huawei phones): location must still work
       - name: Use the app on an emulator without Google Play services
-        if: always()
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
