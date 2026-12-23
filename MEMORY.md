@@ -10,6 +10,7 @@ Read this at the start of every session. Update it in the same commit as any cha
 
 ## Next session: start here
 
+- **Booking-time fix is waiting to go live** (see the last Log line).
 - **Location on the owner's phone without Google services:** APK `84361f5f` plus updates use Android's own location and the app's town boundaries. It passed on the emulator; ask the owner what "Use my location" shows.
 - **Password reset on the web** ("invalid or has expired"): fixed; merged to `main` with pull request 1 (2026-12-23). Check that Vercel's production deployment of the merge went through (its free daily build limit was being hit). Emails requested from the dashboard must still be opened in the same browser; links sent from the app work anywhere.
 - *Android testers* runs two emulators (with and without Google Play services) and prints each screenshot into the job log as `screenshot-base64:`.
@@ -202,3 +203,4 @@ intentional definer-RPC WARNs (each now also checks the caller's company) plus `
 - 2026-12-23: PR 1, run `51332474255`: the Google emulator dropped characters while typing the test email, so sign-in was refused. The journey now checks each field and retypes.
 - 2026-12-23: PR 1 green on `b611844` (both emulators, screenshots checked). Published that commit to the preview channel (workflow `01a2a307`, fingerprint `2324fbba…`).
 - 2026-12-23: Merging pull request 1 into `main` at the owner's request.
+- 2026-12-23: Fixed (branch `claude/booking-closing-time`, **not yet live**): between 60 and 30 minutes before departure the app listed a `boarding` trip that the reserve screen and `create_reservation` refused. Reservations now stay open until 30 minutes before, also when staff mark boarding early. Rule in `packages/shared/src/booking.ts`; migration `20261224000100_reserve_while_boarding.sql` (tested locally). Going live: apply the migration to hosted and run the advisors, then publish the app update (that order). The Android journey now books a boarding sailing.

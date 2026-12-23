@@ -1,7 +1,7 @@
 import { Link, router, Stack, useLocalSearchParams } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 import { View } from "react-native";
-import { formatManila, formatPeso, MAX_PASSENGERS_PER_RESERVATION } from "@barkode/shared";
+import { formatManila, formatPeso, isOpenForReservation, MAX_PASSENGERS_PER_RESERVATION } from "@barkode/shared";
 import { Button, Card, Checkbox, Choice, Field, Loading, Notice, Pill, Screen, T } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import { must, useNow, useQuery, useRealtime } from "@/lib/hooks";
@@ -121,7 +121,7 @@ function ReserveForm({ id, data, loading, refresh, suspended }: { id: string; da
   };
 
   const { trip } = data;
-  const open = trip.status === "scheduled" && new Date(trip.departs_at).getTime() > now + 30 * 60_000;
+  const open = isOpenForReservation(trip, now);
 
   return (
     <Screen refreshing={loading} onRefresh={refresh}>
