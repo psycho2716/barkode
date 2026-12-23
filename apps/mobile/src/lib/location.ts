@@ -31,30 +31,59 @@ function within<T>(ms: number, work: Promise<T>): Promise<T> {
   return Promise.race([work, new Promise<T>((_, reject) => setTimeout(() => reject(new Error("timeout")), ms))]);
 }
 
-async function locate(): Promise<Place | null> {
-  const position =
-    (await Location.getLastKnownPositionAsync({ maxAge: 10 * 60_000 })) ??
-    (await within(15_000, Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Low })));
-  const [address] = await within(15_000, Location.reverseGeocodeAsync(position.coords));
-  return address ? matchPlace(address) : null;
+/** A reason the passenger can read, and report if it keeps happening. */
+class LocateError extends Error {}
+
+const why = (error: unknown) => (error instanceof Error ? error.message : String(error));
+
+async function position(): Promise<Location.LocationObject> {
+  const recent = await Location.getLastKnownPositionAsync({ maxAge: 10 * 60_000 }).catch(() => null);
+  if (recent) return recent;
+  let failure = "no position";
+  // Phones differ in which of these they answer, so try both before giving up.
+  for (const accuracy of [Location.Accuracy.Balanced, Location.Accuracy.High]) {
+    try {
+      return await within(15_000, Location.getCurrentPositionAsync({ accuracy }));
+    } catch (error) {
+      failure = why(error);
+    }
+  }
+  const older = await Location.getLastKnownPositionAsync({ maxAge: 24 * 60 * 60_000 }).catch(() => null);
+  if (older) return older;
+  throw new LocateError(`Your phone didn't give a location (${failure}).`);
+}
+
+async function locate(): Promise<Place> {
+  const { coords } = await position();
+  let address: Location.LocationGeocodedAddress | undefined;
+  try {
+    [address] = await within(15_000, Location.reverseGeocodeAsync(coords));
+  } catch (error) {
+    throw new LocateError(`We found you, but couldn't get the place name. Check your internet (${why(error)}).`);
+  }
+  const place = address ? matchPlace(address) : null;
+  if (place) return place;
+  const said = address ? [address.district, address.city, address.subregion, address.region].filter(Boolean).join(", ") : "";
+  throw new LocateError(`We couldn't match your location. Your phone says: ${said || "nothing"}.`);
 }
 
 /** Ask the phone where it is. Returns false, with the reason shown, when the passenger has to choose. */
 export async function detectPlace(): Promise<boolean> {
   set({ status: "detecting", problem: null });
   const failed = (problem: string) => {
-    set({ status: "ready", problem });
+    set({ status: "ready", problem: `${problem} Choose your city or municipality instead.` });
     return false;
   };
   try {
     const permission = await Location.requestForegroundPermissionsAsync();
-    if (!permission.granted) return failed("Location access is off. Choose your city or municipality instead.");
-    const place = await locate();
-    if (!place) return failed("We couldn't tell which city or municipality you're in. Choose it instead.");
-    await choosePlace(place, "gps");
+    if (!permission.granted) return failed("barKode isn't allowed to use your location. Allow it in your phone's app settings.");
+    if (!(await Location.hasServicesEnabledAsync())) return failed("Location is turned off on your phone.");
+    // Offers to switch on network-based location, which approximate location relies on.
+    await Location.enableNetworkProviderAsync().catch(() => undefined);
+    await choosePlace(await locate(), "gps");
     return true;
-  } catch {
-    return failed("We couldn't get your location. Choose your city or municipality instead.");
+  } catch (error) {
+    return failed(error instanceof LocateError ? error.message : `We couldn't get your location (${why(error)}).`);
   }
 }
 
@@ -64,7 +93,7 @@ async function refreshPlace() {
   try {
     if (!(await Location.getForegroundPermissionsAsync()).granted) return;
     const place = await locate();
-    if (place && state.place?.source === "gps") await choosePlace(place, "gps");
+    if (state.place?.source === "gps") await choosePlace(place, "gps");
   } catch {
     // Keep what we had.
   }

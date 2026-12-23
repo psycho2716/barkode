@@ -18,6 +18,15 @@ describe("matchPlace", () => {
     expect(named("Eastern Visayas", "Leyte", "Ormoc")?.municipality).toBe("Ormoc City");
     expect(named("Calabarzon", "Quezon", "Lucena")?.municipality).toBe("Lucena City");
   });
+  it("falls back to the full address line when the fields don't say", () => {
+    const line = (formattedAddress: string) => {
+      const p = matchPlace({ region: "Mimaropa", formattedAddress });
+      return p && placeNames(p)?.municipality;
+    };
+    expect(line("JP Rizal St, Calapan City, 5200 Oriental Mindoro, Philippines")).toBe("Calapan City");
+    expect(line("Real St, Ormoc City, 6541 Leyte, Philippines")).toBe("Ormoc City");
+    expect(line("Oriental Mindoro, Philippines")).toBeNull();
+  });
   it("never guesses", () => {
     expect(matchPlace({ region: "Calabarzon", subregion: "Batangas" })).toBeNull();
     expect(matchPlace({ city: "San Jose" })).toBeNull();

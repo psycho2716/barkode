@@ -41,6 +41,8 @@ export interface GeocodedAddress {
   subregion?: string | null;
   city?: string | null;
   district?: string | null;
+  /** The whole address line, used when the separate fields don't settle it. */
+  formattedAddress?: string | null;
 }
 
 /**
@@ -49,6 +51,27 @@ export interface GeocodedAddress {
  * town's name can't win. Returns null unless exactly one town fits: the passenger then chooses.
  */
 export function matchPlace(address: GeocodedAddress): Place | null {
+  return matchFields(address) ?? matchLine(address.formattedAddress);
+}
+
+/**
+ * "…, Calapan City, 5200 Oriental Mindoro, Philippines": the last part naming a province, then the nearest
+ * part before it naming one of that province's towns.
+ */
+function matchLine(line: string | null | undefined): Place | null {
+  const parts = (line ?? "").split(",").map((p) => p.replace(/\b\d{4}\b/g, "").trim()).filter(Boolean);
+  for (let i = parts.length - 1; i > 0; i--) {
+    const area = PROVINCE_ALIASES[normalize(parts[i]!)] ?? normalize(parts[i]!);
+    if (!PROVINCES.some((p) => normalize(p.name) === area)) continue;
+    for (let j = i - 1; j >= 0; j--) {
+      const place = matchFields({ region: parts[i], city: parts[j] });
+      if (place) return place;
+    }
+  }
+  return null;
+}
+
+function matchFields(address: GeocodedAddress): Place | null {
   const key = (n: string) => PROVINCE_ALIASES[normalize(n)] ?? normalize(n);
   const areas = [address.region, address.subregion].filter((n): n is string => !!n).map(key);
   const town = address.city || address.district;
