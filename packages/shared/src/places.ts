@@ -35,24 +35,34 @@ function normalize(name: string): string {
 
 const PROVINCE_ALIASES: Record<string, string> = { "national capital region": "metro manila", ncr: "metro manila" };
 
+/** The fields of a phone's reverse-geocoded address that say where it is. */
+export interface GeocodedAddress {
+  region?: string | null;
+  subregion?: string | null;
+  city?: string | null;
+  district?: string | null;
+}
+
 /**
- * The place a phone's reverse geocoder describes. Phones differ in which field holds what, so every name is
- * tried: first the province, then a municipality inside it. Returns null unless exactly one fits.
+ * The place a phone's reverse geocoder describes. The province comes only from the region or subregion and
+ * the town only from the city (the district when there's no city), so a province or barangay that shares a
+ * town's name can't win. Returns null unless exactly one town fits: the passenger then chooses.
  */
-export function matchPlace(names: readonly (string | null | undefined)[]): Place | null {
-  const wanted = names.filter((n): n is string => !!n).map((n) => ({ raw: n.toLowerCase(), key: PROVINCE_ALIASES[normalize(n)] ?? normalize(n) }));
-  const provinces = PROVINCES.filter((p) => wanted.some((w) => w.key === normalize(p.name)));
+export function matchPlace(address: GeocodedAddress): Place | null {
+  const key = (n: string) => PROVINCE_ALIASES[normalize(n)] ?? normalize(n);
+  const areas = [address.region, address.subregion].filter((n): n is string => !!n).map(key);
+  const town = address.city || address.district;
+  if (!town) return null;
+  const exact = town.toLowerCase().replace(/^city of (.*)$/, "$1 city");
   const found: { place: Place; exact: boolean }[] = [];
-  for (const p of provinces.length ? provinces : PROVINCES) {
+  for (const p of PROVINCES.filter((x) => areas.includes(normalize(x.name)))) {
     for (const m of p.municipalities) {
-      const key = normalize(m.name);
-      if (wanted.some((w) => w.key === key)) {
-        found.push({ place: { provinceCode: p.code, municipalityCode: m.code }, exact: wanted.some((w) => w.raw === m.name.toLowerCase()) });
+      if (normalize(m.name) === normalize(town)) {
+        found.push({ place: { provinceCode: p.code, municipalityCode: m.code }, exact: m.name.toLowerCase() === exact });
       }
     }
   }
-  // "Batangas" is both a province and (normalised) "Batangas City": the other names decide.
-  const exact = found.filter((f) => f.exact);
-  if (exact.length === 1) return exact[0]!.place;
+  const best = found.filter((f) => f.exact);
+  if (best.length === 1) return best[0]!.place;
   return found.length === 1 ? found[0]!.place : null;
 }

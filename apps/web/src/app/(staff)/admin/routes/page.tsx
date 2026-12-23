@@ -143,6 +143,7 @@ export default async function RoutesPage({ searchParams }: PageProps<"/admin/rou
                             <Input name="price" inputMode="decimal" defaultValue={pesos(s.price_centavos)} className="w-28" aria-label={`${s.name} price`} />
                             <Input name="free_passengers" type="number" min={0} max={10} defaultValue={s.free_passengers} className="w-16" aria-label={`${s.name} free passengers`} />
                             <input type="checkbox" name="active" defaultChecked={s.active} aria-label="Offered" className="size-4" />
+                            <label className="flex items-center gap-1 text-xs"><input type="checkbox" name="needs_driver" defaultChecked={s.needs_driver} className="size-4" /> Driver</label>
                             <Button type="submit" variant="ghost" className="px-2 py-1">Save</Button>
                           </ActionForm>
                         </Td>

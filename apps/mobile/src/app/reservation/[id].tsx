@@ -30,7 +30,7 @@ export default function ReservationScreen() {
       .select("name, address, municipality, province, phone, branch_routes!inner(route_id)")
       .eq("company_id", found.company_id)
       .eq("branch_routes.route_id", found.trip!.route_id);
-    return { ...found, branch: branches?.[0] ?? null, tickets: must(tickets), reservation_services: must(services) };
+    return { ...found, branches: branches ?? [], tickets: must(tickets), reservation_services: must(services) };
   }, [id]);
   const [token, setToken] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -115,11 +115,11 @@ export default function ReservationScreen() {
           ) : null}
           {data.trip.status !== "scheduled" ? <View style={{ alignSelf: "center" }}><Status status={data.trip.status} /></View> : null}
           <T muted size={13} style={{ textAlign: "center" }}>{data.trip.vessel?.name} · {data.company?.name}{data.company?.contact_phone ? ` · ${data.company.contact_phone}` : ""}</T>
-          {data.branch ? (
-            <T muted size={13} style={{ textAlign: "center" }}>
-              {data.branch.name}: {[data.branch.address, data.branch.municipality, data.branch.province].filter(Boolean).join(", ")}{data.branch.phone ? ` · ${data.branch.phone}` : ""}
+          {data.branches.map((b) => (
+            <T key={b.name} muted size={13} style={{ textAlign: "center" }}>
+              {b.name}: {[b.address, b.municipality, b.province].filter(Boolean).join(", ")}{b.phone ? ` · ${b.phone}` : ""}
             </T>
-          ) : null}
+          ))}
         </View>
       ) : null}
 

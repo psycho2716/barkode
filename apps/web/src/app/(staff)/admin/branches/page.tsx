@@ -31,6 +31,7 @@ function BranchForm({ branch, routes }: { branch?: Branch; routes: { id: string;
           <div className="flex flex-col gap-1">
             {routes.map((r) => (
               <label key={r.id} className="flex min-h-8 items-center gap-2 text-sm">
+                <input type="hidden" name="shown_route_id" value={r.id} />
                 <input type="checkbox" name="route_id" value={r.id} defaultChecked={branch?.branch_routes.some((l) => l.route_id === r.id)} className="size-4" />
                 {r.label}
               </label>

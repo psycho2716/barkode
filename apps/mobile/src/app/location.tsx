@@ -18,8 +18,7 @@ export default function ChooseLocation() {
         title="Use my location"
         busy={status === "detecting"}
         onPress={async () => {
-          await detectPlace();
-          if (router.canGoBack()) router.back();
+          if ((await detectPlace()) && router.canGoBack()) router.back();
         }}
       />
       {problem ? <Notice>{problem}</Notice> : null}

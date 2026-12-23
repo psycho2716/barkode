@@ -116,7 +116,7 @@ export async function updateService(_p: ActionResult, form: FormData): Promise<A
   if (free === null) return fail("Free passengers must be a whole number from 0 to 10.");
   const { error } = await (await db())
     .from("service_rates")
-    .update({ price_centavos: price, free_passengers: free, active: form.get("active") === "on" })
+    .update({ price_centavos: price, free_passengers: free, active: form.get("active") === "on", needs_driver: form.get("needs_driver") === "on" })
     .eq("id", id);
   if (error) return fail(error);
   revalidatePath("/admin/routes");
