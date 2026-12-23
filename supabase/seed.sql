@@ -74,7 +74,7 @@ insert into public.service_rates (route_id, name, price_centavos, needs_plate_nu
 select rt.id, s.name, s.price, s.plate, s.free
 from public.routes rt
 cross join (values
-  ('Bicycle', 15000, false, 1),
+  ('Bicycle', 15000, false, 0),
   ('Motorcycle', 120000, true, 1),
   ('Motorized Tricycle', 180000, true, 1),
   ('Car', 350000, true, 2),
