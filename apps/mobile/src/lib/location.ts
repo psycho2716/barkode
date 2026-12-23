@@ -105,7 +105,7 @@ export async function detectPlace(): Promise<boolean> {
   set({ status: "detecting", problem: null });
   // Finding a position can take over a minute; a town picked by hand meanwhile wins.
   const before = state.place;
-  const pickedMeanwhile = () => state.place !== before;
+  const pickedMeanwhile = () => state.place !== before && state.place?.source === "manual";
   const failed = (problem: string) => {
     if (!pickedMeanwhile()) set({ status: "ready", problem: `${problem} Choose your city or municipality instead.` });
     return false;

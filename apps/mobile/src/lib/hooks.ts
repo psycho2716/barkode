@@ -9,21 +9,28 @@ export function useQuery<T>(load: () => Promise<T>, deps: unknown[] = []) {
   const [loading, setLoading] = useState(true);
   const loadRef = useRef(load);
   const busy = useRef(false);
+  const latest = useRef(0);
   useEffect(() => {
     loadRef.current = load;
   });
 
   const refresh = useCallback(async () => {
     busy.current = true;
+    const run = ++latest.current;
+    // An older load that finishes late must not overwrite a newer one.
+    const current = () => run === latest.current;
     try {
       const next = await loadRef.current();
+      if (!current()) return;
       setData(next);
       setError(null);
     } catch (e) {
-      setError(errorText(e));
+      if (current()) setError(errorText(e));
     } finally {
-      busy.current = false;
-      setLoading(false);
+      if (current()) {
+        busy.current = false;
+        setLoading(false);
+      }
     }
   }, []);
 

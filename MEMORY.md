@@ -4,22 +4,17 @@ Read this at the start of every session. Update it in the same commit as any cha
 
 ## Current state (2026-12-23)
 
-- **Live:** dashboard at https://barkode-ferry.vercel.app, database migrations through `20261223000600`, and preview APK `ba73aa4f` (fingerprint `8e1864dd…`, channel `preview`) plus the over-the-air update from commit `52fe812`.
+- **Live:** dashboard at https://barkode-ferry.vercel.app, database migrations through `20261223000600`, and preview APK `84361f5f` (fingerprint `2324fbba…`, channel `preview`) plus the over-the-air update from commit `33a41ca`.
 - **Since the seven phases** (details in the Log, 2026-12-23): vehicles carry free passengers and each has a passenger as driver; booth staff check IDs by eye; the booth scans by phone camera and can edit a scanned reservation; companies have branches and the app shows only sailings from branches in the passenger's city or municipality.
-- **Confirmed working by the owner on a phone:** the app after sign-in (earlier APK) and booth camera scanning. **Not yet confirmed:** anything new in APK `ba73aa4f`.
+- **Confirmed working by the owner on a phone:** the app after sign-in, booth camera scanning, and location on a phone with Google services (a VPN had been blocking it). **Not yet confirmed:** APK `84361f5f` and its updates.
 
 ## Next session: start here
 
-**Open bug: the passenger app can't detect the owner's location** (their phone, location on). The owner will continue mobile testing in a new session.
+- **Location on the owner's phone without Google services:** APK `84361f5f` plus updates use Android's own location and the app's town boundaries. It passed on the emulator; ask the owner what "Use my location" shows.
+- **Password reset on the web** ("invalid or has expired"): fixed in code, live only after it reaches `main` (Vercel). Emails requested from the dashboard must still be opened in the same browser; links sent from the app work anywhere.
+- Before a PR: put the Google Play emulator pass back in *Android testers*.
 
-- **What happened:** APK `ba73aa4f` failed to get the location. An update (`52fe812`, workflow run `01a2a174-af10-7375-aab9-3017cc413bf9`, succeeded) added retries, a network-location prompt, full-address matching and a detailed reason. The owner says it is **still failing**.
-- **2026-12-23, owner's screenshot:** the old message with no detail, so the phone was still on the APK's built-in code (taken 8 minutes after `52fe812` was published; an update applies on a later launch). The phone looks like a Huawei or Honor (not confirmed), which may have no Google Play services.
-- **Fix published, not yet confirmed:** when the Google-based calls get no position, `location.ts` now asks Android directly (`expo-location/next` `LocationProvider.Android()`); same fingerprint. Profile shows the running version at the bottom ("Built-in version" or "Update xxxxxxxx").
-- **Next:** ask the owner to force stop and reopen twice, then send screenshots of Profile (bottom) and of "Use my location", and the phone model. If Profile still says "Built-in", stop publishing updates and ask to build a new APK (decide `ACCESS_FINE_LOCATION` in the same build).
-- **How to read the message:** "isn't allowed" = permission; "Location is turned off" = phone setting; "didn't give a location (…)" = no fix from Google or Android (coarse permission skips GPS; fine location needs a new APK, ask first); "couldn't get the place name" = no geocoder on the phone or no internet (then an offline nearest-town lookup is needed; `places-data.ts` has no coordinates); "couldn't match … Your phone says: …" = fix `matchPlace` in `packages/shared/src/places.ts` (add a test).
-- **Code:** `apps/mobile/src/lib/location.ts`, `apps/mobile/src/app/location.tsx`. GPS can't be tested in the cloud web export (the *Android testers* workflow runs it on an emulator without Google Play services; put the Google Play emulator back before a PR); picking the place by hand works there and on the phone.
-
-**Publishing to the phone:** JS-only changes go out with the Expo connector `workflow_run` (appId `d72fb560-494b-4d45-9ab6-d815916ddeb4`, `publish-preview-update.yml`, the pushed commit as `gitRef`); check the fingerprint is still `8e1864dd…` first. Native changes need `build_run` (profile `preview`, base directory `apps/mobile`).
+**Publishing to the phone:** JS-only changes go out with the Expo connector `workflow_run` (appId `d72fb560-494b-4d45-9ab6-d815916ddeb4`, `publish-preview-update.yml`, the pushed branch as `gitRef`; check the commit it used); check the fingerprint is still `2324fbba…` first. Native changes need `build_run` (profile `preview`, base directory `apps/mobile`).
 
 **Also waiting on the owner:** add "Motorized Tricycle" (real price) in Routes & fares; confirm with ferry companies how many ride free per vehicle (now: motorcycle 1, car and truck 2, bicycle 0); add real branches and tick their routes; `SUPABASE_SECRET_KEY` in Vercel.
 
@@ -200,3 +195,4 @@ intentional definer-RPC WARNs (each now also checks the caller's company) plus `
 - 2026-12-23: Emulator run `51293418239` confirmed the spinner fix. Without Google Play services the Android fallback found a position, then reverse geocoding failed ("Could not find the Geocoder"). Such a phone needs an offline nearest-town lookup (needs municipality coordinates; `places-data.ts` has none). Fix not yet published to the new APK.
 - 2026-12-23: Added an on-device town lookup from boundaries (`@barkode/shared/places-geo`, data by `scripts/build-place-boundaries.py` from faeldon/philippines-json-maps, MIT) for phones with no geocoder; agrees with 1358 of 1408 GeoNames town points (96%). A hand-picked town now wins over a slow detection. Spinner fix published to the preview channel from `14afe13` (workflow `01a2a24c`, runtime `2324fbba…`). Lookup waiting on the emulator run before publishing.
 - 2026-12-23: Emulator run `51302186521` passed (image without Google services named Batangas City on its own). Published to the preview channel from `33a41ca` (workflow `01a2a263`, fingerprint `2324fbba…`). Waiting for the owner to try APK `84361f5f` on both phones.
+- 2026-12-23: Branch review. Fixed: web password reset used the one-time code twice, so dashboard-requested links showed as expired; a slow earlier load could overwrite a newer one; a background refresh could be mistaken for a hand-picked town.
