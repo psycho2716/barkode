@@ -58,6 +58,16 @@ def wait(pattern, seconds=30, field=False, scroll=False):
         time.sleep(1)
 
 
+def print_screen():
+    """Artifacts can't be downloaded from everywhere the log can, so put a small screenshot in the log."""
+    png = subprocess.run(["adb", "exec-out", "screencap", "-p"], capture_output=True, timeout=60).stdout
+    image = Image.open(io.BytesIO(png)).convert("RGB")
+    image.thumbnail((360, 800))
+    small = io.BytesIO()
+    image.save(small, "JPEG", quality=50)
+    print("screenshot-base64:", base64.b64encode(small.getvalue()).decode(), flush=True)
+
+
 def shot(name):
     global step
     step += 1
@@ -68,6 +78,7 @@ def shot(name):
         capture_output=True, text=True, timeout=120,
     )
     print(done.stdout + done.stderr, flush=True)
+    print_screen()
     if "ERRORS SINCE LAST SCREENSHOT" in done.stdout:
         problems.append(f"step {step:02d} {name}: errors in logcat")
 
@@ -81,13 +92,7 @@ def diagnose():
     log = subprocess.run("docker logs --since 4m supabase_kong_barkode 2>&1", shell=True, capture_output=True, text=True, timeout=60).stdout
     seen = [f"{m[0]} {m[1]} -> {m[2]}" for m in re.findall(r'"(GET|POST|HEAD|PATCH) (/[^ ?"]*)[^"]*" (\d{3})', log)]
     print("requests:", *seen[-40:], sep="\n  ")
-    # artifacts can't be downloaded from everywhere the log can, so put a small screenshot in the log
-    png = subprocess.run(["adb", "exec-out", "screencap", "-p"], capture_output=True, timeout=60).stdout
-    image = Image.open(io.BytesIO(png)).convert("RGB")
-    image.thumbnail((360, 800))
-    small = io.BytesIO()
-    image.save(small, "JPEG", quality=50)
-    print("screenshot-base64:", base64.b64encode(small.getvalue()).decode())
+    print_screen()
 
 
 def fail(message):

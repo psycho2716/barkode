@@ -25,6 +25,11 @@ jobs:
   emulator:
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    # Without Google Play services (many Huawei phones: the harder case for location) and with them
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [default, google_apis]
     steps:
       - uses: actions/checkout@v5
         with: { persist-credentials: false }
@@ -112,12 +117,11 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
 
-      # Without Google Play services, as on many Huawei phones: the harder case for location
       - name: Use the app on an emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
-          target: default
+          target: ${{ matrix.target }}
           arch: x86_64
           profile: pixel_6
           cores: 4
@@ -129,7 +133,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: android-test-results
+          name: android-test-results-${{ matrix.target }}
           path: android-test-results/
           if-no-files-found: warn
           retention-days: 7

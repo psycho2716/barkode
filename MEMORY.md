@@ -12,7 +12,7 @@ Read this at the start of every session. Update it in the same commit as any cha
 
 - **Location on the owner's phone without Google services:** APK `84361f5f` plus updates use Android's own location and the app's town boundaries. It passed on the emulator; ask the owner what "Use my location" shows.
 - **Password reset on the web** ("invalid or has expired"): fixed in code, live only after it reaches `main` (Vercel). Emails requested from the dashboard must still be opened in the same browser; links sent from the app work anywhere.
-- Before a PR: put the Google Play emulator pass back in *Android testers*.
+- *Android testers* runs two emulators (with and without Google Play services) and prints each screenshot into the job log as `screenshot-base64:`.
 
 **Publishing to the phone:** JS-only changes go out with the Expo connector `workflow_run` (appId `d72fb560-494b-4d45-9ab6-d815916ddeb4`, `publish-preview-update.yml`, the pushed branch as `gitRef`; check the commit it used); check the fingerprint is still `2324fbba…` first. Native changes need `build_run` (profile `preview`, base directory `apps/mobile`).
 
@@ -196,3 +196,4 @@ intentional definer-RPC WARNs (each now also checks the caller's company) plus `
 - 2026-12-23: Added an on-device town lookup from boundaries (`@barkode/shared/places-geo`, data by `scripts/build-place-boundaries.py` from faeldon/philippines-json-maps, MIT) for phones with no geocoder; agrees with 1358 of 1408 GeoNames town points (96%). A hand-picked town now wins over a slow detection. Spinner fix published to the preview channel from `14afe13` (workflow `01a2a24c`, runtime `2324fbba…`). Lookup waiting on the emulator run before publishing.
 - 2026-12-23: Emulator run `51302186521` passed (image without Google services named Batangas City on its own). Published to the preview channel from `33a41ca` (workflow `01a2a263`, fingerprint `2324fbba…`). Waiting for the owner to try APK `84361f5f` on both phones.
 - 2026-12-23: Branch review. Fixed: web password reset used the one-time code twice, so dashboard-requested links showed as expired; a slow earlier load could overwrite a newer one; a background refresh could be mistaken for a hand-picked town.
+- 2026-12-23: Owner asked for a pull request; put the Google emulator pass back and printed screenshots into the log first.
