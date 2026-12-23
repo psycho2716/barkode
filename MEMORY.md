@@ -2,12 +2,27 @@
 
 Read this at the start of every session. Update it in the same commit as any change to the project or its Supabase/Vercel setup. **No secrets here, ever.**
 
-## Current state (2026-12-20)
+## Current state (2026-12-23)
 
-- **All seven phases are built, now multi-company.** Ferry companies self-register at `/register`; every company sees only its own data. Database (migrations 100–800, applied to hosted), web dashboard, passenger app, ESP32 firmware, tests and CI.
-- **Web dashboard is live** at https://barkode-ferry.vercel.app (deployed 2026-12-20).
-- **Waiting on the user:** (1) `SUPABASE_SECRET_KEY` in Vercel (only for creating staff accounts); (2) testing the preview APK on real phones to build the APK with EAS; (3) answers to the open questions (defaults in force, see Decisions); (4) registering their ferry company at https://barkode-ferry.vercel.app/register (the old sample data belongs to "Sample Ferry Lines"); (5) custom SMTP before real passengers sign up (Supabase's built-in mailer only reaches org members).
-- **Needs real hardware or people (can't be done from the cloud session):** flashing and mounting the ESP32 counter, a USB QR scanner test at the booth (especially dense 10-passenger codes), ML Kit ID reading on real Android phones, acceptance testing with staff and passengers.
+- **Live:** dashboard at https://barkode-ferry.vercel.app, database migrations through `20261223000600`, and preview APK `ba73aa4f` (fingerprint `8e1864dd…`, channel `preview`) plus the over-the-air update from commit `52fe812`.
+- **Since the seven phases** (details in the Log, 2026-12-23): vehicles carry free passengers and each has a passenger as driver; booth staff check IDs by eye; the booth scans by phone camera and can edit a scanned reservation; companies have branches and the app shows only sailings from branches in the passenger's city or municipality.
+- **Confirmed working by the owner on a phone:** the app after sign-in (earlier APK) and booth camera scanning. **Not yet confirmed:** anything new in APK `ba73aa4f`.
+
+## Next session: start here
+
+**Open bug: the passenger app can't detect the owner's location** (their phone, location on). The owner will continue mobile testing in a new session.
+
+- **What happened:** APK `ba73aa4f` failed to get the location. An update (`52fe812`, workflow run `01a2a174-af10-7375-aab9-3017cc413bf9`, succeeded) added retries, a network-location prompt, full-address matching and a detailed reason. The owner says it is **still failing**.
+- **Not yet known:** the exact message shown, phone model, Android version, or whether the phone actually downloaded the update. **Get a screenshot first** (close and reopen the app twice, tap the location under "Book a ferry", then "Use my location"). The new messages give the failing step, often with the error in brackets.
+- **How to read it:** "isn't allowed" = permission; "Location is turned off" = phone setting; "didn't give a location (…)" = no position fix; "couldn't get the place name" = Android geocoder or internet; "couldn't match … Your phone says: …" = fix `matchPlace` in `packages/shared/src/places.ts` using those names (add a test). An older-style message without detail means the update did not arrive.
+- **Untested suspect:** only approximate location is requested (`ACCESS_FINE_LOCATION` is blocked in `apps/mobile/app.json`). If no position arrives, unblocking fine location may help; that changes the fingerprint and **needs a new APK (ask first)**.
+- **Code:** `apps/mobile/src/lib/location.ts`, `apps/mobile/src/app/location.tsx`. GPS can't be tested in the cloud web export; picking the place by hand works there and on the phone.
+
+**Publishing to the phone:** JS-only changes go out with the Expo connector `workflow_run` (appId `d72fb560-494b-4d45-9ab6-d815916ddeb4`, `publish-preview-update.yml`, the pushed commit as `gitRef`); check the fingerprint is still `8e1864dd…` first. Native changes need `build_run` (profile `preview`, base directory `apps/mobile`).
+
+**Also waiting on the owner:** add "Motorized Tricycle" (real price) in Routes & fares; confirm with ferry companies how many ride free per vehicle (now: motorcycle 1, car and truck 2, bicycle 0); add real branches and tick their routes; custom SMTP and `SUPABASE_SECRET_KEY` in Vercel.
+
+**Care with test data:** the owner's two test accounts (a Sample Ferry Lines admin and a passenger) are theirs: keep them. One passenger account holds a real ID photo: never screenshot or repeat its details.
 
 ## Infrastructure
 
@@ -36,6 +51,15 @@ Secret still to be set by the user when the web app is deployed: `SUPABASE_SECRE
 | 20261220000600 | counter_analytics | 2026-12-20: `counter_board` with Manila time and only upcoming trips; `analytics_trips`, `analytics_daily`, `analytics_discounts` |
 | 20261220000700 | multi_company | 2026-12-20: `companies` table (sample data backfilled to "Sample Ferry Lines" `5a3b1e00-…0001`); `company_id` on profiles and every operational table; `private.my_company()`; per-company RLS, unique keys and RPCs (`booth_scan` refuses `other_company`); signup with `company` metadata creates the company + admin + default fare types/classes; travelers pick a `discount_code`; `company_name_available()` |
 | 20261220000800 | routes_origin_index | 2026-12-20: index on `routes.origin_port_id` (lost its covering index to the per-company unique key) |
+
+| 20261223000100 | vehicle_free_passengers | 2026-12-23: `free_passengers` per service; free fare up to the cheapest class |
+| 20261223000200 | bicycle_no_free_passenger | 2026-12-23 |
+| 20261223000300 | id_checked_at_booth | 2026-12-23: discounts apply at booking; `set_ticket_discount_rejected`; `review_id` dropped |
+| 20261223000400 | booth_edit_reservation | 2026-12-23: `staff_update_reservation`, `tickets.edited_at` |
+| 20261223000500 | vehicle_drivers | 2026-12-23: `needs_driver`, `reservation_services.driver_ticket_id` |
+| 20261223000600 | company_branches | 2026-12-23: `company_branches`, `branch_routes` (four sample branches added by hand on hosted) |
+
+Advisors after 20261223000600: security 14 intentional definer-RPC WARNs (each checks ownership or staff and company) and `auth_leaked_password_protection`; performance only `unused_index`.
 
 Advisors after 20261220000100: no WARN/ERROR. INFO only:
 - `rls_enabled_no_policy` on profiles, travelers, id_verifications, reservations, reservation_services and tickets: intentional, locked until Phase 2 policies.
@@ -70,10 +94,10 @@ intentional definer-RPC WARNs (each now also checks the caller's company) plus `
 ## Left
 
 - User pastes `SUPABASE_SECRET_KEY` into Vercel (Sensitive, Production) and redeploys.
-- Install the preview APK on 2–3 Android phones and test sign-up, reservations, the QR code at the booth (USB scanner), and ML Kit ID reading. New APKs: Expo connector `build_run` (appId `d72fb560-494b-4d45-9ab6-d815916ddeb4`, profile `preview`, base directory `apps/mobile`, gitRef `main`).
+- See "Next session: start here" above.
 - Supabase Auth for production: **custom SMTP** (user sets it in the Supabase dashboard; the password never goes through Claude). Then run `scripts/sb-auth-config.sh supabase/templates/auth-email-config.json` to apply the branded templates (refused until then: free tier + default mailer → `entitlement_required`). Consider leaked-password protection.
 - Real companies register at `/register` and enter their own vessels, routes, seats and fares. Decide whether to delete "Sample Ferry Lines" (its trips show in the app) once a real company is live: `delete from public.companies where id = '5a3b1e00-0000-4000-8000-000000000001'` cascades to its data.
-- OTA: preview builds on channel `preview` take JS-only updates, matched by fingerprint runtime. 2026-12-22 native changes (Sea glass icon, splash and adaptive colour `#0A6CD1`, `userInterfaceStyle: "light"` with `expo-system-ui`) went into a new preview build (fingerprint `47e6609c…`). Build 36362293 (`bee7fdca…`) stops receiving updates, so testers need the new APK. Any native change needs another build; ask the user first.
+- OTA history: 2026-12-22 native changes (Sea glass icon, splash and adaptive colour `#0A6CD1`, `userInterfaceStyle: "light"` with `expo-system-ui`) went into a new preview build (fingerprint `47e6609c…`). Build 36362293 (`bee7fdca…`) stops receiving updates, so testers need the new APK. Any native change needs another build; ask the user first.
 - **Not in the repo (described in 2f6519d's notes, 2026-12-21):** the `cancel_trip` RPC, migration `20261221000100_cancel_trip_reservations.sql`, its dashboard flow and the "Cobalt" web and email changes. They are not in any pushed commit (probably only on the user's computer). Ask the user to push them if they should be kept; they would need reconciling with Sea glass.
 - Optional: admin cancel-trip flow (see above); a Playwright check of the passenger web build in CI.
 
@@ -86,13 +110,13 @@ intentional definer-RPC WARNs (each now also checks the caller's company) plus `
 - **`counter_board` view** gives the ESP32 only trip id, origin port, departure and seats left.
 - **Fare, discount, age and name-matching rules are authoritative in SQL** (they run inside the locked booking transaction and can't be bypassed); `packages/shared` mirrors them for previews, and both test suites use the same cases.
 - **QR codes are signed in Postgres**, not a Next.js route: the HMAC-SHA256 key was generated inside the database and lives in Supabase Vault (`qr_signing_key`), so it is never seen, copied or set by anyone, and the app needs no web API. The token format is the one in `packages/shared/src/qr.ts`; a token signed in SQL verifies with `verifyQrToken` (checked 2026-12-20). **`QR_SIGNING_KEY` is therefore no longer needed.**
-- **Discounts after an ID mismatch:** the details were replaced from the ID, so discounts the ID supports still apply (`id_status` mismatch + `verified_id_type` set).
-- **Name matching:** every full word typed must be on the ID; extra ID words are allowed only for middle initials typed.
+- **Superseded 2026-12-23 (staff check IDs by eye; see Log).** Discounts after an ID mismatch: the details were replaced from the ID, so discounts the ID supports still apply (`id_status` mismatch + `verified_id_type` set).
+- **Superseded 2026-12-23.** Name matching: every full word typed must be on the ID; extra ID words are allowed only for middle initials typed.
 - **Walk-ins** are issued at once (paid at the booth). Staff check the physical ID for discounts; the age rule is still enforced.
 - **Maintenance job** (pg_cron, every 5 min): boarding opens 60 min before departure; unpaid reservations expire 30 min before; at departure issued-but-not-boarded tickets become no-shows; after arrival issued reservations complete.
 - **UI components are hand-written in the shadcn/ui style** (`apps/web/src/components/ui.tsx`) rather than generated by the shadcn CLI, whose registry isn't reachable from the cloud session; same Tailwind approach, no Radix dependency needed so far.
 - **`cacheComponents` is off** in `next.config.ts`: every dashboard page is per-user and dynamic.
-- **Mobile ID reading falls back gracefully:** where ML Kit isn't available (Expo Go, web) the reading is null, which the server treats as unreadable (retake, then staff review).
+- **Superseded 2026-12-23 (ML Kit removed).** Mobile ID reading falls back gracefully: where ML Kit isn't available (Expo Go, web) the reading is null, which the server treats as unreadable (retake, then staff review).
 - **Supabase nested selects:** very long embedded select strings make supabase-js types collapse to `never`; split them into several queries (see `apps/mobile/src/app/reservation/[id].tsx`).
 - **E2E tests refuse to run against a non-local Supabase** (`apps/web/e2e/env.ts`); they create and delete `barkode-test-*` accounts.
 - **Branded emails: only the two barKode sends** (user's instruction 2026-12-20): sign-up confirmation (link → dashboard `/welcome`) and password reset (link → `/reset-password`, which handles both the app's implicit-flow hash and the dashboard's PKCE `?code=`). Source: `scripts/build-email-templates.py` → `supabase/templates/*.html` + `auth-email-config.json`; the local stack uses them via `config.jsonc`. Invite, magic link, email change, reauthentication and the security notices keep Supabase defaults because barKode never triggers them.
@@ -101,7 +125,7 @@ intentional definer-RPC WARNs (each now also checks the caller's company) plus `
 - **Multi-company (user, 2026-12-20):** the plan assumed one operator; barKode now serves many. Companies self-register (company name unique, case-insensitive); the registering user becomes its admin. Staff/admins have exactly one `company_id` (check constraint), passengers none. Catalog tables (vessels, classes, discount types, routes, trips) are publicly readable so the app lists every company's trips, but writes, tickets, reservations, travelers, ID checks, manifests and analytics are scoped to `private.my_company()`. **Ports are shared** across companies (any admin may add one; none may edit or delete). Travelers store a `discount_code` instead of a company-specific discount id; pricing resolves it against the trip's company. Staff see a passenger's travelers and ID checks only once they have a ticket with their company, so the ID review queue is per company. A company's standard fare types can only be deleted together with the company. The ESP32 counter filters by `COMPANY_ID` as well as port.
 - **Model team (user, 2026-12-22):** Sonnet leads (`model`), the `helper` agent runs on Haiku, Opus advises (`advisorModel: "opus"` and the read-only `senior-advisor` agent). The user named "Opus 5.6", which doesn't exist yet; the `opus` alias follows the newest Opus. The "My Projects" environment's setup script writes the same into `~/.claude` (settings, agents, a CLAUDE.md rule) for every fresh cloud session.
 - **Brand "Sea glass" (user, 2026-12-22):** passenger app restyled after the user's reference (ticket cards with big port names, route line with sailing time, boarding pass with perforated QR stub, Upcoming/Past, From/To search with swap); new "module hull" logo (ferry built from QR modules, user picked it over the finder-cabin concept); light only, no dark colours (ocean blue `#0A6CD1` on white/pale sea); primary buttons solid blue with a soft shadow. Dashboard and emails share the palette. Port codes (like airport codes) were not added: they would need a schema change; short port names are shown big instead. First app tab renamed "Book". See `DESIGN.md`, `.design/barkode-barko/`.
-- **Open questions** were sent to the user on 2026-12-20. Until answered, these planned defaults apply: LED counter; pay at the booth; reservations expire 30 min before departure; Expo; USB keyboard-mode scanner; placeholder seed data; suspension at 3 mismatches (a mismatch re-prices but doesn't cancel); valid IDs PhilSys, driver's license, passport, UMID, postal, voter's, school, senior citizen and PWD IDs.
+- **Open questions** were sent to the user on 2026-12-20. Until answered, these planned defaults apply: LED counter; pay at the booth; reservations expire 30 min before departure; Expo; USB keyboard-mode scanner; placeholder seed data; (mismatch suspension removed 2026-12-23); valid IDs PhilSys, driver's license, passport, UMID, postal, voter's, school, senior citizen and PWD IDs.
 
 ## Environment notes (Claude cloud sessions)
 
@@ -157,3 +181,4 @@ intentional definer-RPC WARNs (each now also checks the caller's company) plus `
 - 2026-12-23: Owner: **company branches** with province, city/municipality and ZIP; the app shows only sailings handled by a branch in the passenger's own city or municipality, and nothing otherwise. Branches link to routes (`branch_routes`); registration creates the first; dashboard `/admin/branches`. Location from GPS (approximate only, `expo-location`) or picked by hand; barKode never receives or stores coordinates (Android's own geocoder names them). A detected place refreshes on launch and on return; a picked one stays. Places: generated `packages/shared/src/places-data.ts`. `@react-native-ml-kit/text-recognition` removed. Fingerprint now `8e1864dd…`: **needs a new APK**; the old build gets no more updates. Filtering is in the app only, so older apps still see every trip. Migration `20261223000600`, **live** (owner approved), with the four Sample Ferry Lines branches added on hosted (Batangas City, Calapan City, Matnog, Allen).
 - 2026-12-23: Preview APK `ba73aa4f` (fingerprint `8e1864dd…`, channel `preview`) replaces `d427e6c8`: https://expo.dev/artifacts/eas/wOSh5G1GQm8Z0i8WMt29LMrlZeHsEoUphQfp_0NbFTc.apk (expires 2027-01-06). Dashboard deployed, CI green. GPS detection not yet tried on a phone.
 - 2026-12-23: Owner: the app couldn't get their location. Cause not yet known. Published an update that retries, offers network location, reads the full address line, and shows the reason (including the names the phone returned).
+- 2026-12-23: The location update did not fix detection. The owner paused mobile testing to continue in a new session; handoff written at the top of this file.
