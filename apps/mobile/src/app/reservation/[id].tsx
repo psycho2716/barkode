@@ -23,7 +23,14 @@ export default function ReservationScreen() {
       supabase.from("tickets").select("id, full_name, age, fare_centavos, free_with_vehicle, status, class:accommodation_classes(name), discount:discount_types(name, code)").eq("reservation_id", id).order("created_at"),
       supabase.from("reservation_services").select("name, quantity, plate_number, price_centavos, driver_ticket_id").eq("reservation_id", id),
     ]);
-    return { ...must(reservation), tickets: must(tickets), reservation_services: must(services) };
+    const found = must(reservation);
+    // The branch that handles this sailing, to know where to go or call.
+    const { data: branches } = await supabase
+      .from("company_branches")
+      .select("name, address, municipality, province, phone, branch_routes!inner(route_id)")
+      .eq("company_id", found.company_id)
+      .eq("branch_routes.route_id", found.trip!.route_id);
+    return { ...found, branch: branches?.[0] ?? null, tickets: must(tickets), reservation_services: must(services) };
   }, [id]);
   const [token, setToken] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -108,6 +115,11 @@ export default function ReservationScreen() {
           ) : null}
           {data.trip.status !== "scheduled" ? <View style={{ alignSelf: "center" }}><Status status={data.trip.status} /></View> : null}
           <T muted size={13} style={{ textAlign: "center" }}>{data.trip.vessel?.name} · {data.company?.name}{data.company?.contact_phone ? ` · ${data.company.contact_phone}` : ""}</T>
+          {data.branch ? (
+            <T muted size={13} style={{ textAlign: "center" }}>
+              {data.branch.name}: {[data.branch.address, data.branch.municipality, data.branch.province].filter(Boolean).join(", ")}{data.branch.phone ? ` · ${data.branch.phone}` : ""}
+            </T>
+          ) : null}
         </View>
       ) : null}
 

@@ -37,10 +37,11 @@ function RootStack() {
       </Stack.Protected>
       <Stack.Protected guard={!!session}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack.Screen name="location" options={{ title: "Your location", presentation: "modal" }} />
         <Stack.Screen name="trip/[id]" options={{ title: "Reserve" }} />
         <Stack.Screen name="reservation/[id]" options={{ title: "Reservation" }} />
         <Stack.Screen name="traveler/[id]" options={{ title: "Traveler" }} />
-        <Stack.Screen name="traveler/verify/[id]" options={{ title: "Verify ID" }} />
+        <Stack.Screen name="traveler/verify/[id]" options={{ title: "ID photo" }} />
       </Stack.Protected>
     </Stack>
   );

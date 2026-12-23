@@ -19,7 +19,12 @@
       "predictiveBackGestureEnabled": false,
       "package": "ph.barkode.app",
       "permissions": [
-        "android.permission.CAMERA"
+        "android.permission.CAMERA",
+        "android.permission.ACCESS_COARSE_LOCATION"
+      ],
+      "blockedPermissions": [
+        "android.permission.ACCESS_FINE_LOCATION",
+        "android.permission.ACCESS_BACKGROUND_LOCATION"
       ]
     },
     "web": {
@@ -31,7 +36,7 @@
       [
         "expo-image-picker",
         {
-          "cameraPermission": "barKode uses the camera to photograph travelers' valid IDs, so discounts can be verified.",
+          "cameraPermission": "barKode uses the camera to photograph travelers' valid IDs for the booth staff.",
           "photosPermission": "barKode lets you pick a photo of a valid ID."
         }
       ],
@@ -48,7 +53,16 @@
           }
         }
       ],
-      "expo-font"
+      "expo-font",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "barKode uses your location to show ferry branches in your city or municipality.",
+          "locationAlwaysAndWhenInUsePermission": false,
+          "locationAlwaysPermission": false,
+          "motionUsagePermission": false
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true
