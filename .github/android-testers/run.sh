@@ -3,6 +3,6 @@
 # $1: folder for the screenshots
 set -euo pipefail
 adb wait-for-device
-adb install -r -g apps/mobile/android/app/build/outputs/apk/release/app-release.apk
+adb install -r -g "$RUNNER_TEMP/app.apk"
 adb emu geo fix 121.0583 13.7565
 python3 .github/android-testers/journey.py .testers "${1:-android-test-results}"
