@@ -416,4 +416,26 @@ select pg_temp.fails(format('select public.create_walk_in(%L, %L, %L)', :'trip_i
   json_build_array(json_build_object('full_name', 'No Driver', 'age', 30, 'class_id', :'eco')),
   json_build_array(json_build_object('service_rate_id', :'moto', 'plate_number', 'F1'))), 'walk-in without a driver');
 
+-- ------------------------------------------------------------ branches
+select pg_temp.act_as(null);
+select pg_temp.ok((select count(*) from public.company_branches) = 4 and (select count(*) from public.branch_routes) = 4, 'public reads branches');
+select pg_temp.fails($$delete from public.branch_routes$$, 'anon unlinks');
+select pg_temp.as_postgres();
+insert into auth.users (id, instance_id, aud, role, email, raw_user_meta_data, created_at, updated_at)
+values ('a0000000-0000-4000-8000-000000000009', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
+  'barkode-test-branch@example.com', '{"full_name":"B Admin","company":{"name":"Branch Test Lines","province_code":"1705200000",
+  "province":"Oriental Mindoro","municipality_code":"1705205000","municipality":"Calapan City","zip_code":"5200"}}', now(), now()),
+  ('a0000000-0000-4000-8000-000000000010', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
+  'barkode-test-nobranch@example.com', '{"full_name":"N Admin","company":{"name":"No Branch Lines"}}', now(), now());
+select pg_temp.ok((select count(*) from public.company_branches b join public.companies c on c.id = b.company_id
+  where c.name = 'Branch Test Lines' and b.name = 'Main office') = 1, 'registration makes the first branch');
+select pg_temp.ok((select count(*) from public.companies where name = 'No Branch Lines') = 1, 'registration works without a location');
+select id as other_branch from public.company_branches where name = 'Main office' \gset
+select id as our_branch from public.company_branches where name = 'Calapan branch' \gset
+select pg_temp.act_as('a0000000-0000-4000-8000-000000000009');
+update public.company_branches set zip_code = '9999' where id = :'our_branch';
+select pg_temp.ok((select zip_code from public.company_branches where id = :'our_branch') = '5200', 'another company cannot edit');
+select pg_temp.fails(format('insert into public.branch_routes values (%L, %L)', :'other_branch', :'route_id'), 'link another company''s route');
+select pg_temp.fails(format('insert into public.branch_routes values (%L, %L)', :'our_branch', :'route_id'), 'link to another company''s branch');
+
 rollback;

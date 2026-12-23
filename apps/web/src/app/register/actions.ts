@@ -2,7 +2,8 @@
 
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { companyRegistrationInput } from "@barkode/shared";
+import { branchInput, companyRegistrationInput } from "@barkode/shared";
+import { placeNames } from "@barkode/shared/places";
 import { fail, ok, str, type ActionResult } from "@/lib/actions";
 import { createClient } from "@/lib/supabase/server";
 
@@ -20,6 +21,15 @@ export async function registerCompany(_prev: ActionResult, form: FormData): Prom
   if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? "Check the form.");
   const input = parsed.data;
   if (form.get("password") !== form.get("confirm_password")) return fail("The passwords don't match.");
+
+  const place = branchInput.pick({ provinceCode: true, municipalityCode: true, zipCode: true }).safeParse({
+    provinceCode: str(form, "province_code") ?? "",
+    municipalityCode: str(form, "municipality_code") ?? "",
+    zipCode: str(form, "zip_code") ?? "",
+  });
+  if (!place.success) return fail(place.error.issues[0]?.message ?? "Check the form.");
+  const names = placeNames(place.data);
+  if (!names) return fail("Choose the province, then the city or municipality.");
 
   const supabase = await createClient();
   const { data: available } = await supabase.rpc("company_name_available", { p_name: input.companyName });
@@ -39,6 +49,11 @@ export async function registerCompany(_prev: ActionResult, form: FormData): Prom
           registration_no: input.registrationNo ?? null,
           contact_phone: input.companyPhone ?? null,
           address: input.address,
+          province_code: place.data.provinceCode,
+          province: names.province,
+          municipality_code: place.data.municipalityCode,
+          municipality: names.municipality,
+          zip_code: place.data.zipCode,
         },
       },
     },

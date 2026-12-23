@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ActionForm } from "@/components/action-form";
 import { AuthShell } from "@/components/auth-shell";
+import { PlacePicker } from "@/components/place-picker";
 import { Button, Field, Input } from "@/components/ui";
 import { registerCompany } from "./actions";
 
@@ -26,7 +27,9 @@ export default function RegisterPage() {
               <Input name="company_phone" type="tel" autoComplete="tel" maxLength={30} />
             </Field>
           </div>
-          <Field label="Office address"><Input name="address" autoComplete="street-address" required minLength={5} maxLength={300} /></Field>
+          <Field label="Office address" hint="Street and barangay."><Input name="address" autoComplete="street-address" required minLength={5} maxLength={300} /></Field>
+          <PlacePicker />
+          <Field label="ZIP code"><Input name="zip_code" inputMode="numeric" autoComplete="postal-code" pattern="\d{4}" maxLength={4} required className="w-32" /></Field>
         </fieldset>
         <fieldset className="mt-4 flex flex-col gap-4 border-t border-line pt-6">
           <legend className="sr-only">Your admin account</legend>

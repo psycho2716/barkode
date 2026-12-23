@@ -45,6 +45,17 @@ export const reservationInput = z.object({
 });
 export type ReservationInput = z.infer<typeof reservationInput>;
 
+/** Where a company branch is. Codes come from the PSGC list in "./places". */
+export const branchInput = z.object({
+  name: z.string().trim().min(2, "Enter the branch name").max(120),
+  provinceCode: z.string().regex(/^\d{10}$/, "Choose the province"),
+  municipalityCode: z.string().regex(/^\d{10}$/, "Choose the city or municipality"),
+  zipCode: z.string().trim().regex(/^\d{4}$/, "Enter the 4-digit ZIP code"),
+  address: z.string().trim().max(300).optional(),
+  phone: z.string().trim().max(30).optional(),
+});
+export type BranchInput = z.infer<typeof branchInput>;
+
 /** A ferry company registering itself on the dashboard, with its first admin account. */
 export const companyRegistrationInput = z.object({
   companyName: z.string().trim().min(2, "Enter the company name").max(120),

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import {
+import { MapPin,
   BarChart3,
   Building2,
   CalendarClock,
@@ -30,6 +30,7 @@ const adminLinks: NavLink[] = [
   { href: "/admin/fleet", label: "Vessels & classes", icon: Ship },
   { href: "/admin/discounts", label: "Discounts", icon: Percent },
   { href: "/admin/accounts", label: "Accounts", icon: Users },
+  { href: "/admin/branches", label: "Branches", icon: MapPin },
   { href: "/admin/company", label: "Company", icon: Building2 },
 ];
 

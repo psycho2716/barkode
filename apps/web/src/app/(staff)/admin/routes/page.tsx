@@ -12,7 +12,7 @@ export default async function RoutesPage({ searchParams }: PageProps<"/admin/rou
   const { companyId } = await requireAdmin();
   const { route: routeParam } = await searchParams;
   const supabase = await createClient();
-  const [{ data: ports }, { data: routes }, { data: classes }, { data: fares }, { data: services }] = await Promise.all([
+  const [{ data: ports }, { data: routes }, { data: classes }, { data: fares }, { data: services }, { data: links }] = await Promise.all([
     supabase.from("ports").select("*").order("name"),
     supabase
       .from("routes")
@@ -22,6 +22,7 @@ export default async function RoutesPage({ searchParams }: PageProps<"/admin/rou
     supabase.from("accommodation_classes").select("*").eq("company_id", companyId).order("sort_order"),
     supabase.from("fares").select("*, route:routes!inner(company_id)").eq("route.company_id", companyId),
     supabase.from("service_rates").select("*, route:routes!inner(company_id)").eq("route.company_id", companyId).order("price_centavos"),
+    supabase.from("branch_routes").select("route_id, branch:company_branches!inner(company_id, active)").eq("branch.company_id", companyId).eq("branch.active", true),
   ]);
   const selected = routes?.find((r) => r.id === routeParam) ?? routes?.[0];
   const fareOf = (routeId: string, classId: string) =>
@@ -102,6 +103,11 @@ export default async function RoutesPage({ searchParams }: PageProps<"/admin/rou
               </form>
             }
           >
+            {!links?.some((l) => l.route_id === r.id) && (
+              <p className="mb-4 rounded-md bg-warn-soft px-3 py-2 text-sm text-warn">
+                Hidden from passengers: no open branch handles this route. <a href="/admin/branches" className="font-medium underline">Set up branches</a>
+              </p>
+            )}
             <div className="grid grid-cols-1 gap-6 [&>*]:min-w-0 lg:grid-cols-2">
               <div>
                 <h3 className="mb-2 text-sm font-semibold">Fares per passenger</h3>

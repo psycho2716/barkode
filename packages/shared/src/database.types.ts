@@ -25,6 +25,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"branch_routes": {
+                  Row: {
+                    "branch_id": string,"route_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "branch_id": string,"route_id": string
+                  }
+                  Update: {
+                    "branch_id"?: string,"route_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "branch_routes_branch_id_fkey"
+      columns: ["branch_id"]
+isOneToOne: false
+      referencedRelation: "company_branches"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "branch_routes_route_id_fkey"
+      columns: ["route_id"]
+isOneToOne: false
+      referencedRelation: "routes"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"companies": {
                   Row: {
                     "address": string | null,"contact_email": string,"contact_phone": string | null,"created_at": string,"created_by": string | null,"id": string,"name": string,"registration_no": string | null,"updated_at": string
@@ -38,6 +64,26 @@ isOneToOne: false
                   }
                   Relationships: [
                     
+                  ]
+                },"company_branches": {
+                  Row: {
+                    "active": boolean,"address": string | null,"company_id": string,"created_at": string,"id": string,"municipality": string,"municipality_code": string,"name": string,"phone": string | null,"province": string,"province_code": string,"updated_at": string,"zip_code": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "active"?: boolean,"address"?: string | null,"company_id": string,"created_at"?: string,"id"?: string,"municipality": string,"municipality_code": string,"name": string,"phone"?: string | null,"province": string,"province_code": string,"updated_at"?: string,"zip_code": string
+                  }
+                  Update: {
+                    "active"?: boolean,"address"?: string | null,"company_id"?: string,"created_at"?: string,"id"?: string,"municipality"?: string,"municipality_code"?: string,"name"?: string,"phone"?: string | null,"province"?: string,"province_code"?: string,"updated_at"?: string,"zip_code"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "company_branches_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    }
                   ]
                 },"discount_types": {
                   Row: {
@@ -255,14 +301,14 @@ isOneToOne: false
                   ]
                 },"service_rates": {
                   Row: {
-                    "free_passengers": number,"active": boolean,"id": string,"name": string,"needs_driver": boolean,"needs_plate_number": boolean,"price_centavos": number,"route_id": string,"updated_at": string
+                    "active": boolean,"free_passengers": number,"id": string,"name": string,"needs_driver": boolean,"needs_plate_number": boolean,"price_centavos": number,"route_id": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "free_passengers"?: number,"active"?: boolean,"id"?: string,"name": string,"needs_driver"?: boolean,"needs_plate_number"?: boolean,"price_centavos": number,"route_id": string,"updated_at"?: string
+                    "active"?: boolean,"free_passengers"?: number,"id"?: string,"name": string,"needs_driver"?: boolean,"needs_plate_number"?: boolean,"price_centavos": number,"route_id": string,"updated_at"?: string
                   }
                   Update: {
-                    "free_passengers"?: number,"active"?: boolean,"id"?: string,"name"?: string,"needs_driver"?: boolean,"needs_plate_number"?: boolean,"price_centavos"?: number,"route_id"?: string,"updated_at"?: string
+                    "active"?: boolean,"free_passengers"?: number,"id"?: string,"name"?: string,"needs_driver"?: boolean,"needs_plate_number"?: boolean,"price_centavos"?: number,"route_id"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -275,14 +321,14 @@ isOneToOne: false
                   ]
                 },"tickets": {
                   Row: {
-                    "free_with_vehicle": boolean,"address": string,"age": number,"boarded_at": string | null,"boarded_by": string | null,"class_id": string,"company_id": string,"contact_number": string | null,"created_at": string,"discount_type_id": string,"edited_at": string | null,"edited_by": string | null,"entered_by": string | null,"fare_centavos": number,"discount_rejected_at": string | null,"discount_rejected_by": string | null,"rejected_discount_type_id": string | null,"full_name": string,"id": string,"issued_at": string | null,"issued_by": string | null,"reservation_id": string,"status": Database["public"]['Enums']["ticket_status"],"traveler_id": string | null,"trip_id": string,"updated_at": string
+                    "address": string,"age": number,"boarded_at": string | null,"boarded_by": string | null,"class_id": string,"company_id": string,"contact_number": string | null,"created_at": string,"discount_rejected_at": string | null,"discount_rejected_by": string | null,"discount_type_id": string,"edited_at": string | null,"edited_by": string | null,"entered_by": string | null,"fare_centavos": number,"free_with_vehicle": boolean,"full_name": string,"id": string,"issued_at": string | null,"issued_by": string | null,"rejected_discount_type_id": string | null,"reservation_id": string,"status": Database["public"]['Enums']["ticket_status"],"traveler_id": string | null,"trip_id": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "free_with_vehicle"?: boolean,"address"?: string,"age": number,"boarded_at"?: string | null,"boarded_by"?: string | null,"class_id": string,"company_id": string,"contact_number"?: string | null,"created_at"?: string,"discount_type_id": string,"edited_at"?: string | null,"edited_by"?: string | null,"entered_by"?: string | null,"fare_centavos": number,"discount_rejected_at": string | null,"discount_rejected_by": string | null,"rejected_discount_type_id": string | null,"full_name": string,"id"?: string,"issued_at"?: string | null,"issued_by"?: string | null,"reservation_id": string,"status"?: Database["public"]['Enums']["ticket_status"],"traveler_id"?: string | null,"trip_id": string,"updated_at"?: string
+                    "address"?: string,"age": number,"boarded_at"?: string | null,"boarded_by"?: string | null,"class_id": string,"company_id": string,"contact_number"?: string | null,"created_at"?: string,"discount_rejected_at"?: string | null,"discount_rejected_by"?: string | null,"discount_type_id": string,"edited_at"?: string | null,"edited_by"?: string | null,"entered_by"?: string | null,"fare_centavos": number,"free_with_vehicle"?: boolean,"full_name": string,"id"?: string,"issued_at"?: string | null,"issued_by"?: string | null,"rejected_discount_type_id"?: string | null,"reservation_id": string,"status"?: Database["public"]['Enums']["ticket_status"],"traveler_id"?: string | null,"trip_id": string,"updated_at"?: string
                   }
                   Update: {
-                    "free_with_vehicle"?: boolean,"address"?: string,"age"?: number,"boarded_at"?: string | null,"boarded_by"?: string | null,"class_id"?: string,"company_id"?: string,"contact_number"?: string | null,"created_at"?: string,"discount_type_id"?: string,"edited_at"?: string | null,"edited_by"?: string | null,"entered_by"?: string | null,"fare_centavos"?: number,"discount_rejected_at"?: string | null,"discount_rejected_by"?: string | null,"rejected_discount_type_id"?: string | null,"full_name"?: string,"id"?: string,"issued_at"?: string | null,"issued_by"?: string | null,"reservation_id"?: string,"status"?: Database["public"]['Enums']["ticket_status"],"traveler_id"?: string | null,"trip_id"?: string,"updated_at"?: string
+                    "address"?: string,"age"?: number,"boarded_at"?: string | null,"boarded_by"?: string | null,"class_id"?: string,"company_id"?: string,"contact_number"?: string | null,"created_at"?: string,"discount_rejected_at"?: string | null,"discount_rejected_by"?: string | null,"discount_type_id"?: string,"edited_at"?: string | null,"edited_by"?: string | null,"entered_by"?: string | null,"fare_centavos"?: number,"free_with_vehicle"?: boolean,"full_name"?: string,"id"?: string,"issued_at"?: string | null,"issued_by"?: string | null,"rejected_discount_type_id"?: string | null,"reservation_id"?: string,"status"?: Database["public"]['Enums']["ticket_status"],"traveler_id"?: string | null,"trip_id"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {

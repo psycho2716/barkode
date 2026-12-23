@@ -34,10 +34,16 @@ export async function addRoute(_p: ActionResult, form: FormData): Promise<Action
   if (!origin || !destination) return fail("Pick both ports.");
   if (origin === destination) return fail("Origin and destination must differ.");
   if (!Number.isInteger(duration) || duration <= 0) return fail("Enter the duration in minutes.");
-  const { error } = await (await db())
+  const { supabase, companyId } = await dbWithCompany();
+  const { data: route, error } = await supabase
     .from("routes")
-    .insert({ origin_port_id: origin, destination_port_id: destination, duration_min: duration });
+    .insert({ origin_port_id: origin, destination_port_id: destination, duration_min: duration })
+    .select("id")
+    .single();
   if (error) return fail(error);
+  // With one open branch there is no choice to make: it handles the new route.
+  const { data: branches } = await supabase.from("company_branches").select("id").eq("company_id", companyId).eq("active", true);
+  if (branches?.length === 1) await supabase.from("branch_routes").insert({ branch_id: branches[0]!.id, route_id: route.id });
   revalidatePath("/admin/routes");
   return ok("Route added. Set its fares and services below.");
 }

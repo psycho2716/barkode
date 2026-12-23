@@ -69,6 +69,20 @@ insert into public.discount_types (company_id, code, name, percent, requires_id,
   ('5a3b1e00-0000-4000-8000-000000000001', 'pwd', 'Person with disability', 20, true, null, 'pwd_id', 4)
 on conflict (company_id, code) do nothing;
 
+-- A branch at each port, handling the sailings that leave from it.
+insert into public.company_branches (company_id, name, province_code, province, municipality_code, municipality, zip_code, address)
+values
+  ('5a3b1e00-0000-4000-8000-000000000001', 'Batangas branch', '0401000000', 'Batangas', '0401005000', 'Batangas City', '4200', 'Batangas Port'),
+  ('5a3b1e00-0000-4000-8000-000000000001', 'Calapan branch', '1705200000', 'Oriental Mindoro', '1705205000', 'Calapan City', '5200', 'Calapan Port'),
+  ('5a3b1e00-0000-4000-8000-000000000001', 'Matnog branch', '0506200000', 'Sorsogon', '0506212000', 'Matnog', '4708', 'Matnog Port'),
+  ('5a3b1e00-0000-4000-8000-000000000001', 'Allen branch', '0804800000', 'Northern Samar', '0804801000', 'Allen', '6405', 'Allen Port')
+on conflict (company_id, name) do nothing;
+insert into public.branch_routes (branch_id, route_id)
+select b.id, r.id from public.company_branches b
+join public.ports p on p.name = b.address
+join public.routes r on r.company_id = b.company_id and r.origin_port_id = p.id
+on conflict do nothing;
+
 -- Vehicle and cargo rates per route.
 insert into public.service_rates (route_id, name, price_centavos, needs_plate_number, free_passengers, needs_driver)
 select rt.id, s.name, s.price, s.plate, s.free, true
