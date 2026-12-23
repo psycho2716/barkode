@@ -20,7 +20,7 @@ export default function ReservationScreen() {
         .select("*, company:companies(name, contact_phone), trip:trips(id, route_id, departs_at, status, vessel:vessels(name), route:routes(duration_min, origin:ports!routes_origin_port_id_fkey(name), destination:ports!routes_destination_port_id_fkey(name)))")
         .eq("id", id)
         .single(),
-      supabase.from("tickets").select("id, full_name, age, fare_centavos, status, class:accommodation_classes(name), discount:discount_types(name, code)").eq("reservation_id", id).order("created_at"),
+      supabase.from("tickets").select("id, full_name, age, fare_centavos, free_with_vehicle, status, class:accommodation_classes(name), discount:discount_types(name, code)").eq("reservation_id", id).order("created_at"),
       supabase.from("reservation_services").select("name, quantity, plate_number, price_centavos").eq("reservation_id", id),
     ]);
     return { ...must(reservation), tickets: must(tickets), reservation_services: must(services) };
@@ -122,7 +122,7 @@ export default function ReservationScreen() {
           <View key={t.id} style={{ flexDirection: "row", justifyContent: "space-between", gap: 8 }}>
             <View style={{ flex: 1 }}>
               <T>{t.full_name}</T>
-              <T muted size={13}>{t.class?.name} · {t.discount?.name} · age {t.age}</T>
+              <T muted size={13}>{t.class?.name} · {t.discount?.name} · age {t.age}{t.free_with_vehicle ? " · Free with vehicle" : ""}</T>
             </View>
             <View style={{ alignItems: "flex-end", gap: 2 }}>
               <T>{formatPeso(t.fare_centavos)}</T>

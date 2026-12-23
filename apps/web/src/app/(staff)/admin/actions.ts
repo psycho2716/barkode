@@ -77,16 +77,24 @@ export async function saveFares(_p: ActionResult, form: FormData): Promise<Actio
   return ok("Fares saved.");
 }
 
+function freePassengers(form: FormData): number | null {
+  const n = Number(str(form, "free_passengers") || "0");
+  return Number.isInteger(n) && n >= 0 && n <= 10 ? n : null;
+}
+
 export async function addService(_p: ActionResult, form: FormData): Promise<ActionResult> {
   const routeId = str(form, "route_id");
   const name = str(form, "name");
   const price = pesosToCentavos(str(form, "price"));
+  const free = freePassengers(form);
   if (!routeId || !name || price === null) return fail("Enter the service name and price.");
+  if (free === null) return fail("Free passengers must be a whole number from 0 to 10.");
   const { error } = await (await db()).from("service_rates").insert({
     route_id: routeId,
     name,
     price_centavos: price,
     needs_plate_number: form.get("needs_plate_number") === "on",
+    free_passengers: free,
   });
   if (error) return fail(error);
   revalidatePath("/admin/routes");
@@ -96,10 +104,12 @@ export async function addService(_p: ActionResult, form: FormData): Promise<Acti
 export async function updateService(_p: ActionResult, form: FormData): Promise<ActionResult> {
   const id = str(form, "id");
   const price = pesosToCentavos(str(form, "price"));
+  const free = freePassengers(form);
   if (!id || price === null) return fail("Enter a price.");
+  if (free === null) return fail("Free passengers must be a whole number from 0 to 10.");
   const { error } = await (await db())
     .from("service_rates")
-    .update({ price_centavos: price, active: form.get("active") === "on" })
+    .update({ price_centavos: price, free_passengers: free, active: form.get("active") === "on" })
     .eq("id", id);
   if (error) return fail(error);
   revalidatePath("/admin/routes");

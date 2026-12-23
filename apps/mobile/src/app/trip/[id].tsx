@@ -9,7 +9,7 @@ import { errorText, supabase } from "@/lib/supabase";
 import { fonts, useColors } from "@/lib/theme";
 
 interface Quote {
-  passengers: { traveler_id: string; fare: number; base_fare: number; discount_code: string; dropped_reason: string | null }[];
+  passengers: { traveler_id: string; fare: number; base_fare: number; discount_code: string; dropped_reason: string | null; free_with_vehicle?: boolean }[];
   total: number;
 }
 interface ServiceLine { serviceRateId: string; quantity: string; plate: string }
@@ -23,7 +23,7 @@ function useReserveData(id: string, from: string | undefined) {
       supabase.from("trip_availability").select("class_id, seats_left").eq("trip_id", id),
       supabase.from("fares").select("class_id, price_centavos").eq("route_id", trip.route_id),
       supabase.from("travelers").select("*").order("is_account_holder", { ascending: false }).order("created_at"),
-      supabase.from("service_rates").select("id, name, price_centavos, needs_plate_number").eq("route_id", trip.route_id).eq("active", true).order("price_centavos"),
+      supabase.from("service_rates").select("id, name, price_centavos, needs_plate_number, free_passengers").eq("route_id", trip.route_id).eq("active", true).order("price_centavos"),
       supabase.from("accommodation_classes").select("id, name").eq("company_id", trip.company_id).order("sort_order"),
       supabase.from("discount_types").select("id, name, code, percent").eq("company_id", trip.company_id),
       from
@@ -150,6 +150,7 @@ function ReserveForm({ id, data, loading, refresh, suspended }: { id: string; da
               <>
                 <Choice value={chosen[tr.id] ?? ""} onChange={(v) => setChosen((all) => ({ ...all, [tr.id]: v }))} options={classOptions} />
                 {q ? <T>{formatPeso(q.fare)}{q.fare < q.base_fare ? `  (was ${formatPeso(q.base_fare)})` : ""}</T> : null}
+                {q?.free_with_vehicle ? <T muted size={13}>Free with your vehicle. An upgraded class costs the difference.</T> : null}
                 {q?.dropped_reason ? <T muted size={13}>Regular fare: {q.dropped_reason}. It updates automatically once the ID is verified.</T> : null}
               </>
             ) : null}
@@ -160,11 +161,12 @@ function ReserveForm({ id, data, loading, refresh, suspended }: { id: string; da
       {data.services.length > 0 ? (
         <>
           <T bold size={18}>Vehicles and cargo</T>
+          <T muted size={13}>Vehicles include free passengers, given to the travelers you selected first. Select the driver first.</T>
           {services.map((s, i) => {
             const rate = data.services.find((r) => r.id === s.serviceRateId);
             return (
               <Card key={i}>
-                <Choice value={s.serviceRateId} onChange={(v) => setServices(services.map((x, j) => (j === i ? { ...x, serviceRateId: v } : x)))} options={data.services.map((r) => ({ value: r.id, label: `${r.name} ${formatPeso(r.price_centavos)}` }))} />
+                <Choice value={s.serviceRateId} onChange={(v) => setServices(services.map((x, j) => (j === i ? { ...x, serviceRateId: v } : x)))} options={data.services.map((r) => ({ value: r.id, label: `${r.name} ${formatPeso(r.price_centavos)}${r.free_passengers ? ` · ${r.free_passengers} free` : ""}` }))} />
                 {rate?.needs_plate_number ? <Field label="Plate number" value={s.plate} onChangeText={(v) => setServices(services.map((x, j) => (j === i ? { ...x, plate: v.toUpperCase() } : x)))} autoCapitalize="characters" /> : null}
                 <Button title="Remove" variant="secondary" onPress={() => setServices(services.filter((_, j) => j !== i))} />
               </Card>

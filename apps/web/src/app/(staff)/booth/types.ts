@@ -8,6 +8,7 @@ export interface ScanTicket {
   discount: string;
   discount_code: string;
   fare: number;
+  free_with_vehicle: boolean;
   status: string;
   traveler_id: string | null;
   id_status: string | null;

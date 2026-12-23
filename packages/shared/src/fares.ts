@@ -106,6 +106,20 @@ export interface ServiceLine {
   quantity: number;
 }
 
+/** How many passengers ride free: each vehicle's free places times its quantity. */
+export function freePassengerSlots(vehicles: readonly { freePassengers: number; quantity: number }[]): number {
+  return vehicles.reduce((n, v) => n + v.freePassengers * v.quantity, 0);
+}
+
+/**
+ * Fare for a passenger who rides with a vehicle: waived up to the cheapest class on the trip (at the same
+ * discount), so an upgrade costs only the difference.
+ */
+export function fareWithVehicle(fareCentavos: number, cheapestBaseCentavos: number, discountPercent: number): number {
+  assertCentavos(fareCentavos);
+  return Math.max(0, fareCentavos - applyDiscount(cheapestBaseCentavos, discountPercent));
+}
+
 /** Reservation total: every ticket fare plus every service line. */
 export function reservationTotal(fares: readonly number[], services: readonly ServiceLine[]): number {
   let total = 0;

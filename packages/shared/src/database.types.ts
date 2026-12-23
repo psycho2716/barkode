@@ -255,14 +255,14 @@ isOneToOne: false
                   ]
                 },"service_rates": {
                   Row: {
-                    "active": boolean,"id": string,"name": string,"needs_plate_number": boolean,"price_centavos": number,"route_id": string,"updated_at": string
+                    "free_passengers": number,"active": boolean,"id": string,"name": string,"needs_plate_number": boolean,"price_centavos": number,"route_id": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "active"?: boolean,"id"?: string,"name": string,"needs_plate_number"?: boolean,"price_centavos": number,"route_id": string,"updated_at"?: string
+                    "free_passengers"?: number,"active"?: boolean,"id"?: string,"name": string,"needs_plate_number"?: boolean,"price_centavos": number,"route_id": string,"updated_at"?: string
                   }
                   Update: {
-                    "active"?: boolean,"id"?: string,"name"?: string,"needs_plate_number"?: boolean,"price_centavos"?: number,"route_id"?: string,"updated_at"?: string
+                    "free_passengers"?: number,"active"?: boolean,"id"?: string,"name"?: string,"needs_plate_number"?: boolean,"price_centavos"?: number,"route_id"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -275,14 +275,14 @@ isOneToOne: false
                   ]
                 },"tickets": {
                   Row: {
-                    "address": string,"age": number,"boarded_at": string | null,"boarded_by": string | null,"class_id": string,"company_id": string,"contact_number": string | null,"created_at": string,"discount_type_id": string,"entered_by": string | null,"fare_centavos": number,"full_name": string,"id": string,"issued_at": string | null,"issued_by": string | null,"reservation_id": string,"status": Database["public"]['Enums']["ticket_status"],"traveler_id": string | null,"trip_id": string,"updated_at": string
+                    "free_with_vehicle": boolean,"address": string,"age": number,"boarded_at": string | null,"boarded_by": string | null,"class_id": string,"company_id": string,"contact_number": string | null,"created_at": string,"discount_type_id": string,"entered_by": string | null,"fare_centavos": number,"full_name": string,"id": string,"issued_at": string | null,"issued_by": string | null,"reservation_id": string,"status": Database["public"]['Enums']["ticket_status"],"traveler_id": string | null,"trip_id": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "address"?: string,"age": number,"boarded_at"?: string | null,"boarded_by"?: string | null,"class_id": string,"company_id": string,"contact_number"?: string | null,"created_at"?: string,"discount_type_id": string,"entered_by"?: string | null,"fare_centavos": number,"full_name": string,"id"?: string,"issued_at"?: string | null,"issued_by"?: string | null,"reservation_id": string,"status"?: Database["public"]['Enums']["ticket_status"],"traveler_id"?: string | null,"trip_id": string,"updated_at"?: string
+                    "free_with_vehicle"?: boolean,"address"?: string,"age": number,"boarded_at"?: string | null,"boarded_by"?: string | null,"class_id": string,"company_id": string,"contact_number"?: string | null,"created_at"?: string,"discount_type_id": string,"entered_by"?: string | null,"fare_centavos": number,"full_name": string,"id"?: string,"issued_at"?: string | null,"issued_by"?: string | null,"reservation_id": string,"status"?: Database["public"]['Enums']["ticket_status"],"traveler_id"?: string | null,"trip_id": string,"updated_at"?: string
                   }
                   Update: {
-                    "address"?: string,"age"?: number,"boarded_at"?: string | null,"boarded_by"?: string | null,"class_id"?: string,"company_id"?: string,"contact_number"?: string | null,"created_at"?: string,"discount_type_id"?: string,"entered_by"?: string | null,"fare_centavos"?: number,"full_name"?: string,"id"?: string,"issued_at"?: string | null,"issued_by"?: string | null,"reservation_id"?: string,"status"?: Database["public"]['Enums']["ticket_status"],"traveler_id"?: string | null,"trip_id"?: string,"updated_at"?: string
+                    "free_with_vehicle"?: boolean,"address"?: string,"age"?: number,"boarded_at"?: string | null,"boarded_by"?: string | null,"class_id"?: string,"company_id"?: string,"contact_number"?: string | null,"created_at"?: string,"discount_type_id"?: string,"entered_by"?: string | null,"fare_centavos"?: number,"full_name"?: string,"id"?: string,"issued_at"?: string | null,"issued_by"?: string | null,"reservation_id"?: string,"status"?: Database["public"]['Enums']["ticket_status"],"traveler_id"?: string | null,"trip_id"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {

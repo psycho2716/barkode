@@ -1,16 +1,16 @@
 "use client";
 
 import { useMemo, useState, useTransition } from "react";
-import { applyDiscount, formatPeso } from "@barkode/shared";
+import { applyDiscount, fareWithVehicle, formatPeso, freePassengerSlots } from "@barkode/shared";
 import { Button, Card, Field, Input, Select } from "@/components/ui";
 import { createWalkIn } from "./actions";
 import type { WalkInResponse } from "./types";
 
-interface Trip { id: string; label: string; route_id: string }
+interface Trip { id: string; label: string; route_id: string; classIds: string[] }
 interface Option { id: string; name: string }
 interface Discount extends Option { percent: number; min_age: number | null }
 interface Fare { route_id: string; class_id: string; price_centavos: number }
-interface Service extends Option { route_id: string; price_centavos: number; needs_plate_number: boolean }
+interface Service extends Option { route_id: string; price_centavos: number; needs_plate_number: boolean; free_passengers: number }
 
 interface Pax { fullName: string; address: string; age: string; contactNumber: string; classId: string; discountTypeId: string }
 interface Svc { serviceRateId: string; quantity: string; plateNumber: string }
@@ -27,13 +27,20 @@ export function WalkInForm({ trips, classes, discounts, fares, services }: { tri
   const trip = trips.find((t) => t.id === tripId);
   const routeServices = services.filter((s) => s.route_id === trip?.route_id);
   const fareOf = (classId: string) => fares.find((f) => f.route_id === trip?.route_id && f.class_id === classId)?.price_centavos;
+  const freeSlots = freePassengerSlots(
+    svcs.map((s) => ({ freePassengers: routeServices.find((r) => r.id === s.serviceRateId)?.free_passengers ?? 0, quantity: Number(s.quantity) || 0 })),
+  );
+  const sailing = (trip?.classIds ?? []).map(fareOf).filter((f): f is number => f !== undefined);
+  const cheapest = sailing.length ? Math.min(...sailing) : undefined;
   const preview = useMemo(() => {
     let total = 0;
-    for (const p of pax) {
+    pax.forEach((p, i) => {
       const base = fareOf(p.classId);
-      const d = discounts.find((x) => x.id === p.discountTypeId);
-      if (base !== undefined) total += applyDiscount(base, d?.percent ?? 0);
-    }
+      if (base === undefined) return;
+      const percent = discounts.find((x) => x.id === p.discountTypeId)?.percent ?? 0;
+      const fare = applyDiscount(base, percent);
+      total += i < freeSlots && cheapest !== undefined ? fareWithVehicle(fare, cheapest, percent) : fare;
+    });
     for (const s of svcs) total += (routeServices.find((r) => r.id === s.serviceRateId)?.price_centavos ?? 0) * (Number(s.quantity) || 0);
     return total;
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -66,7 +73,7 @@ export function WalkInForm({ trips, classes, discounts, fares, services }: { tri
         </Field>
         {pax.map((p, i) => (
           <fieldset key={i} className="grid grid-cols-2 gap-3 rounded-md border border-line p-3 sm:grid-cols-4">
-            <legend className="px-1 text-xs font-medium text-muted">Passenger {i + 1}</legend>
+            <legend className="px-1 text-xs font-medium text-muted">Passenger {i + 1}{i < freeSlots ? " · free with vehicle" : ""}</legend>
             <Field label="Full name" className="col-span-2"><Input value={p.fullName} onChange={(e) => update(i, { fullName: e.target.value })} /></Field>
             <Field label="Address" className="col-span-2"><Input value={p.address} onChange={(e) => update(i, { address: e.target.value })} /></Field>
             <Field label="Age"><Input inputMode="numeric" value={p.age} onChange={(e) => update(i, { age: e.target.value })} /></Field>
@@ -98,6 +105,7 @@ export function WalkInForm({ trips, classes, discounts, fares, services }: { tri
             <div className="flex items-end"><Button variant="ghost" onClick={() => setSvcs(svcs.filter((_, j) => j !== i))}>Remove</Button></div>
           </div>
         ))}
+        {freeSlots > 0 && <p className="text-xs text-muted">The first {freeSlots === 1 ? "passenger rides" : `${freeSlots} passengers ride`} free with the vehicle, so list the driver first. An upgrade pays the difference.</p>}
         <div className="flex flex-wrap gap-2">
           {pax.length < 10 && <Button variant="secondary" onClick={() => setPax([...pax, blank()])}>Add passenger</Button>}
           {routeServices.length > 0 && (

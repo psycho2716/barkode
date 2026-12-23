@@ -116,7 +116,7 @@ export function Scanner() {
                     <p className="shrink-0 tnum">{formatPeso(t.fare)}</p>
                   </div>
                   <p className="text-sm text-ink-2">
-                    Age {t.age} · {t.class} · {t.discount_code === "regular" ? "Regular" : t.discount}
+                    Age {t.age} · {t.class} · {t.discount_code === "regular" ? "Regular" : t.discount}{t.free_with_vehicle ? " · Free with vehicle" : ""}
                   </p>
                   <div className="mt-1 flex flex-wrap gap-1">
                     <StatusBadge status={t.status} />
@@ -146,7 +146,10 @@ export function Scanner() {
                   </Td>
                   <Td>{t.age}</Td>
                   <Td>{t.class}</Td>
-                  <Td>{t.discount_code === "regular" ? "Regular" : <Badge tone="info">{t.discount}</Badge>}</Td>
+                  <Td>
+                    {t.discount_code === "regular" ? "Regular" : <Badge tone="info">{t.discount}</Badge>}
+                    {t.free_with_vehicle && <div className="text-xs text-muted">Free with vehicle</div>}
+                  </Td>
                   <Td>
                     {t.id_photo_path && scan?.photos[t.id_photo_path] ? (
                       <a href={scan.photos[t.id_photo_path]} target="_blank" rel="noreferrer" className="flex items-center gap-2">

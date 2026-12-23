@@ -15,7 +15,7 @@ export default async function BoothPage() {
   const [{ data: trips }, { data: classes }, { data: discounts }, { data: fares }, { data: services }] = await Promise.all([
     supabase
       .from("trips")
-      .select("id, departs_at, route_id, route:routes(origin:ports!routes_origin_port_id_fkey(name), destination:ports!routes_destination_port_id_fkey(name))")
+      .select("id, departs_at, route_id, seats:trip_seat_counts(class_id), route:routes(origin:ports!routes_origin_port_id_fkey(name), destination:ports!routes_destination_port_id_fkey(name))")
       .eq("company_id", companyId)
       .in("status", ["scheduled", "boarding"])
       .gte("departs_at", now.toISOString())
@@ -24,7 +24,7 @@ export default async function BoothPage() {
     supabase.from("accommodation_classes").select("id, name").eq("company_id", companyId).order("sort_order"),
     supabase.from("discount_types").select("id, name, percent, min_age").eq("company_id", companyId).order("sort_order"),
     supabase.from("fares").select("route_id, class_id, price_centavos, route:routes!inner(company_id)").eq("route.company_id", companyId),
-    supabase.from("service_rates").select("id, name, route_id, price_centavos, needs_plate_number, route:routes!inner(company_id)").eq("route.company_id", companyId).eq("active", true),
+    supabase.from("service_rates").select("id, name, route_id, price_centavos, needs_plate_number, free_passengers, route:routes!inner(company_id)").eq("route.company_id", companyId).eq("active", true),
   ]);
   return (
     <>
@@ -32,11 +32,11 @@ export default async function BoothPage() {
       <div className="grid grid-cols-1 gap-6 [&>*]:min-w-0 xl:grid-cols-2">
         <Scanner />
         <WalkInForm
-          trips={(trips ?? []).map((t) => ({ id: t.id, route_id: t.route_id, label: `${formatManila(t.departs_at)} · ${t.route?.origin?.name} → ${t.route?.destination?.name}` }))}
+          trips={(trips ?? []).map((t) => ({ id: t.id, route_id: t.route_id, classIds: t.seats.map((s) => s.class_id), label: `${formatManila(t.departs_at)} · ${t.route?.origin?.name} → ${t.route?.destination?.name}` }))}
           classes={classes ?? []}
           discounts={(discounts ?? []).map((d) => ({ ...d, percent: Number(d.percent) }))}
           fares={(fares ?? []).map(({ route_id, class_id, price_centavos }) => ({ route_id, class_id, price_centavos }))}
-          services={(services ?? []).map(({ id, name, route_id, price_centavos, needs_plate_number }) => ({ id, name, route_id, price_centavos, needs_plate_number }))}
+          services={(services ?? []).map(({ id, name, route_id, price_centavos, needs_plate_number, free_passengers }) => ({ id, name, route_id, price_centavos, needs_plate_number, free_passengers }))}
         />
       </div>
     </>

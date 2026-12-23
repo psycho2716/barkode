@@ -119,9 +119,10 @@ export default async function RoutesPage({ searchParams }: PageProps<"/admin/rou
               </div>
               <div>
                 <h3 className="mb-2 text-sm font-semibold">Services (vehicles and cargo)</h3>
+                <p className="mb-2 text-xs text-muted">“Free” is how many passengers ride free with one vehicle, the driver included. Use 0 for cargo.</p>
                 <Table>
                   <thead>
-                    <tr><Th>Service</Th><Th>Price (₱)</Th><Th>Offered</Th><Th /></tr>
+                    <tr><Th>Service</Th><Th>Price (₱) · Free · Offered</Th><Th /></tr>
                   </thead>
                   <tbody>
                     {services?.filter((s) => s.route_id === r.id).map((s) => (
@@ -130,10 +131,11 @@ export default async function RoutesPage({ searchParams }: PageProps<"/admin/rou
                           {s.name}
                           {s.needs_plate_number && <span className="ml-1 text-xs text-muted">(plate)</span>}
                         </Td>
-                        <Td colSpan={3}>
+                        <Td colSpan={2}>
                           <ActionForm action={updateService} resetOnSuccess={false} className="flex-row items-center">
                             <input type="hidden" name="id" value={s.id} />
                             <Input name="price" inputMode="decimal" defaultValue={pesos(s.price_centavos)} className="w-28" aria-label={`${s.name} price`} />
+                            <Input name="free_passengers" type="number" min={0} max={10} defaultValue={s.free_passengers} className="w-16" aria-label={`${s.name} free passengers`} />
                             <input type="checkbox" name="active" defaultChecked={s.active} aria-label="Offered" className="size-4" />
                             <Button type="submit" variant="ghost" className="px-2 py-1">Save</Button>
                           </ActionForm>
@@ -146,6 +148,7 @@ export default async function RoutesPage({ searchParams }: PageProps<"/admin/rou
                   <input type="hidden" name="route_id" value={r.id} />
                   <Field label="New service" className="flex-1"><Input name="name" placeholder="e.g. Van…" required /></Field>
                   <Field label="Price (₱)"><Input name="price" inputMode="decimal" className="w-28" required /></Field>
+                  <Field label="Free"><Input name="free_passengers" type="number" min={0} max={10} defaultValue={1} className="w-16" /></Field>
                   <label className="flex items-center gap-1 pb-2 text-sm"><input type="checkbox" name="needs_plate_number" defaultChecked /> Plate</label>
                   <Button type="submit" variant="secondary">Add</Button>
                 </ActionForm>

@@ -23,7 +23,7 @@ export default async function ManifestPage({ params, searchParams }: PageProps<"
   const [{ data: tickets }, { data: services }] = await Promise.all([
     supabase
       .from("tickets")
-      .select("id, full_name, address, age, contact_number, fare_centavos, status, created_at, boarded_at, reservation_id, class:accommodation_classes(name), discount:discount_types(name, code), reservation:reservations(source)")
+      .select("id, full_name, address, age, contact_number, fare_centavos, free_with_vehicle, status, created_at, boarded_at, reservation_id, class:accommodation_classes(name), discount:discount_types(name, code), reservation:reservations(source)")
       .eq("trip_id", tripId)
       .in("status", statuses as ("reserved" | "issued" | "boarded" | "no_show" | "cancelled")[])
       .order("full_name"),
@@ -67,7 +67,7 @@ export default async function ManifestPage({ params, searchParams }: PageProps<"
                   <StatusBadge status={t.status} />
                 </div>
                 <p className="text-sm text-ink-2">
-                  Age {t.age} · {t.class?.name} · {t.discount?.name} · <span className="tnum">{formatPeso(t.fare_centavos)}</span>
+                  Age {t.age} · {t.class?.name} · {t.discount?.name}{t.free_with_vehicle ? " · Free with vehicle" : ""} · <span className="tnum">{formatPeso(t.fare_centavos)}</span>
                 </p>
                 <p className="text-xs break-words text-muted">
                   {t.address}
@@ -90,7 +90,7 @@ export default async function ManifestPage({ params, searchParams }: PageProps<"
                   <Td>{t.address}</Td>
                   <Td>{t.contact_number ?? ""}</Td>
                   <Td>{t.class?.name}</Td>
-                  <Td>{t.discount?.name}</Td>
+                  <Td>{t.discount?.name}{t.free_with_vehicle ? " · Free with vehicle" : ""}</Td>
                   <Td className="text-right tnum">{formatPeso(t.fare_centavos)}</Td>
                   <Td>{t.reservation?.source === "walk_in" ? "Walk-in" : "App"}</Td>
                   <Td><StatusBadge status={t.status} /></Td>

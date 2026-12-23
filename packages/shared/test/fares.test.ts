@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ageOn, applyDiscount, discountIneligibility, formatPeso, manilaDate, quoteFare, reservationTotal, type DiscountRule } from "../src";
+import { ageOn, applyDiscount, discountIneligibility, fareWithVehicle, formatPeso, freePassengerSlots, manilaDate, quoteFare, reservationTotal, type DiscountRule } from "../src";
 
 const regular: DiscountRule = { code: "regular", percent: 0, requiresId: false, minAge: null, requiredIdType: null };
 const senior: DiscountRule = { code: "senior", percent: 20, requiresId: true, minAge: 60, requiredIdType: null };
@@ -97,5 +97,17 @@ describe("reservationTotal", () => {
 describe("formatPeso", () => {
   it("formats centavos as pesos", () => {
     expect(formatPeso(123_450)).toMatch(/1,234\.50/);
+  });
+});
+
+describe("free places with a vehicle", () => {
+  it("adds up each vehicle's places", () => {
+    expect(freePassengerSlots([{ freePassengers: 1, quantity: 2 }, { freePassengers: 2, quantity: 1 }])).toBe(4);
+    expect(freePassengerSlots([{ freePassengers: 0, quantity: 5 }])).toBe(0);
+  });
+  it("is free in the cheapest class and costs the difference on an upgrade", () => {
+    expect(fareWithVehicle(40000, 40000, 0)).toBe(0);
+    expect(fareWithVehicle(60000, 40000, 0)).toBe(20000);
+    expect(fareWithVehicle(48000, 40000, 20)).toBe(16000);
   });
 });

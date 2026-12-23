@@ -118,8 +118,9 @@ select pg_temp.fails(format($$select public.create_reservation(%L, %L, %L)$$, :'
   json_build_array(json_build_object('service_rate_id', :'moto', 'quantity', 1))), 'motorcycle without plate');
 
 select public.create_reservation(:'trip_id',
-  json_build_array(json_build_object('traveler_id', :'juan', 'class_id', :'eco'),
-                   json_build_object('traveler_id', :'maria', 'class_id', :'tour'))::jsonb,
+  -- Maria is listed first, so she takes the motorcycle's free place and Juan still pays.
+  json_build_array(json_build_object('traveler_id', :'maria', 'class_id', :'tour'),
+                   json_build_object('traveler_id', :'juan', 'class_id', :'eco'))::jsonb,
   json_build_array(json_build_object('service_rate_id', :'moto', 'quantity', 1, 'plate_number', 'abc 1234'))::jsonb
 ) as res_id \gset
 select pg_temp.ok((select count(*) from public.tickets where reservation_id = :'res_id') = 2, 'two tickets');
@@ -294,4 +295,35 @@ select pg_temp.fails('select public.create_reservation(gen_random_uuid(), ''[]''
 
 select pg_temp.as_postgres();
 select 'flows tests passed' as result;
+-- ------------------------------------------------------------ free places with a vehicle
+select pg_temp.act_as('a0000000-0000-4000-8000-000000000001');
+select id as car from public.service_rates s where s.route_id = (select route_id from public.trips where id = :'trip_id') and s.name = 'Car' \gset
+select public.quote_reservation(:'trip_id',
+  json_build_array(json_build_object('traveler_id', :'juan', 'class_id', :'tour'))::jsonb,
+  json_build_array(json_build_object('service_rate_id', :'moto', 'quantity', 1, 'plate_number', 'A1'))::jsonb) as vq \gset
+select pg_temp.ok((:'vq'::jsonb -> 'passengers' -> 0 ->> 'free_with_vehicle')::boolean, 'motorcycle driver rides free');
+select pg_temp.ok((:'vq'::jsonb -> 'passengers' -> 0 ->> 'fare')::int
+  < (:'vq'::jsonb -> 'passengers' -> 0 ->> 'base_fare')::int, 'an upgrade costs only the difference');
+select public.create_reservation(:'trip_id',
+  json_build_array(json_build_object('traveler_id', :'juan', 'class_id', :'eco'),
+                   json_build_object('traveler_id', :'maria', 'class_id', :'eco'))::jsonb,
+  json_build_array(json_build_object('service_rate_id', :'moto', 'quantity', 1, 'plate_number', 'A1'))::jsonb) as vres \gset
+select pg_temp.ok((select count(*) from public.tickets where reservation_id = :'vres' and free_with_vehicle and fare_centavos = 0) = 1,
+  'one free place per motorcycle');
+select pg_temp.ok((select total_centavos from public.reservations where id = :'vres') =
+  (select sum(fare_centavos) from public.tickets where reservation_id = :'vres') + 120000, 'total counts the free fare');
+update public.travelers set address = 'Moved, Batangas' where id = :'juan';
+select pg_temp.ok((select fare_centavos from public.tickets where reservation_id = :'vres' and free_with_vehicle) = 0,
+  'still free after the traveler changes');
+
+select pg_temp.act_as('a0000000-0000-4000-8000-000000000003');
+select public.create_walk_in(:'trip_id', json_build_array(
+    json_build_object('full_name', 'Driver One', 'age', 30, 'class_id', :'eco'),
+    json_build_object('full_name', 'Rider Two', 'age', 30, 'class_id', :'eco'),
+    json_build_object('full_name', 'Rider Three', 'age', 30, 'class_id', :'eco'))::jsonb,
+  json_build_array(json_build_object('service_rate_id', :'car', 'quantity', 1, 'plate_number', 'B2'))::jsonb) as vwalk \gset
+select pg_temp.ok((select count(*) from public.tickets where reservation_id = :'vwalk' and fare_centavos = 0) = 2,
+  'a car carries the driver and one more');
+select pg_temp.ok((select total_centavos from public.reservations where id = :'vwalk') = :eco_fare + 350000, 'third passenger pays');
+
 rollback;
