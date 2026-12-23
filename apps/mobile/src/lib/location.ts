@@ -7,7 +7,7 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Location from "expo-location";
 import { useEffect, useSyncExternalStore } from "react";
-import { AppState } from "react-native";
+import { AppState, Platform } from "react-native";
 import { matchPlace, type Place } from "@barkode/shared/places";
 
 const KEY = "barkode.place";
@@ -36,25 +36,44 @@ class LocateError extends Error {}
 
 const why = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
-async function position(): Promise<Location.LocationObject> {
+/**
+ * Android's own location service, without Google Play services (many Huawei phones have none, and
+ * the calls above need it). Loaded only here: the module exists on the phone only.
+ */
+async function androidPosition() {
+  const { Location: Next, LocationProvider } = await import("expo-location/next");
+  Next.setLocationProvider(LocationProvider.Android());
+  const found = await within(25_000, Next.getPosition({ maxCachedAge: 10 * 60, timeout: 20 }));
+  if (!found) throw new Error("none from Android either");
+  return found.coordinates;
+}
+
+async function position(): Promise<{ latitude: number; longitude: number }> {
   const recent = await Location.getLastKnownPositionAsync({ maxAge: 10 * 60_000 }).catch(() => null);
-  if (recent) return recent;
+  if (recent) return recent.coords;
   let failure = "no position";
   // Phones differ in which of these they answer, so try both before giving up.
   for (const accuracy of [Location.Accuracy.Balanced, Location.Accuracy.High]) {
     try {
-      return await within(15_000, Location.getCurrentPositionAsync({ accuracy }));
+      return (await within(15_000, Location.getCurrentPositionAsync({ accuracy }))).coords;
     } catch (error) {
       failure = why(error);
     }
   }
   const older = await Location.getLastKnownPositionAsync({ maxAge: 24 * 60 * 60_000 }).catch(() => null);
-  if (older) return older;
+  if (older) return older.coords;
+  if (Platform.OS === "android") {
+    try {
+      return await androidPosition();
+    } catch (error) {
+      failure = `${failure}; ${why(error)}`;
+    }
+  }
   throw new LocateError(`Your phone didn't give a location (${failure}).`);
 }
 
 async function locate(): Promise<Place> {
-  const { coords } = await position();
+  const coords = await position();
   let address: Location.LocationGeocodedAddress | undefined;
   try {
     [address] = await within(15_000, Location.reverseGeocodeAsync(coords));
@@ -79,7 +98,7 @@ export async function detectPlace(): Promise<boolean> {
     if (!permission.granted) return failed("barKode isn't allowed to use your location. Allow it in your phone's app settings.");
     if (!(await Location.hasServicesEnabledAsync())) return failed("Location is turned off on your phone.");
     // Offers to switch on network-based location, which approximate location relies on.
-    await Location.enableNetworkProviderAsync().catch(() => undefined);
+    await within(30_000, Location.enableNetworkProviderAsync()).catch(() => undefined);
     await choosePlace(await locate(), "gps");
     return true;
   } catch (error) {

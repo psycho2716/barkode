@@ -87,7 +87,19 @@ jobs:
           arch: x86_64
           profile: pixel_6
           disable-animations: true
-          script: bash .github/android-testers/run.sh
+          script: bash .github/android-testers/run.sh android-test-results/google-play
+
+      # The same APK on a phone without Google Play services (many Huawei phones): location must still work
+      - name: Use the app on an emulator without Google Play services
+        if: always()
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: default
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          script: bash .github/android-testers/run.sh android-test-results/no-google-play
 
       - uses: actions/upload-artifact@v4
         if: always()
