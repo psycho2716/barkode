@@ -1,8 +1,9 @@
 /**
  * The passenger's city or municipality, which decides which branches' sailings are shown. Detected from
  * the phone or picked by hand. barKode saves only the chosen place, on the phone, and never receives
- * coordinates (the phone's own geocoder turns them into a name). A detected place is refreshed on launch
- * and when the app comes back; a hand-picked one stays.
+ * coordinates: the phone's own geocoder turns them into a name, or, where there is none, boundaries kept
+ * in the app do. A detected place is refreshed on launch and when the app comes back; a hand-picked one
+ * stays.
  */
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Location from "expo-location";
@@ -83,24 +84,30 @@ async function position(): Promise<{ latitude: number; longitude: number }> {
 async function locate(): Promise<Place> {
   const coords = await position();
   let address: Location.LocationGeocodedAddress | undefined;
+  let failure: string | null = null;
   try {
     [address] = await within(15_000, Location.reverseGeocodeAsync(coords));
   } catch (error) {
-    // Phones without Google services often have no geocoder at all: the internet is not the problem there.
-    if (/geocoder/i.test(why(error))) throw new LocateError("We found you, but your phone can't turn that into a town name.");
-    throw new LocateError(`We found you, but couldn't get the place name. Check your internet (${why(error)}).`);
+    failure = why(error);
   }
-  const place = address ? matchPlace(address) : null;
-  if (place) return place;
+  const named = address ? matchPlace(address) : null;
+  if (named) return named;
+  // Phones without Google services often have no geocoder: the app's own town boundaries answer instead.
+  const { placeAt } = await import("@barkode/shared/places-geo");
+  const found = placeAt(coords.latitude, coords.longitude);
+  if (found) return found;
   const said = address ? [address.district, address.city, address.subregion, address.region].filter(Boolean).join(", ") : "";
-  throw new LocateError(`We couldn't match your location. Your phone says: ${said || "nothing"}.`);
+  throw new LocateError(`We couldn't match your location to a town. Your phone says: ${said || failure || "nothing"}.`);
 }
 
 /** Ask the phone where it is. Returns false, with the reason shown, when the passenger has to choose. */
 export async function detectPlace(): Promise<boolean> {
   set({ status: "detecting", problem: null });
+  // Finding a position can take over a minute; a town picked by hand meanwhile wins.
+  const before = state.place;
+  const pickedMeanwhile = () => state.place !== before;
   const failed = (problem: string) => {
-    set({ status: "ready", problem: `${problem} Choose your city or municipality instead.` });
+    if (!pickedMeanwhile()) set({ status: "ready", problem: `${problem} Choose your city or municipality instead.` });
     return false;
   };
   let approximate = false;
@@ -111,7 +118,9 @@ export async function detectPlace(): Promise<boolean> {
     if (!(await Location.hasServicesEnabledAsync())) return failed("Location is turned off on your phone.");
     // Offers to switch on network-based location, which approximate location relies on.
     await within(30_000, Location.enableNetworkProviderAsync()).catch(() => undefined);
-    await choosePlace(await locate(), "gps");
+    const place = await locate();
+    if (pickedMeanwhile()) return false;
+    await choosePlace(place, "gps");
     return true;
   } catch (error) {
     const reason = error instanceof LocateError ? error.message : `We couldn't get your location (${why(error)}).`;
