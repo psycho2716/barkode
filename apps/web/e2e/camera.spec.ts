@@ -21,7 +21,7 @@ function fakeCameraFile(path: string, text: string) {
 }
 
 test("staff on a phone scan a passenger's QR code with the camera", async ({ baseURL }, info) => {
-  const r = await passengerReservation(["Camera Scan Test", "Second Camera Test", "Third Camera Test"]);
+  const r = await passengerReservation(Array.from({ length: 10 }, (_, i) => `Camera Passenger Number ${i + 1} Dela Cruz`));
   const video = info.outputPath("qr.y4m");
   fakeCameraFile(video, r.token);
   const browser = await chromium.launch({

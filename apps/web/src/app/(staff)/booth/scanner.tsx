@@ -144,6 +144,11 @@ export function Scanner() {
                   <div className="mt-1 flex flex-wrap gap-1">
                     <StatusBadge status={t.status} />
                   </div>
+                  {t.discount_code !== "regular" && (
+                    <p className="mt-1 text-xs text-muted">
+                      {t.id_photo_path ? (t.id_type ? ID_TYPE_LABELS[t.id_type as IdType] : "ID photo on file") : "No photo: check the ID"}
+                    </p>
+                  )}
                   {idButton(t)}
                 </div>
               </li>

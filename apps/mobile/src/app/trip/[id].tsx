@@ -145,7 +145,7 @@ function ReserveForm({ id, data, loading, refresh, suspended }: { id: string; da
             <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
               <Checkbox checked={on} label={tr.full_name} />
             </View>
-            <T muted size={13}>{disc?.name ?? "Regular"} fare requested{disc && Number(disc.percent) > 0 ? ` (−${Number(disc.percent)}% ID checked at the booth)` : ""}</T>
+            <T muted size={13}>{disc?.name ?? "Regular"} fare requested{disc && Number(disc.percent) > 0 ? ` (−${Number(disc.percent)}%, ID checked at the booth)` : ""}</T>
             {on ? (
               <>
                 <Choice value={chosen[tr.id] ?? ""} onChange={(v) => setChosen((all) => ({ ...all, [tr.id]: v }))} options={classOptions} />

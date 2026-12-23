@@ -53,8 +53,8 @@ export function CameraScan({ onScan, disabled }: { onScan: (value: string) => vo
   return (
     <div className="mt-3 flex flex-col gap-2">
       <Button
-        variant="secondary"
-        className="self-start"
+        variant={open ? "secondary" : "primary"}
+        className="self-start pointer-coarse:w-full pointer-coarse:justify-center pointer-coarse:py-3"
         disabled={disabled && !open}
         onClick={() => {
           setError(null);

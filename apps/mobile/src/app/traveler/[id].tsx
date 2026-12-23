@@ -66,7 +66,9 @@ function TravelerForm({ id, isNew, data }: { id: string; isNew: boolean; data: L
       : await supabase.from("travelers").update(row).eq("id", id).select("id").single();
     setBusy(false);
     if (res.error) return setMessage(errorText(res.error));
-    if (isNew) router.replace({ pathname: "/traveler/verify/[id]", params: { id: res.data.id } });
+    // Only a discount needs an ID photo.
+    if (isNew && row.discount_code !== "regular") router.replace({ pathname: "/traveler/verify/[id]", params: { id: res.data.id } });
+    else if (isNew) router.back();
     else setMessage("Saved. Upcoming unpaid reservations and their QR codes were updated.");
   };
 
@@ -103,7 +105,7 @@ function TravelerForm({ id, isNew, data }: { id: string; isNew: boolean; data: L
       />
       <T muted size={13}>Each ferry company sets its discount (usually 20%). Staff check your ID when you pay: a school ID for students, a PWD ID for PWDs, any valid ID for seniors (age 60+). Without a valid one you pay the regular fare.</T>
       {message ? <Notice tone={/Saved/.test(message) ? "success" : "danger"}>{message}</Notice> : null}
-      <Button title={isNew ? "Save and add ID photo" : "Save changes"} onPress={save} busy={busy} />
+      <Button title={isNew ? (form.discountCode === "regular" ? "Save" : "Save and add ID photo") : "Save changes"} onPress={save} busy={busy} />
       {!isNew && !t?.is_account_holder ? <Button title="Remove traveler" variant="secondary" onPress={remove} /> : null}
     </Screen>
   );
