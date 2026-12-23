@@ -12,7 +12,7 @@ test("reserve in the app, then scan, issue and board at the booth", async ({ pag
   await field.fill(r.token);
   await field.press("Enter");
   await expect(page.getByRole("status").first()).toContainText("Valid reservation");
-  await expect(page.getByRole("table").getByText("Juan Booth Test")).toBeVisible();
+  await expect(page.getByRole("listitem").filter({ hasText: "Juan Booth Test" })).toBeVisible();
   await expect(page.getByText("Amount due")).toBeVisible();
 
   await page.getByRole("button", { name: "Payment received: issue tickets" }).first().click();
@@ -33,13 +33,34 @@ test("an ID that isn't valid is charged the regular fare in one tap", async ({ p
   await signIn(page, users.staff);
   await page.getByLabel("QR code").fill(r.token);
   await page.getByLabel("QR code").press("Enter");
-  const row = page.getByRole("row", { name: /Student Id Test/ });
+  const row = page.getByRole("listitem").filter({ hasText: "Student Id Test" });
   await row.getByRole("button", { name: /ID not valid/ }).click();
   await expect(page.getByText("Regular fare applied.")).toBeVisible();
   await expect(row).toContainText("Regular");
   await row.getByRole("button", { name: /Undo/ }).click();
   await expect(page.getByText("Discount restored.")).toBeVisible();
   await expect(row).toContainText("Student");
+});
+
+test("staff correct a changed vehicle before taking payment", async ({ page }) => {
+  const r = await passengerReservation(["Vehicle Change Test", "Second Rider Test"]);
+  await signIn(page, users.staff);
+  await page.getByLabel("QR code").fill(r.token);
+  await page.getByLabel("QR code").press("Enter");
+  await page.getByRole("button", { name: "Edit details" }).click();
+  await expect(page.getByRole("button", { name: "Payment received: issue tickets" })).toBeDisabled();
+  await page.getByRole("button", { name: "Add vehicle or cargo" }).click();
+  await page.getByLabel("Service").selectOption({ index: 1 });
+  await page.getByLabel("Plate number").fill("abc 123");
+  await page.getByRole("checkbox", { name: "Rides free with the vehicle" }).first().check();
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await expect(page.getByText("Changes saved.")).toBeVisible();
+  await expect(page.getByText(/plate ABC 123/)).toBeVisible();
+  await expect(page.getByRole("listitem").filter({ hasText: "Free with vehicle" })).toHaveCount(1);
+  await page.getByRole("button", { name: "Payment received: issue tickets" }).click();
+  await expect(page.getByText("Paid: tickets issued")).toBeVisible();
+  await page.getByRole("button", { name: "Next passenger" }).click();
+  await expect(page.getByText("Amount due")).toBeHidden();
 });
 
 test("an edited or foreign code is refused", async ({ page }) => {
@@ -57,6 +78,7 @@ test("an edited or foreign code is refused", async ({ page }) => {
 
 test("a walk-in is issued and appears on the manifest", async ({ page }) => {
   await signIn(page, users.staff);
+  await page.getByRole("tab", { name: "Walk-in" }).click();
   const walkIn = page.locator("section", { hasText: "Walk-in passengers" });
   await walkIn.getByLabel("Full name").fill("Walkin Pedro Test");
   await walkIn.getByLabel("Address").fill("Batangas City");

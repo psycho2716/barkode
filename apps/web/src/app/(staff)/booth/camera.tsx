@@ -51,7 +51,7 @@ export function CameraScan({ onScan, disabled }: { onScan: (value: string) => vo
   }, [open]);
 
   return (
-    <div className="mt-3 flex flex-col gap-2">
+    <div className={open ? "flex w-full flex-col gap-2" : "flex flex-col gap-2 pointer-coarse:w-full"}>
       <Button
         variant={open ? "secondary" : "primary"}
         className="self-start pointer-coarse:w-full pointer-coarse:justify-center pointer-coarse:py-3"

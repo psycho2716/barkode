@@ -318,4 +318,66 @@ select pg_temp.ok((select count(*) from public.tickets where reservation_id = :'
   'a car carries the driver and one more');
 select pg_temp.ok((select total_centavos from public.reservations where id = :'vwalk') = :eco_fare + 350000, 'third passenger pays');
 
+-- ------------------------------------------------------------ staff correct a scanned reservation
+select pg_temp.as_postgres();
+update public.profiles set suspended = false where id = 'a0000000-0000-4000-8000-000000000001';
+select pg_temp.act_as('a0000000-0000-4000-8000-000000000001');
+select public.create_reservation(:'trip_id',
+  json_build_array(json_build_object('traveler_id', :'maria', 'class_id', :'eco'),
+                   json_build_object('traveler_id', :'juan', 'class_id', :'eco'))::jsonb,
+  json_build_array(json_build_object('service_rate_id', :'moto', 'quantity', 1, 'plate_number', 'M1'))::jsonb) as er \gset
+select public.reservation_qr(:'er') as eqr \gset
+select pg_temp.fails(format('select public.staff_update_reservation(%L, %L)', :'er', '[]'), 'passenger edits at the booth');
+select pg_temp.act_as('a0000000-0000-4000-8000-000000000003');
+
+-- The reservation as the booth form would send it back.
+create function pg_temp.pax(p_res uuid) returns jsonb language sql as $$
+  select jsonb_agg(jsonb_build_object('ticket_id', id, 'full_name', full_name, 'age', age, 'address', address,
+    'contact_number', contact_number, 'class_id', class_id, 'discount_type_id', discount_type_id,
+    'free_with_vehicle', free_with_vehicle) order by free_with_vehicle desc, full_name)
+  from public.tickets where reservation_id = p_res and status <> 'cancelled' $$;
+create function pg_temp.svc(p_res uuid) returns jsonb language sql as $$
+  select coalesce(jsonb_agg(jsonb_build_object('id', id, 'service_rate_id', service_rate_id, 'quantity', quantity,
+    'plate_number', plate_number)), '[]') from public.reservation_services where reservation_id = p_res $$;
+
+-- Motorcycle becomes a car: both ride free.
+select public.staff_update_reservation(:'er',
+  (select jsonb_agg(p || '{"free_with_vehicle": true}') from jsonb_array_elements(pg_temp.pax(:'er')) p),
+  jsonb_build_array(pg_temp.svc(:'er') -> 0 || jsonb_build_object('service_rate_id', :'car', 'plate_number', 'c2')));
+select pg_temp.ok((select total_centavos from public.reservations where id = :'er') = 350000, 'car: two ride free');
+select pg_temp.ok((select plate_number from public.reservation_services where reservation_id = :'er') = 'C2', 'new plate');
+-- A motorcycle carries only one.
+select pg_temp.fails(format('select public.staff_update_reservation(%L, %L, %L)', :'er', pg_temp.pax(:'er'),
+  jsonb_build_array(pg_temp.svc(:'er') -> 0 || jsonb_build_object('service_rate_id', :'moto'))), 'too many free places');
+-- A name correction keeps the price and survives the passenger editing the traveler.
+select public.staff_update_reservation(:'er',
+  (select jsonb_agg(case when p ->> 'full_name' = 'Maria Clara' then p || '{"full_name": "Maria C. Santos"}' else p end)
+   from jsonb_array_elements(pg_temp.pax(:'er')) p), pg_temp.svc(:'er'));
+select pg_temp.act_as('a0000000-0000-4000-8000-000000000001');
+update public.travelers set address = 'Naujan' where id = :'maria';
+select pg_temp.ok(exists (select 1 from public.tickets where reservation_id = :'er' and full_name = 'Maria C. Santos'
+  and address <> 'Naujan'), 'staff correction survives a traveler edit');
+select pg_temp.act_as('a0000000-0000-4000-8000-000000000003');
+-- Vehicle removed, one passenger removed: the seat is freed.
+select taken as taken_before from public.trip_seat_counts where trip_id = :'trip_id' and class_id = :'eco' \gset
+select public.staff_update_reservation(:'er',
+  jsonb_build_array(pg_temp.pax(:'er') -> 0 || '{"free_with_vehicle": false}'), '[]');
+select pg_temp.ok((select taken from public.trip_seat_counts where trip_id = :'trip_id' and class_id = :'eco')
+  = :taken_before - 1, 'removed passenger frees the seat');
+select pg_temp.ok((select total_centavos from public.reservations where id = :'er') =
+  (select fare_centavos from public.tickets where reservation_id = :'er' and status = 'reserved'), 'total follows');
+select pg_temp.ok((public.booth_scan(:'eqr') ->> 'action') = 'issue', 'the old QR still works');
+-- A full class refuses another passenger.
+select pg_temp.as_postgres();
+update public.trip_seat_counts set capacity = taken where trip_id = :'trip_id' and class_id = :'eco';
+select pg_temp.act_as('a0000000-0000-4000-8000-000000000003');
+select pg_temp.fails(format('select public.staff_update_reservation(%L, %L)', :'er',
+  pg_temp.pax(:'er') || jsonb_build_array(pg_temp.pax(:'er') -> 0 || '{"ticket_id": null}')), 'full class');
+-- After payment only price-neutral corrections.
+select public.issue_reservation(:'er');
+select public.staff_update_reservation(:'er', jsonb_build_array(pg_temp.pax(:'er') -> 0 || '{"full_name": "Paid Fix"}'));
+select pg_temp.ok((select count(*) from public.tickets where reservation_id = :'er' and full_name = 'Paid Fix') = 1, 'paid name fix');
+select pg_temp.fails(format('select public.staff_update_reservation(%L, %L)', :'er',
+  jsonb_build_array(pg_temp.pax(:'er') -> 0 || jsonb_build_object('class_id', :'tour'))), 'paid price change');
+
 rollback;

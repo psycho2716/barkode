@@ -8,9 +8,12 @@ export interface ScanTicket {
   discount: string;
   discount_code: string;
   fare: number;
-  free_with_vehicle: boolean;
   status: string;
   traveler_id: string | null;
+  class_id: string;
+  discount_type_id: string;
+  edited: boolean;
+  free_with_vehicle: boolean;
   discount_rejected: boolean;
   rejected_discount: string | null;
   id_photo_path: string | null;
@@ -33,10 +36,18 @@ export interface ScanResult {
     payload_total_matches: boolean;
   };
   tickets?: ScanTicket[];
-  services?: { name: string; quantity: number; plate_number: string | null; price: number }[];
+  services?: { id: string; service_rate_id: string; name: string; quantity: number; plate_number: string | null; price: number }[];
+}
+
+/** What the edit form can pick from, for the scanned trip. */
+export interface EditOptions {
+  classes: { id: string; name: string; fare: number; seatsLeft: number }[];
+  discounts: { id: string; name: string; percent: number }[];
+  services: { id: string; name: string; price: number; freePassengers: number; needsPlate: boolean; active: boolean }[];
 }
 
 export interface ScanResponse {
+  options?: EditOptions;
   result: ScanResult | null;
   photos: Record<string, string>;
   trip?: string;

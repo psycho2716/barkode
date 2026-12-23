@@ -3,6 +3,7 @@ import { PageHeader } from "@/components/ui";
 import { requireStaff } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { Scanner } from "./scanner";
+import { BoothTabs } from "./tabs";
 import { WalkInForm } from "./walk-in";
 
 export const metadata = { title: "Booth · barKode" };
@@ -29,16 +30,24 @@ export default async function BoothPage() {
   return (
     <>
       <PageHeader title="Booth" description="Scan to check in (take payment and issue) and scan again at the gangway to board." />
-      <div className="grid grid-cols-1 gap-6 [&>*]:min-w-0 xl:grid-cols-2">
-        <Scanner />
-        <WalkInForm
-          trips={(trips ?? []).map((t) => ({ id: t.id, route_id: t.route_id, classIds: t.seats.map((s) => s.class_id), label: `${formatManila(t.departs_at)} · ${t.route?.origin?.name} → ${t.route?.destination?.name}` }))}
-          classes={classes ?? []}
-          discounts={(discounts ?? []).map((d) => ({ ...d, percent: Number(d.percent) }))}
-          fares={(fares ?? []).map(({ route_id, class_id, price_centavos }) => ({ route_id, class_id, price_centavos }))}
-          services={(services ?? []).map(({ id, name, route_id, price_centavos, needs_plate_number, free_passengers }) => ({ id, name, route_id, price_centavos, needs_plate_number, free_passengers }))}
-        />
-      </div>
+      <BoothTabs
+        tabs={[
+          { id: "scan", label: "Scan QR", panel: <Scanner /> },
+          {
+            id: "walk-in",
+            label: "Walk-in",
+            panel: (
+                <WalkInForm
+                  trips={(trips ?? []).map((t) => ({ id: t.id, route_id: t.route_id, classIds: t.seats.map((s) => s.class_id), label: `${formatManila(t.departs_at)} · ${t.route?.origin?.name} → ${t.route?.destination?.name}` }))}
+                  classes={classes ?? []}
+                  discounts={(discounts ?? []).map((d) => ({ ...d, percent: Number(d.percent) }))}
+                  fares={(fares ?? []).map(({ route_id, class_id, price_centavos }) => ({ route_id, class_id, price_centavos }))}
+                  services={(services ?? []).map(({ id, name, route_id, price_centavos, needs_plate_number, free_passengers }) => ({ id, name, route_id, price_centavos, needs_plate_number, free_passengers }))}
+                />
+            ),
+          },
+        ]}
+      />
     </>
   );
 }

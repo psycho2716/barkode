@@ -75,6 +75,27 @@ export const walkInInput = z.object({
 });
 export type WalkInInput = z.infer<typeof walkInInput>;
 
+/** Booth staff correcting a reservation. Lighter than walk-in: it keeps whatever the passenger entered. */
+export const reservationEditInput = z.object({
+  passengers: z
+    .array(
+      z.object({
+        ticketId: uuid.optional(),
+        fullName: z.string().trim().min(1, "Enter each passenger's name").max(120),
+        age: z.number({ error: "Enter each passenger's age" }).int().min(0).max(130),
+        address: z.string().trim().max(300),
+        contactNumber: z.string().trim().max(20),
+        classId: uuid,
+        discountTypeId: uuid,
+        free: z.boolean(),
+      }),
+    )
+    .min(1, "Keep at least one passenger")
+    .max(MAX_PASSENGERS_PER_RESERVATION),
+  services: z.array(reservationServiceInput.extend({ id: uuid.optional(), plateNumber: z.string().trim().toUpperCase().max(15) })).max(10),
+});
+export type ReservationEditInput = z.infer<typeof reservationEditInput>;
+
 /** What the app reads off an ID photo with ML Kit and sends to the server. */
 export const idReadingInput = z.object({
   travelerId: uuid,
