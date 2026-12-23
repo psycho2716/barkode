@@ -202,4 +202,4 @@ intentional definer-RPC WARNs (each now also checks the caller's company) plus `
 - 2026-12-23: PR 1, run `51332474255`: the Google emulator dropped characters while typing the test email, so sign-in was refused. The journey now checks each field and retypes.
 - 2026-12-23: PR 1 green on `b611844` (both emulators, screenshots checked). Published that commit to the preview channel (workflow `01a2a307`, fingerprint `2324fbba…`).
 - 2026-12-23: Merging pull request 1 into `main` at the owner's request.
-- 2026-12-24: Fixed tab screen titles running under the Android status bar (`Screen noHeader` on Book, My trips, Travelers, Profile). Checked on both emulators and published to the preview channel (workflow `01a2a426`, from `73dc078`). On branch, not yet in `main`.
+- 2026-12-24: Fixed tab screen titles running under the Android status bar (`Screen noHeader` on Book, My trips, Travelers, Profile). Checked on both emulators and published to the preview channel (workflow `01a2a426`, from `73dc078`). Merged to `main` with pull request 3 at the owner's request.
