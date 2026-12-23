@@ -79,7 +79,9 @@ def shot(name):
     )
     print(done.stdout + done.stderr, flush=True)
     print_screen()
-    if "ERRORS SINCE LAST SCREENSHOT" in done.stdout:
+    # a busy runner makes Google's own services and keyboard "not respond": not the app's errors
+    errors = done.stdout.partition("ERRORS SINCE LAST SCREENSHOT:\n")[2].split("\n\n")[0].splitlines()
+    if any(line.strip() and "ANR in com.google.android." not in line for line in errors):
         problems.append(f"step {step:02d} {name}: errors in logcat")
 
 
