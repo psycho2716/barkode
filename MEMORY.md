@@ -21,7 +21,7 @@ Read this at the start of every session. Update it in the same commit as any cha
 
 **Publishing to the phone:** JS-only changes go out with the Expo connector `workflow_run` (appId `d72fb560-494b-4d45-9ab6-d815916ddeb4`, `publish-preview-update.yml`, the pushed commit as `gitRef`); check the fingerprint is still `8e1864dd…` first. Native changes need `build_run` (profile `preview`, base directory `apps/mobile`).
 
-**Also waiting on the owner:** add "Motorized Tricycle" (real price) in Routes & fares; confirm with ferry companies how many ride free per vehicle (now: motorcycle 1, car and truck 2, bicycle 0); add real branches and tick their routes; custom SMTP and `SUPABASE_SECRET_KEY` in Vercel.
+**Also waiting on the owner:** add "Motorized Tricycle" (real price) in Routes & fares; confirm with ferry companies how many ride free per vehicle (now: motorcycle 1, car and truck 2, bicycle 0); add real branches and tick their routes; `SUPABASE_SECRET_KEY` in Vercel.
 
 **Care with test data:** the owner's two test accounts (a Sample Ferry Lines admin and a passenger) are theirs: keep them. One passenger account holds a real ID photo: never screenshot or repeat its details.
 
@@ -192,3 +192,4 @@ intentional definer-RPC WARNs (each now also checks the caller's company) plus `
 - 2026-12-23: Owner: location now works on the phone with Google Play services; the VPN on that phone was the problem. The phone without Google Play services is still unconfirmed.
 - 2026-12-23: Phone without Google Play services still shows the location request rejected. Owner asked for centered, normal-size screen loaders (`Loading` in `ui.tsx`); committed, not yet published.
 - 2026-12-23: Owner chose a new APK for the phone without Google Play services. `ACCESS_FINE_LOCATION` had been blocked on purpose (only the town is needed); it is now requested, because Android's own provider asks the GPS only with precise permission. Coordinates still stay on the phone. New fingerprint, so both phones need the new APK.
+- 2026-12-23: At the owner's request, registered the company **Montenegro Lines** (admin account on an address the owner gave; Main office branch in Romblon, Romblon, 5500) on the hosted project through normal sign-up, with a random password nobody saw; the owner sets one with "Forgot password" after confirming the email. It has no routes or trips yet. Auth email now goes through custom SMTP (`smtp.gmail.com`), so that item on the waiting list is done.
