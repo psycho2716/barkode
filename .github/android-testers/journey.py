@@ -147,12 +147,16 @@ if not wait(r"^Book a ferry$", 20):
         adb("shell", "input", "tap", str((x1 + x2) // 2), str((y1 + y2) // 2))
 # location first, by its own link, so a stuck Book screen does not hide it
 adb("shell", "am", "start", "-a", "android.intent.action.VIEW", "-d", "barkode://location", APP)
-tap(r"^Use my location$", seconds=30)
-for _ in range(6):
-    adb("emu", "geo", "fix", "121.0583", "13.7565")
-    time.sleep(10)
-shot("use my location")
-adb("shell", "input", "keyevent", "KEYCODE_BACK")
+at = wait(r"^Use my location$", 30)
+if at:
+    adb("shell", "input", "tap", str(at[0]), str(at[1]))
+    for _ in range(6):
+        adb("emu", "geo", "fix", "121.0583", "13.7565")
+        time.sleep(10)
+    shot("use my location")
+    adb("shell", "input", "keyevent", "KEYCODE_BACK")
+else:
+    problems.append("the location link did not open the location screen")
 if not wait(r"^Book a ferry$", 60):
     # not fail(): that stops the run, and the restart below is the point
     problems.append("schedule after sign-in: still loading after 60 s")

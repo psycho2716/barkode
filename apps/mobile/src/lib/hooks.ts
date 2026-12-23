@@ -8,30 +8,35 @@ export function useQuery<T>(load: () => Promise<T>, deps: unknown[] = []) {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const loadRef = useRef(load);
+  const busy = useRef(false);
   useEffect(() => {
     loadRef.current = load;
   });
 
   const refresh = useCallback(async () => {
-    console.log("useQuery: refresh");
+    busy.current = true;
     try {
+      const next = await loadRef.current();
+      setData(next);
       setError(null);
-      setData(await loadRef.current());
     } catch (e) {
       setError(errorText(e));
     } finally {
+      busy.current = false;
       setLoading(false);
     }
   }, []);
 
+  // Load on mount and when the caller's inputs (e.g. a route param) change. Focus alone is not enough:
+  // on Android the first tab gets no focus event right after sign-in, and the screen stayed loading.
   const key = JSON.stringify(deps);
+  useEffect(() => {
+    void refresh();
+  }, [refresh, key]);
   useFocusEffect(
     useCallback(() => {
-      console.log("useQuery: focused");
-      void refresh();
-      // `key` re-runs the load when the caller's inputs (e.g. a route param) change.
-      // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [refresh, key]),
+      if (!busy.current) void refresh();
+    }, [refresh]),
   );
   return { data, error, loading, refresh };
 }
