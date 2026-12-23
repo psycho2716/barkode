@@ -151,8 +151,8 @@ def fill(label, text):
     for attempt in range(3):
         adb("shell", "input", "tap", str(at[0]), str(at[1]))
         time.sleep(1.5)
-        if attempt:
-            adb("shell", "input", "keyevent", "KEYCODE_MOVE_END", *["KEYCODE_DEL"] * (len(text) + 4))
+        # clear first: a field can come pre-filled (the first traveler gets the account holder's name)
+        adb("shell", "input", "keyevent", "KEYCODE_MOVE_END", *["KEYCODE_DEL"] * 60)
         type_text(text)
         time.sleep(1)
         ok = typed(text)
