@@ -12,7 +12,7 @@ Read this at the start of every session. Update it in the same commit as any cha
 
 ## Next session: start here
 
-- **Booking-time fix is waiting to go live** (see the last Log line).
+- **Booking-time fix is half live** (2026-12-24): the database part is on hosted; the app update is **not published** (EAS free minutes used up until 2027-01-01). Publish from `2f72ee8` (booking fix without the unchecked password-button change), then merge pull request 5.
 - **Location on the owner's phone without Google services:** APK `84361f5f` plus updates use Android's own location and the app's town boundaries. It passed on the emulator; ask the owner what "Use my location" shows.
 - **Password reset on the web** ("invalid or has expired"): fixed; merged to `main` with pull request 1 (2026-12-23). Check that Vercel's production deployment of the merge went through (its free daily build limit was being hit). Emails requested from the dashboard must still be opened in the same browser; links sent from the app work anywhere.
 - *Android testers* runs two emulators (with and without Google Play services) and prints each screenshot into the job log as `screenshot-base64:`.
@@ -217,3 +217,4 @@ intentional definer-RPC WARNs (each now also checks the caller's company) plus `
 - 2026-12-24: Pull request 4 (reset links) is open, not merged: GitHub Actions jobs don't start ("payments have failed or spending limit needs to be increased") and Vercel's daily deploy limit was hit. Locally: typecheck, lint, unit tests, web build and all 17 Playwright tests pass.
 - 2026-12-24: Owner asked to merge pull request 4 without GitHub checks (Actions blocked by billing). Merged; Vercel deployed it to production (new reset page text confirmed live). The owner then confirmed a real reset link works on the live site.
 - 2026-12-24: Show/hide button on every password field (web `PasswordField`; app `Field` when `secureTextEntry`). Web checked locally; the app part is not yet seen on a device (GitHub Actions blocked) and not published. On branch, not in `main`.
+- 2026-12-24: Owner approved going live with the booking fix. Migration `20261224000100` applied to hosted and recorded; the function differs from before by that one condition only. Advisors unchanged (the 14 intentional definer-RPC WARNs, `auth_leaked_password_protection`, `unused_index`). Publishing the app update failed before starting (workflow `01a2a9ee-5392-7f32-b396-6fe802125116`): EAS free plan CI/CD minutes used up, reset 2027-01-01. The installed app therefore still refuses a boarding sailing.
