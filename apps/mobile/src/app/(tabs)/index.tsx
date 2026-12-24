@@ -1,7 +1,7 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { useMemo, useState } from "react";
 import { Pressable, Text, View } from "react-native";
-import { formatManila, formatPeso, manilaDate } from "@barkode/shared";
+import { formatManila, formatPeso, isOpenForReservation, manilaDate } from "@barkode/shared";
 import { placeNames } from "@barkode/shared/places";
 import { Button, Card, Empty, Loading, Notice, Pill, Screen, Status, T } from "@/components/ui";
 import { Icon, TicketCard } from "@/components/ticket";
@@ -77,7 +77,7 @@ export default function Schedule() {
     for (const t of local.trips) {
       const r = routeById.get(t.route_id);
       if (!r || (from && r.origin_port_id !== from) || (to && r.destination_port_id !== to)) continue;
-      if (new Date(t.departs_at).getTime() < now + 30 * 60_000) continue; // closes 30 min before
+      if (!isOpenForReservation(t, now)) continue;
       const day = manilaDate(new Date(t.departs_at));
       out.set(day, [...(out.get(day) ?? []), t]);
     }

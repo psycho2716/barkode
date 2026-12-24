@@ -438,4 +438,20 @@ select pg_temp.ok((select zip_code from public.company_branches where id = :'our
 select pg_temp.fails(format('insert into public.branch_routes values (%L, %L)', :'other_branch', :'route_id'), 'link another company''s route');
 select pg_temp.fails(format('insert into public.branch_routes values (%L, %L)', :'our_branch', :'route_id'), 'link to another company''s branch');
 
+
+-- ------------------------------------------------------------ reserving while the trip boards
+select pg_temp.as_postgres();
+insert into public.trips (route_id, vessel_id, departs_at)
+select t.route_id, t.vessel_id, now() + m.mins * interval '1 minute'
+from public.trips t cross join (values (45), (29)) as m (mins) where t.id = :'trip_id';
+select id as soon from public.trips where departs_at = now() + interval '45 minutes' \gset
+select id as late from public.trips where departs_at = now() + interval '29 minutes' \gset
+select private.run_maintenance();
+select pg_temp.ok((select status from public.trips where id = :'soon') = 'boarding', 'boarding opens an hour before');
+select pg_temp.act_as('a0000000-0000-4000-8000-000000000001');
+select public.create_reservation(:'soon', json_build_array(json_build_object('traveler_id', :'juan', 'class_id', :'eco'))::jsonb) as boarding_res \gset
+select pg_temp.ok((select status from public.reservations where id = :'boarding_res') = 'reserved', 'reserve a boarding trip 45 minutes out');
+select pg_temp.fails(format('select public.create_reservation(%L, %L)', :'late',
+  json_build_array(json_build_object('traveler_id', :'juan', 'class_id', :'eco'))), 'reserve 29 minutes before departure');
+
 rollback;
