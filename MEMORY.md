@@ -19,7 +19,7 @@ Read this at the start of every session. Update it in the same commit as any cha
 
 **Publishing to the phone:** JS-only changes go out with the Expo connector `workflow_run` (appId `d72fb560-494b-4d45-9ab6-d815916ddeb4`, `publish-preview-update.yml`, the pushed branch as `gitRef`; check the commit it used); check the fingerprint is still `2324fbba…` first. Native changes need `build_run` (profile `preview`, base directory `apps/mobile`).
 
-**Also waiting on the owner:** add "Motorized Tricycle" (real price) in Routes & fares; confirm with ferry companies how many ride free per vehicle (now: motorcycle 1, car and truck 2, bicycle 0); add real branches and tick their routes; `SUPABASE_SECRET_KEY` in Vercel.
+**Also waiting on the owner:** add "Motorized Tricycle" (real price) in Routes & fares; confirm with ferry companies how many ride free per vehicle (now: motorcycle 1, car and truck 2, bicycle 0); add real branches and tick their routes; `SUPABASE_SECRET_KEY` in Vercel; check that a real password-reset email arrives, branded and not in spam (the hosted SMTP sends through `smtp.gmail.com` with a `@support.app` sender address, which Gmail may rewrite).
 
 **Care with test data:** the owner's two test accounts (a Sample Ferry Lines admin and a passenger) are theirs: keep them. One passenger account holds a real ID photo: never screenshot or repeat its details.
 
@@ -94,7 +94,7 @@ intentional definer-RPC WARNs (each now also checks the caller's company) plus `
 
 - User pastes `SUPABASE_SECRET_KEY` into Vercel (Sensitive, Production) and redeploys.
 - See "Next session: start here" above.
-- Supabase Auth for production: **custom SMTP** (user sets it in the Supabase dashboard; the password never goes through Claude). Then run `scripts/sb-auth-config.sh supabase/templates/auth-email-config.json` to apply the branded templates (refused until then: free tier + default mailer → `entitlement_required`). Consider leaked-password protection.
+- Supabase Auth for production: custom SMTP is set (seen 2026-12-23) and the branded templates are applied. Still open: confirm real delivery and the sender address; consider leaked-password protection. After editing `scripts/build-email-templates.py`, rerun it, then `scripts/sb-auth-config.sh supabase/templates/auth-email-config.json`.
 - Real companies register at `/register` and enter their own vessels, routes, seats and fares. Decide whether to delete "Sample Ferry Lines" (its trips show in the app) once a real company is live: `delete from public.companies where id = '5a3b1e00-0000-4000-8000-000000000001'` cascades to its data.
 - OTA history: 2026-12-22 native changes (Sea glass icon, splash and adaptive colour `#0A6CD1`, `userInterfaceStyle: "light"` with `expo-system-ui`) went into a new preview build (fingerprint `47e6609c…`). Build 36362293 (`bee7fdca…`) stops receiving updates, so testers need the new APK. Any native change needs another build; ask the user first.
 - **Not in the repo (described in 2f6519d's notes, 2026-12-21):** the `cancel_trip` RPC, migration `20261221000100_cancel_trip_reservations.sql`, its dashboard flow and the "Cobalt" web and email changes. They are not in any pushed commit (probably only on the user's computer). Ask the user to push them if they should be kept; they would need reconciling with Sea glass.
@@ -135,6 +135,7 @@ intentional definer-RPC WARNs (each now also checks the caller's company) plus `
 
 ## Log
 
+- 2026-12-23: Auth emails (confirmation, recovery) redesigned and **applied to hosted** (read back and matching): white header so the logo tile shows, wordmark as in the app, ticket tear line, confirmation copy now covers ferry companies too. `scripts/sb-auth-config.sh` no longer prints the Auth config response. Real inbox delivery not tested.
 - 2026-12-24: The owner asked to merge and deploy; merged the branch into `main` without CI (GitHub billing), no migrations.
 - 2026-12-24: Added the walk-in customer screen (`/customer-screen`, protected; second window synced over BroadcastChannel, `lib/customer-screen.ts`). Giving one USB keyboard to it isn't possible from a web page (WebHID blocks keyboards, key events don't name the device); the user said to disregard that part. Playwright 20/20.
 - 2026-12-24: Company dashboard redesign for phone and desktop (all management pages and manifests; booth unchanged) and delete for unused trips, routes, rates, vessels, classes and branches; staff can be removed from a company. No migration: existing RLS delete policies and foreign keys do the refusing (error 23503 is shown as "cancel/deactivate instead"). Ports (shared, delete revoked), discount types (built in) and passenger accounts are not deletable. Added `docs/FEATURES.md` (keep it current with features) and `.design/barkode-company/`. Playwright 19/19 and unit 57/57 locally; CI still can't run (GitHub billing).
