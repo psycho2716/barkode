@@ -60,6 +60,7 @@ Works on a desktop, tablet or phone. On a phone the menu is the button at the to
 - Charge the regular fare to a passenger whose ID isn't valid (and undo it) before payment.
 - Edit a scanned reservation before payment or boarding.
 - Sell walk-in tickets for trips in the next 36 hours, including vehicles and cargo.
+- Customer screen for a second monitor: "Open customer screen" on the Walk-in tab, drag the window over, press Full screen. It shows only the passengers' name, address, age and mobile number, the trip and the total. The passenger or the staff can type, and each sees the other's typing. Trip, class, fare type, vehicles and payment stay with staff.
 - Refuses edited, cancelled, expired, already used and other companies' codes.
 
 ### Trip manifests (staff and admins)
@@ -96,6 +97,11 @@ Deleting asks for confirmation, and is refused whenever there is history to prot
 | Staff member | "Remove from staff" ends dashboard access; the sign-in and their ticket history stay | |
 
 Not deletable: **ports** (shared by all companies), the four **discount types** (built in) and **passenger accounts** (they belong to the passenger, who can use several companies; suspend instead).
+
+### Customer screen: good to know
+- It's a second window of the staff member's browser, so it works only on the booth computer, not on another device.
+- Both keyboards and mice plugged into that computer control the same pointer and cursor: typing goes to whichever window was clicked last.
+- In full screen, Chrome and Edge keep browser shortcuts from leaving the form. Operating-system keys such as Ctrl+Alt+Del still work, so keep the computer within sight.
 
 ## Automatic rules
 
