@@ -4,6 +4,7 @@ Read this at the start of every session. Update it in the same commit as any cha
 
 ## Current state (2026-12-24)
 
+- **Not live yet:** pull request 6 is merged (`39de8a4`), but Vercel refused the production deployment (free daily limit, "retry in 24 hours"). Production still runs pull request 4. After 24 hours, deploy `main` and check that `/customer-screen` answers (a redirect to sign-in, not 404).
 - **Merged into `main` 2026-12-24** (owner asked): show/hide password buttons, the dashboard redesign, delete actions and the walk-in customer screen. The app part (password button in `apps/mobile`) is not published to phones or seen on a device.
 
 - **Live:** dashboard at https://barkode-ferry.vercel.app, database migrations through `20261223000600`, and preview APK `84361f5f` (fingerprint `2324fbba…`, channel `preview`) plus the over-the-air update from commit `33a41ca`.
@@ -134,6 +135,7 @@ intentional definer-RPC WARNs (each now also checks the caller's company) plus `
 
 ## Log
 
+- 2026-12-24: Pull request 6 merged; Vercel rate limited the deployment. Branch previews count against the same daily limit, so push less often.
 - 2026-12-24: The owner asked to merge and deploy; merged the branch into `main` without CI (GitHub billing), no migrations.
 - 2026-12-24: Added the walk-in customer screen (`/customer-screen`, protected; second window synced over BroadcastChannel, `lib/customer-screen.ts`). Giving one USB keyboard to it isn't possible from a web page (WebHID blocks keyboards, key events don't name the device); the user said to disregard that part. Playwright 20/20.
 - 2026-12-24: Company dashboard redesign for phone and desktop (all management pages and manifests; booth unchanged) and delete for unused trips, routes, rates, vessels, classes and branches; staff can be removed from a company. No migration: existing RLS delete policies and foreign keys do the refusing (error 23503 is shown as "cancel/deactivate instead"). Ports (shared, delete revoked), discount types (built in) and passenger accounts are not deletable. Added `docs/FEATURES.md` (keep it current with features) and `.design/barkode-company/`. Playwright 19/19 and unit 57/57 locally; CI still can't run (GitHub billing).
