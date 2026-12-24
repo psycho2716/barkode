@@ -5,11 +5,11 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Button, Field, Input } from "@/components/ui";
 import { channelName, MAX_PASSENGERS, type CustomerField, type CustomerPassenger, type ToCustomer, type ToStaff } from "@/lib/customer-screen";
 
-const FIELDS: { field: CustomerField; label: string; hint?: string; inputMode?: "numeric" | "tel"; wide?: boolean }[] = [
+const FIELDS: { field: CustomerField; label: string; hint?: string; inputMode?: "numeric" | "tel"; type?: "tel"; wide?: boolean }[] = [
   { field: "fullName", label: "Full name", wide: true },
   { field: "address", label: "Address", wide: true },
   { field: "age", label: "Age", inputMode: "numeric" },
-  { field: "contactNumber", label: "Mobile number", hint: "You can leave this empty.", inputMode: "tel" },
+  { field: "contactNumber", label: "Mobile number", hint: "You can leave this empty.", inputMode: "tel", type: "tel" },
 ];
 
 const onFullscreenChange = (changed: () => void) => {
@@ -96,6 +96,8 @@ export function CustomerForm({ companyId, company }: { companyId: string; compan
                 <Field key={f.field} label={f.label} hint={f.hint} className={f.wide ? "sm:col-span-2" : undefined}>
                   <Input
                     className="min-h-12 text-lg sm:text-lg"
+                    name={f.field}
+                    type={f.type}
                     inputMode={f.inputMode}
                     autoComplete="off"
                     spellCheck={false}

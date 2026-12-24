@@ -46,7 +46,7 @@ export function AccountControls({ userId, name, role, member, suspended, self }:
           verb="Remove from staff"
           action={() => setRole(userId, "passenger")}
           name={name}
-          consequence="They lose dashboard access. Their sign-in and the record of tickets they handled stay."
+          consequence="They lose dashboard access. Their sign-in and the record of tickets they handled stay. You can't add this email back from here."
         />
       )}
       {result && "error" in result && <p role="alert" className="basis-full text-right text-xs text-bad">{result.error}</p>}

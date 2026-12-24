@@ -35,7 +35,7 @@ Every company's vessels, routes, trips, tickets and staff are separate. A passen
 
 **Booking**
 - 1 to 10 passengers per reservation, each with their own class.
-- Add vehicles or cargo, with plate number and driver where needed. The driver rides free, and some vehicles include more free places.
+- Add vehicles or cargo, with plate number and driver where needed. Each rate sets how many passengers ride free with it, the driver first (none for a bicycle).
 - The price is quoted by the server before reserving. Discounts apply at booking; senior discounts require the age.
 - Reservations close 30 minutes before departure.
 
@@ -94,11 +94,13 @@ Deleting asks for confirmation, and is refused whenever there is history to prot
 | Vessel | It has no trips. Its seat setup goes with it | Take it out of service |
 | Accommodation class | It has no seats, fares or sailed trips | It stays on record |
 | Branch | Any time. Routes no other open branch handles are hidden from passengers | Close it |
-| Staff member | "Remove from staff" ends dashboard access; the sign-in and their ticket history stay | |
+| Staff member | "Remove from staff" ends dashboard access; the sign-in and their ticket history stay. The same email can't be added back from the dashboard | |
 
 Not deletable: **ports** (shared by all companies), the four **discount types** (built in) and **passenger accounts** (they belong to the passenger, who can use several companies; suspend instead).
 
 ### Customer screen: good to know
+- Keep one Booth tab open: every Booth tab in the browser shares the screen.
+- A USB scanner types like a keyboard, so click the Booth window before scanning.
 - It's a second window of the staff member's browser, so it works only on the booth computer, not on another device.
 - Both keyboards and mice plugged into that computer control the same pointer and cursor: typing goes to whichever window was clicked last.
 - In full screen, Chrome and Edge keep browser shortcuts from leaving the form. Operating-system keys such as Ctrl+Alt+Del still work, so keep the computer within sight.

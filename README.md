@@ -22,7 +22,7 @@ Everything the system can do, by role and screen, is in [`docs/FEATURES.md`](doc
 
 ## How it works
 
-- **Reservations** go through `create_reservation`, which locks the trip, checks the traveler belongs to the caller, prices each ticket with the fare rules (discounts only for verified IDs) and inserts tickets. Seat counts are kept by triggers, and a check constraint makes overbooking impossible.
+- **Reservations** go through `create_reservation`, which locks the trip, checks the traveler belongs to the caller, prices each ticket with the fare rules (discounts apply at booking; booth staff check the ID) and inserts tickets. Seat counts are kept by triggers, and a check constraint makes overbooking impossible.
 - **QR codes** are `BK1.<base64url JSON>.<HMAC-SHA256>`, signed inside Postgres with a key generated into Supabase Vault (no one ever handles it). The booth's `booth_scan` checks the signature, then the reservation's current status, so edited, foreign, cancelled, expired and used codes are refused.
 - **ID checks**: the app only stores the ID photo. Booth staff look at the ID while taking payment and charge the regular fare if it isn't valid.
 - **Maintenance** (pg_cron, every 5 min): boarding opens an hour before departure, unpaid reservations expire 30 minutes before it, no-shows are marked at departure, and trips complete on arrival.
