@@ -123,7 +123,7 @@ export default function Schedule() {
   };
 
   return (
-    <Screen refreshing={loading} onRefresh={refresh}>
+    <Screen noHeader refreshing={loading} onRefresh={refresh}>
       <View style={{ gap: 2, marginTop: 4 }}>
         <T muted size={14}>Live seats and fares</T>
         <Text accessibilityRole="header" style={{ fontFamily: fonts.semibold, fontSize: 24, color: c.text, letterSpacing: -0.3 }}>Book a ferry</Text>

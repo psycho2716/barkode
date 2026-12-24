@@ -42,7 +42,7 @@ export default function MyTrips() {
   ];
 
   return (
-    <Screen refreshing={loading} onRefresh={refresh}>
+    <Screen noHeader refreshing={loading} onRefresh={refresh}>
       <View style={{ gap: 2, marginTop: 4 }}>
         <T muted size={14}>{manilaGreeting(now)},</T>
         <Text accessibilityRole="header" style={{ fontFamily: fonts.semibold, fontSize: 24, color: c.text, letterSpacing: -0.3 }}>
