@@ -1,5 +1,6 @@
-import { formatManila, formatPeso, manilaDate, manilaDayRange } from "@barkode/shared";
-import { Card, Empty, PageHeader, Stat, StatusBadge, Table, Td, Th } from "@/components/ui";
+import { formatManila, formatPeso, manilaDate, manilaDayRange, type Database } from "@barkode/shared";
+import { Disclosure } from "@/components/disclosure";
+import { Card, Empty, PageHeader, Stat, StatusBadge } from "@/components/ui";
 import { requireAdmin } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { DailyRevenueChart, SingleBarChart, VizStyle } from "./charts";
@@ -7,6 +8,29 @@ import { DailyRevenueChart, SingleBarChart, VizStyle } from "./charts";
 export const metadata = { title: "Analytics · barKode" };
 
 const DAYS = 30;
+
+function TripRows({ trips }: { trips: Database["public"]["Views"]["analytics_trips"]["Row"][] }) {
+  return (
+    <ul className="divide-y divide-line">
+      {trips.map((t) => {
+        const load = t.capacity ? Math.round(((t.paid_passengers ?? 0) / t.capacity) * 100) : null;
+        return (
+          <li key={t.trip_id} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-2.5 first:pt-0">
+            <div className="min-w-0 flex-1 basis-56">
+              <p className="text-sm font-medium text-ink">{t.route_name}</p>
+              <p className="tnum text-xs text-muted">{formatManila(t.departs_at!)}, {t.vessel_name}</p>
+            </div>
+            <p className="tnum text-sm text-ink-2">
+              {t.paid_passengers} paid, {t.boarded_passengers} boarded{load === null ? "" : `, ${load}% of ${t.capacity}`}
+            </p>
+            <p className="tnum ml-auto w-24 text-right text-sm font-medium text-ink">{formatPeso(t.fare_revenue ?? 0)}</p>
+            <div className="w-24 text-right"><StatusBadge status={t.trip_status!} /></div>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
 
 export default async function AnalyticsPage() {
   await requireAdmin();
@@ -44,6 +68,8 @@ export default async function AnalyticsPage() {
   for (const d of discounts ?? []) byDiscount.set(d.discount_name ?? "?", (byDiscount.get(d.discount_name ?? "?") ?? 0) + (d.tickets ?? 0));
   const discountRows = [...byDiscount.entries()].map(([name, value]) => ({ name, value })).sort((a, b) => b.value - a.value);
 
+  const busy = (trips ?? []).filter((t) => (t.paid_passengers ?? 0) + (t.reserved_passengers ?? 0) > 0).slice(0, 50);
+
   const tiles = [
     { label: "Passengers carried", value: passengers.toLocaleString("en-PH") },
     { label: "Revenue (fares + services)", value: formatPeso(revenue) },
@@ -69,27 +95,17 @@ export default async function AnalyticsPage() {
           {discountRows.length ? <SingleBarChart data={discountRows} valueLabel="Tickets" /> : <Empty>No tickets sold yet.</Empty>}
         </Card>
       </div>
-      <Card title="Trips with passengers" description="Load factor = paid passengers ÷ seats" className="mt-6">
-        {!(trips ?? []).some((t) => (t.paid_passengers ?? 0) + (t.reserved_passengers ?? 0) > 0) ? <Empty>No trips with passengers in this period.</Empty> : <Table>
-          <thead>
-            <tr><Th>Departure</Th><Th>Route</Th><Th>Vessel</Th><Th className="text-right">Paid</Th><Th className="text-right">Boarded</Th><Th className="text-right">Seats</Th><Th className="text-right">Load</Th><Th className="text-right">Fare revenue</Th><Th>Status</Th></tr>
-          </thead>
-          <tbody>
-            {(trips ?? []).filter((t) => (t.paid_passengers ?? 0) + (t.reserved_passengers ?? 0) > 0).slice(0, 50).map((t) => (
-              <tr key={t.trip_id}>
-                <Td className="tnum whitespace-nowrap">{formatManila(t.departs_at!)}</Td>
-                <Td>{t.route_name}</Td>
-                <Td>{t.vessel_name}</Td>
-                <Td className="text-right tnum">{t.paid_passengers}</Td>
-                <Td className="text-right tnum">{t.boarded_passengers}</Td>
-                <Td className="text-right tnum">{t.capacity}</Td>
-                <Td className="text-right tnum">{t.capacity ? `${Math.round(((t.paid_passengers ?? 0) / t.capacity) * 100)}%` : "—"}</Td>
-                <Td className="text-right tnum">{formatPeso(t.fare_revenue ?? 0)}</Td>
-                <Td><StatusBadge status={t.trip_status!} /></Td>
-              </tr>
-            ))}
-          </tbody>
-        </Table>}
+      <Card title="Trips with passengers" description="Load is paid passengers out of all seats" className="mt-6">
+        {!busy.length ? <Empty>No trips with passengers in this period.</Empty> : (
+          <>
+            <TripRows trips={busy.slice(0, 8)} />
+            {busy.length > 8 && (
+              <Disclosure label={`Show ${busy.length - 8} more`} icon="more" className="mt-3">
+                <TripRows trips={busy.slice(8)} />
+              </Disclosure>
+            )}
+          </>
+        )}
       </Card>
     </>
   );

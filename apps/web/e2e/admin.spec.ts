@@ -9,6 +9,7 @@ test.beforeEach(async ({ page }) => {
 
 test("schedule a trip", async ({ page }) => {
   await page.getByRole("link", { name: "Schedules" }).click();
+  await page.getByText("Add trips").first().click();
   const form = page.locator("section", { hasText: "Schedule trips" });
   const date = new Date(Date.now() + 40 * 86_400_000).toISOString().slice(0, 10);
   await form.getByLabel("Date").fill(date);
@@ -43,7 +44,7 @@ test("change a fare and a discount", async ({ page }) => {
 
 test("accounts list the test users and analytics render", async ({ page }) => {
   await page.getByRole("link", { name: "Accounts" }).click();
-  await expect(page.getByRole("cell", { name: users.staff })).toBeVisible();
+  await expect(page.getByText(users.staff)).toBeVisible();
   await page.getByRole("link", { name: "Analytics" }).click();
   await expect(page.getByText("Passengers carried")).toBeVisible();
 });

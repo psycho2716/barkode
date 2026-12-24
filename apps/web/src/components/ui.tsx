@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes, ComponentProps, ReactNode, TdHTMLAttributes, ThHTMLAttributes } from "react";
+import type { ComponentProps, ReactNode, TdHTMLAttributes, ThHTMLAttributes } from "react";
 
 export function cn(...classes: Array<string | false | null | undefined>): string {
   return classes.filter(Boolean).join(" ");
@@ -16,7 +16,7 @@ const variants: Record<Variant, string> = {
   ghost: "text-ink-2 hover:bg-surface-2 hover:text-ink disabled:opacity-50",
 };
 
-export function Button({ variant = "primary", className, ...props }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant }) {
+export function Button({ variant = "primary", className, ...props }: ComponentProps<"button"> & { variant?: Variant }) {
   return (
     <button
       className={cn(
@@ -31,7 +31,7 @@ export function Button({ variant = "primary", className, ...props }: ButtonHTMLA
 }
 
 const field =
-  "min-h-9 rounded-md border border-line-strong bg-surface px-3 py-2 text-sm text-ink placeholder:text-muted transition-colors focus:border-brand-ink focus:outline-none focus:ring-3 focus:ring-brand-ink/15 disabled:bg-surface-2 disabled:text-muted";
+  "min-h-11 rounded-md border border-line-strong bg-surface px-3 py-2 text-base text-ink sm:min-h-9 sm:text-sm placeholder:text-muted transition-colors focus:border-brand-ink focus:outline-none focus:ring-3 focus:ring-brand-ink/15 disabled:bg-surface-2 disabled:text-muted";
 
 /** Full width unless the caller sets its own width (w-*). */
 const width = (className?: string) => (className && /(^|\s)(min-)?w-/.test(className) ? "" : "w-full");
