@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Button, Field, Input } from "@/components/ui";
+import { Button } from "@/components/ui";
+import { PasswordField } from "@/components/password-field";
 import { createRecoveryClient } from "@/lib/supabase/client";
 
 type Stage = "checking" | "ready" | "done" | "invalid";
@@ -71,12 +72,8 @@ export function ResetForm() {
     );
   return (
     <form onSubmit={submit} className="flex flex-col gap-3">
-      <Field label="New password" hint="At least 8 characters.">
-        <Input type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
-      </Field>
-      <Field label="Confirm new password">
-        <Input type="password" autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} required />
-      </Field>
+      <PasswordField label="New password" hint="At least 8 characters." autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+      <PasswordField label="Confirm new password" autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} required />
       {message && <p role="alert" className="text-sm text-bad">{message}</p>}
       <Button type="submit" disabled={busy}>{busy ? "Saving…" : "Save new password"}</Button>
     </form>

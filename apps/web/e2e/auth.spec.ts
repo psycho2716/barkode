@@ -54,8 +54,14 @@ test("forgot password: the emailed link works in a browser that never asked for 
   const fresh = await other.newPage();
   await fresh.goto(link);
   const password = `${E2E_PASSWORD}-new`;
-  await fresh.getByLabel("New password", { exact: false }).first().fill(password);
-  await fresh.getByLabel("Confirm new password").fill(password);
+  await fresh.getByLabel("New password", { exact: true }).fill(password);
+  await fresh.getByLabel("Confirm new password", { exact: true }).fill(password);
+  // Show/hide reveals only its own field.
+  await fresh.getByRole("button", { name: "Show new password" }).click();
+  await expect(fresh.getByLabel("New password", { exact: true })).toHaveAttribute("type", "text");
+  await expect(fresh.getByLabel("Confirm new password", { exact: true })).toHaveAttribute("type", "password");
+  await fresh.getByRole("button", { name: "Show new password" }).click();
+  await expect(fresh.getByLabel("New password", { exact: true })).toHaveAttribute("type", "password");
   await fresh.getByRole("button", { name: "Save new password" }).click();
   await expect(fresh.getByRole("status")).toContainText("Your password is updated");
   await other.close();

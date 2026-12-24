@@ -15,7 +15,7 @@ test("a ferry company registers itself and sees only its own data", async ({ pag
   await page.getByLabel("Your full name").fill("Test Owner");
   await page.getByLabel("Work email").fill(`barkode-test-company-${stamp}@example.com`);
   await page.locator('input[name="password"]').fill(E2E_PASSWORD);
-  await page.getByLabel("Confirm password").fill(E2E_PASSWORD);
+  await page.getByLabel("Confirm password", { exact: true }).fill(E2E_PASSWORD);
   await page.getByRole("button", { name: "Register company" }).click();
 
   await expect(page).toHaveURL(/\/admin$/);
@@ -49,7 +49,7 @@ test("a ferry company registers itself and sees only its own data", async ({ pag
   await page.getByLabel("Your full name").fill("Someone Else");
   await page.getByLabel("Work email").fill(`barkode-test-company2-${stamp}@example.com`);
   await page.locator('input[name="password"]').fill(E2E_PASSWORD);
-  await page.getByLabel("Confirm password").fill(E2E_PASSWORD);
+  await page.getByLabel("Confirm password", { exact: true }).fill(E2E_PASSWORD);
   await page.getByRole("button", { name: "Register company" }).click();
   await expect(page.getByText("is already registered")).toBeVisible();
 });
