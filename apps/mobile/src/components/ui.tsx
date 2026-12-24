@@ -1,4 +1,5 @@
-import type { ReactNode } from "react";
+import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
+import { useState, type ReactNode } from "react";
 import {
   ActivityIndicator,
   Pressable,
@@ -12,11 +13,14 @@ import {
   type TextInputProps,
   type ViewStyle,
 } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { fonts, useColors } from "@/lib/theme";
 
-export function Screen({ children, refreshing, onRefresh }: { children: ReactNode; refreshing?: boolean; onRefresh?: () => void }) {
+/** `noHeader`: for screens without a navigation header, which would otherwise start under the status bar. */
+export function Screen({ children, refreshing, onRefresh, noHeader }: { children: ReactNode; refreshing?: boolean; onRefresh?: () => void; noHeader?: boolean }) {
   const c = useColors();
-  return (
+  const { top } = useSafeAreaInsets();
+  const scroll = (
     <ScrollView
       style={{ flex: 1, backgroundColor: c.background }}
       contentContainerStyle={styles.screen}
@@ -27,6 +31,8 @@ export function Screen({ children, refreshing, onRefresh }: { children: ReactNod
       {children}
     </ScrollView>
   );
+  // Padding outside the scroll view, so scrolled content doesn't slide under the clock either.
+  return noHeader ? <View style={{ flex: 1, paddingTop: top, backgroundColor: c.background }}>{scroll}</View> : scroll;
 }
 
 export function Title({ children, sub }: { children: ReactNode; sub?: ReactNode }) {
@@ -107,15 +113,31 @@ export function Button({ title, onPress, variant = "primary", disabled, busy }: 
 
 export function Field({ label, hint, error, ...props }: TextInputProps & { label: string; hint?: string; error?: string | null }) {
   const c = useColors();
+  const [shown, setShown] = useState(false);
+  const secret = !!props.secureTextEntry;
   return (
     <View style={{ gap: 4 }}>
       <Text style={{ color: c.text, fontFamily: fonts.medium, fontSize: 14 }}>{label}</Text>
-      <TextInput
-        placeholderTextColor={c.muted}
-        accessibilityLabel={label}
-        style={[styles.input, { color: c.text, borderColor: error ? c.danger : c.borderStrong, backgroundColor: c.card, fontFamily: fonts.regular }]}
-        {...props}
-      />
+      <View>
+        <TextInput
+          placeholderTextColor={c.muted}
+          accessibilityLabel={label}
+          style={[styles.input, secret && { paddingRight: 52 }, { color: c.text, borderColor: error ? c.danger : c.borderStrong, backgroundColor: c.card, fontFamily: fonts.regular }]}
+          {...props}
+          // A password shown as text must not be capitalised or corrected by the keyboard.
+          {...(secret && { secureTextEntry: !shown, autoCapitalize: "none", autoCorrect: false })}
+        />
+        {secret ? (
+          <Pressable
+            onPress={() => setShown((s) => !s)}
+            style={styles.reveal}
+            accessibilityRole="button"
+            accessibilityLabel={shown ? `Hide ${label.toLowerCase()}` : `Show ${label.toLowerCase()}`}
+          >
+            <MaterialCommunityIcons name={shown ? "eye-off-outline" : "eye-outline"} size={22} color={c.muted} />
+          </Pressable>
+        ) : null}
+      </View>
       {error ? <Text style={{ color: c.danger, fontSize: 13, fontFamily: fonts.regular }}>{error}</Text> : hint ? <Text style={{ color: c.muted, fontSize: 13, fontFamily: fonts.regular }}>{hint}</Text> : null}
     </View>
   );
@@ -227,6 +249,7 @@ export function Empty({ children }: { children: ReactNode }) {
 const styles = StyleSheet.create({
   screen: { padding: 16, gap: 12, paddingBottom: 48 },
   title: { fontSize: 24, lineHeight: 30, fontFamily: fonts.semibold, letterSpacing: -0.3 },
+  reveal: { position: "absolute", right: 0, top: 0, bottom: 0, width: 48, alignItems: "center", justifyContent: "center" },
   card: { borderWidth: 1, borderRadius: 10, padding: 14, gap: 6, overflow: "hidden" },
   button: { minHeight: 52, borderRadius: 12, borderWidth: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: 18 },
   // The primary action floats: a soft blue shadow so it reads first on every screen.

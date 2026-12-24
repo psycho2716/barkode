@@ -2,7 +2,9 @@
 
 Read this at the start of every session. Update it in the same commit as any change to the project or its Supabase/Vercel setup. **No secrets here, ever.**
 
-## Current state (2026-12-23)
+## Current state (2026-12-24)
+
+- **Merged into `main` 2026-12-24** (owner asked): show/hide password buttons, the dashboard redesign, delete actions and the walk-in customer screen. The app part (password button in `apps/mobile`) is not published to phones or seen on a device.
 
 - **Live:** dashboard at https://barkode-ferry.vercel.app, database migrations through `20261223000600`, and preview APK `84361f5f` (fingerprint `2324fbba…`, channel `preview`) plus the over-the-air update from commit `33a41ca`.
 - **Since the seven phases** (details in the Log, 2026-12-23): vehicles carry free passengers and each has a passenger as driver; booth staff check IDs by eye; the booth scans by phone camera and can edit a scanned reservation; companies have branches and the app shows only sailings from branches in the passenger's city or municipality.
@@ -133,6 +135,9 @@ intentional definer-RPC WARNs (each now also checks the caller's company) plus `
 ## Log
 
 - 2026-12-23: Auth emails (confirmation, recovery) redesigned and **applied to hosted** (read back and matching): white header so the logo tile shows, wordmark as in the app, ticket tear line, confirmation copy now covers ferry companies too. `scripts/sb-auth-config.sh` no longer prints the Auth config response. Real inbox delivery not tested.
+- 2026-12-24: The owner asked to merge and deploy; merged the branch into `main` without CI (GitHub billing), no migrations.
+- 2026-12-24: Added the walk-in customer screen (`/customer-screen`, protected; second window synced over BroadcastChannel, `lib/customer-screen.ts`). Giving one USB keyboard to it isn't possible from a web page (WebHID blocks keyboards, key events don't name the device); the user said to disregard that part. Playwright 20/20.
+- 2026-12-24: Company dashboard redesign for phone and desktop (all management pages and manifests; booth unchanged) and delete for unused trips, routes, rates, vessels, classes and branches; staff can be removed from a company. No migration: existing RLS delete policies and foreign keys do the refusing (error 23503 is shown as "cancel/deactivate instead"). Ports (shared, delete revoked), discount types (built in) and passenger accounts are not deletable. Added `docs/FEATURES.md` (keep it current with features) and `.design/barkode-company/`. Playwright 19/19 and unit 57/57 locally; CI still can't run (GitHub billing).
 - 2026-12-21: Configured Expo Update for Android internal builds on the `preview` channel. The fingerprint runtime matches updates to compatible native builds. From `apps/mobile`, publish compatible Android changes with `npx eas-cli@latest update --channel preview --environment preview --platform android --message "Describe the change"`. Rebuild through the Expo connector when the native runtime changes.
 - 2026-12-21: Recorded the requirement to keep ferry company registration and staff sign-in separate from passenger registration and sign-in. The current routes already follow this split.
 - 2026-12-21: Replaced the orange-accented palette and barcode ferry with the cobalt palette and QR ferry. Regenerated the local auth email templates.
@@ -203,3 +208,8 @@ intentional definer-RPC WARNs (each now also checks the caller's company) plus `
 - 2026-12-23: PR 1, run `51332474255`: the Google emulator dropped characters while typing the test email, so sign-in was refused. The journey now checks each field and retypes.
 - 2026-12-23: PR 1 green on `b611844` (both emulators, screenshots checked). Published that commit to the preview channel (workflow `01a2a307`, fingerprint `2324fbba…`).
 - 2026-12-23: Merging pull request 1 into `main` at the owner's request.
+- 2026-12-24: Fixed tab screen titles running under the Android status bar (`Screen noHeader` on Book, My trips, Travelers, Profile). Checked on both emulators and published to the preview channel (workflow `01a2a426`, from `73dc078`). Merged to `main` with pull request 3 at the owner's request.
+- 2026-12-24: Reset links still failed on the live site: a second request (refused with 429) removed the PKCE verifier and left the code tied to a new flow state. The dashboard now sends reset emails with the implicit flow (`createEmailLinkClient`), like the app. Tested locally; not yet merged or confirmed live.
+- 2026-12-24: Pull request 4 (reset links) is open, not merged: GitHub Actions jobs don't start ("payments have failed or spending limit needs to be increased") and Vercel's daily deploy limit was hit. Locally: typecheck, lint, unit tests, web build and all 17 Playwright tests pass.
+- 2026-12-24: Owner asked to merge pull request 4 without GitHub checks (Actions blocked by billing). Merged; Vercel deployed it to production (new reset page text confirmed live). The owner then confirmed a real reset link works on the live site.
+- 2026-12-24: Show/hide button on every password field (web `PasswordField`; app `Field` when `secureTextEntry`). Web checked locally; the app part is not yet seen on a device (GitHub Actions blocked) and not published. On branch, not in `main`.

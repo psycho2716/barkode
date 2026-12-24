@@ -56,7 +56,7 @@ export default async function ManifestPage({ params, searchParams }: PageProps<"
         ) : (
           <>
           {/* Phones: one card per passenger, so no column hides off-screen. Print always uses the table. */}
-          <ol className="flex flex-col divide-y divide-line sm:hidden print:hidden">
+          <ol className="flex flex-col divide-y divide-line xl:hidden print:hidden">
             {tickets.map((t, i) => (
               <li key={t.id} className="flex flex-col gap-1 py-3">
                 <div className="flex items-start justify-between gap-3">
@@ -76,7 +76,7 @@ export default async function ManifestPage({ params, searchParams }: PageProps<"
               </li>
             ))}
           </ol>
-          <div className="hidden sm:block print:block">
+          <div className="hidden xl:block print:block">
           <Table>
             <thead>
               <tr><Th>#</Th><Th>Full name</Th><Th>Age</Th><Th>Address</Th><Th>Contact</Th><Th>Class</Th><Th>Fare type</Th><Th className="text-right">Fare</Th><Th>Source</Th><Th>Status</Th></tr>

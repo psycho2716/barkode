@@ -1,8 +1,10 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { MonitorUp } from "lucide-react";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { applyDiscount, fareWithVehicle, formatPeso, freePassengerIndexes } from "@barkode/shared";
 import { Button, Card, Field, Input, Select } from "@/components/ui";
+import { channelName, MAX_PASSENGERS, type ToCustomer, type ToStaff } from "@/lib/customer-screen";
 import { createWalkIn } from "./actions";
 import type { WalkInResponse } from "./types";
 
@@ -12,12 +14,15 @@ interface Discount extends Option { percent: number; min_age: number | null }
 interface Fare { route_id: string; class_id: string; price_centavos: number }
 interface Service extends Option { route_id: string; price_centavos: number; needs_plate_number: boolean; needs_driver: boolean; free_passengers: number }
 
-interface Pax { fullName: string; address: string; age: string; contactNumber: string; classId: string; discountTypeId: string }
+interface Pax { key: string; fullName: string; address: string; age: string; contactNumber: string; classId: string; discountTypeId: string }
 interface Svc { serviceRateId: string; quantity: string; plateNumber: string; driver: string }
 
-export function WalkInForm({ trips, classes, discounts, fares, services }: { trips: Trip[]; classes: Option[]; discounts: Discount[]; fares: Fare[]; services: Service[] }) {
+/** Names a passenger row across the two windows, so edits land on the right one. */
+const newKey = () => Math.random().toString(36).slice(2);
+
+export function WalkInForm({ companyId, trips, classes, discounts, fares, services }: { companyId: string; trips: Trip[]; classes: Option[]; discounts: Discount[]; fares: Fare[]; services: Service[] }) {
   const regular = discounts.find((d) => d.percent === 0)?.id ?? discounts[0]?.id ?? "";
-  const blank = (): Pax => ({ fullName: "", address: "", age: "", contactNumber: "", classId: classes[0]?.id ?? "", discountTypeId: regular });
+  const blank = (): Pax => ({ key: newKey(), fullName: "", address: "", age: "", contactNumber: "", classId: classes[0]?.id ?? "", discountTypeId: regular });
   const [tripId, setTripId] = useState(trips[0]?.id ?? "");
   const [pax, setPax] = useState<Pax[]>([blank()]);
   const [svcs, setSvcs] = useState<Svc[]>([]);
@@ -53,6 +58,35 @@ export function WalkInForm({ trips, classes, discounts, fares, services }: { tri
   }, [pax, svcs, tripId]);
 
   const update = (i: number, patch: Partial<Pax>) => setPax((all) => all.map((p, j) => (j === i ? { ...p, ...patch } : p)));
+
+  // The customer screen (second monitor) mirrors these passengers and sends its typing back.
+  const channel = useRef<BroadcastChannel | null>(null);
+  const shared: ToCustomer = {
+    type: "state",
+    trip: trip?.label ?? "",
+    total: formatPeso(preview),
+    passengers: pax.map(({ key, fullName, address, age, contactNumber }) => ({ key, fullName, address, age, contactNumber })),
+  };
+  const latest = useRef({ shared, blank });
+  useEffect(() => {
+    const c = new BroadcastChannel(channelName(companyId));
+    channel.current = c;
+    c.onmessage = ({ data }: MessageEvent<ToStaff>) => {
+      if (data.type === "hello") c.postMessage(latest.current.shared);
+      else if (data.type === "add") setPax((all) => (all.length < MAX_PASSENGERS ? [...all, latest.current.blank()] : all));
+      else setPax((all) => all.map((p) => (p.key === data.key ? { ...p, [data.field]: data.value } : p)));
+    };
+    const bye = () => c.postMessage({ type: "closed" } satisfies ToCustomer);
+    window.addEventListener("pagehide", bye);
+    return () => { window.removeEventListener("pagehide", bye); bye(); c.close(); };
+  }, [companyId]);
+  const snapshot = JSON.stringify(shared);
+  useEffect(() => {
+    latest.current = { shared, blank };
+    channel.current?.postMessage(shared);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [snapshot]);
+
   const submit = () =>
     start(async () => {
       const r = await createWalkIn({
@@ -62,6 +96,7 @@ export function WalkInForm({ trips, classes, discounts, fares, services }: { tri
       });
       setResult(r);
       if (!r.error) {
+        channel.current?.postMessage({ type: "issued", passengers: r.passengers ?? pax.length } satisfies ToCustomer);
         setPax([blank()]);
         setSvcs([]);
       }
@@ -72,13 +107,19 @@ export function WalkInForm({ trips, classes, discounts, fares, services }: { tri
   return (
     <Card title="Walk-in passengers" description="For passengers without a QR code. Take payment first: walk-in tickets are issued at once.">
       <div className="flex flex-col gap-4">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 max-md:hidden">
+          <Button type="button" variant="secondary" onClick={() => window.open("/customer-screen", "barkode-customer", "popup,width=900,height=900")}>
+            <MonitorUp aria-hidden className="size-4" strokeWidth={1.75} /> Open customer screen
+          </Button>
+          <p className="min-w-0 flex-1 basis-56 text-xs text-muted">For a second monitor. Drag the window there, then press Full screen. The passenger and you can both type.</p>
+        </div>
         <Field label="Trip">
           <Select value={tripId} onChange={(e) => setTripId(e.target.value)}>
             {trips.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
           </Select>
         </Field>
         {pax.map((p, i) => (
-          <fieldset key={i} className="grid grid-cols-2 gap-3 rounded-md border border-line p-3 sm:grid-cols-4">
+          <fieldset key={p.key} className="grid grid-cols-2 gap-3 rounded-md border border-line p-3 sm:grid-cols-4">
             <legend className="px-1 text-xs font-medium text-muted">Passenger {i + 1}{free.has(i) ? " · free with vehicle" : ""}</legend>
             <Field label="Full name" className="col-span-2"><Input value={p.fullName} onChange={(e) => update(i, { fullName: e.target.value })} /></Field>
             <Field label="Address" className="col-span-2"><Input value={p.address} onChange={(e) => update(i, { address: e.target.value })} /></Field>
@@ -133,7 +174,7 @@ export function WalkInForm({ trips, classes, discounts, fares, services }: { tri
         ))}
         {free.size > 0 && <p className="text-xs text-muted">Each vehicle&apos;s driver rides free; any other free place goes to the next passenger listed. An upgrade pays the difference.</p>}
         <div className="flex flex-wrap gap-2">
-          {pax.length < 10 && <Button variant="secondary" onClick={() => setPax([...pax, blank()])}>Add passenger</Button>}
+          {pax.length < MAX_PASSENGERS && <Button variant="secondary" onClick={() => setPax([...pax, blank()])}>Add passenger</Button>}
           {routeServices.length > 0 && (
             <Button variant="secondary" onClick={() => setSvcs([...svcs, { serviceRateId: routeServices[0]!.id, quantity: "1", plateNumber: "", driver: "" }])}>Add vehicle or cargo</Button>
           )}

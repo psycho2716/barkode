@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ActionForm } from "@/components/action-form";
 import { AuthShell } from "@/components/auth-shell";
 import { Button, Field, Input } from "@/components/ui";
+import { PasswordField } from "@/components/password-field";
 import { signIn } from "./actions";
 
 export const metadata = { title: "Sign in · barKode" };
@@ -28,13 +29,13 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
         <Field label="Email">
           <Input name="email" type="email" autoComplete="username" spellCheck={false} required />
         </Field>
-        <div className="flex flex-col gap-1.5">
-          <div className="flex items-baseline justify-between text-sm">
-            <label htmlFor="password" className="font-medium text-ink">Password</label>
-            <Link href="/forgot-password" className={`text-xs ${link}`}>Forgot password?</Link>
-          </div>
-          <Input id="password" name="password" type="password" autoComplete="current-password" required />
-        </div>
+        <PasswordField
+          label="Password"
+          action={<Link href="/forgot-password" className={`text-xs ${link}`}>Forgot password?</Link>}
+          name="password"
+          autoComplete="current-password"
+          required
+        />
         <Button type="submit" className="mt-1 w-full">Sign in</Button>
       </ActionForm>
     </AuthShell>

@@ -1,14 +1,15 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Button, Field, Input } from "@/components/ui";
+import { Button } from "@/components/ui";
+import { PasswordField } from "@/components/password-field";
 import { createRecoveryClient } from "@/lib/supabase/client";
 
 type Stage = "checking" | "ready" | "done" | "invalid";
 
 /**
- * The password-reset email lands here. Links sent from the app carry the session in the URL hash
- * (implicit flow); links sent from the dashboard carry ?code= (PKCE). Either way we start a short
+ * The password-reset email lands here with the session in the URL hash (implicit flow), from both the
+ * app and the dashboard. ?code= (PKCE) is still read for links emailed before that. We start a short
  * recovery session, let the person choose a new password, then sign out.
  */
 export function ResetForm() {
@@ -59,8 +60,8 @@ export function ResetForm() {
   if (stage === "invalid")
     return (
       <p role="alert" className="text-sm text-bad">
-        {message ?? "This reset link is invalid or has expired."} Request a new one from the app or the sign-in page, and
-        open it in the same browser you asked from.
+        {message ?? "This reset link is invalid or has expired."} Request a new one from the app or the sign-in page, then
+        open the newest email.
       </p>
     );
   if (stage === "done")
@@ -71,12 +72,8 @@ export function ResetForm() {
     );
   return (
     <form onSubmit={submit} className="flex flex-col gap-3">
-      <Field label="New password" hint="At least 8 characters.">
-        <Input type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
-      </Field>
-      <Field label="Confirm new password">
-        <Input type="password" autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} required />
-      </Field>
+      <PasswordField label="New password" hint="At least 8 characters." autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+      <PasswordField label="Confirm new password" autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} required />
       {message && <p role="alert" className="text-sm text-bad">{message}</p>}
       <Button type="submit" disabled={busy}>{busy ? "Saving…" : "Save new password"}</Button>
     </form>
