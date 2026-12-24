@@ -7,8 +7,8 @@ import { createRecoveryClient } from "@/lib/supabase/client";
 type Stage = "checking" | "ready" | "done" | "invalid";
 
 /**
- * The password-reset email lands here. Links sent from the app carry the session in the URL hash
- * (implicit flow); links sent from the dashboard carry ?code= (PKCE). Either way we start a short
+ * The password-reset email lands here with the session in the URL hash (implicit flow), from both the
+ * app and the dashboard. ?code= (PKCE) is still read for links emailed before that. We start a short
  * recovery session, let the person choose a new password, then sign out.
  */
 export function ResetForm() {
@@ -59,8 +59,8 @@ export function ResetForm() {
   if (stage === "invalid")
     return (
       <p role="alert" className="text-sm text-bad">
-        {message ?? "This reset link is invalid or has expired."} Request a new one from the app or the sign-in page, and
-        open it in the same browser you asked from.
+        {message ?? "This reset link is invalid or has expired."} Request a new one from the app or the sign-in page, then
+        open the newest email.
       </p>
     );
   if (stage === "done")
