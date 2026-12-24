@@ -8,13 +8,15 @@ Passengers reserve ferry tickets in an Android app and get a signed QR code per 
 
 The full plan (scope, data model, flows, roles and phases) is the Notion page *barKode implementation plan*. Project state, decisions and the working log are in [`MEMORY.md`](MEMORY.md).
 
+Everything the system can do, by role and screen, is in [`docs/FEATURES.md`](docs/FEATURES.md).
+
 ## What's in it
 
 | Part | Path | Highlights |
 | --- | --- | --- |
-| Passenger app (Android) | `apps/mobile` | Expo SDK 58 + Expo Router. Sign-up and sign-in, live schedules with seats left (Realtime), fares and services, travelers, reservations of 1–10 tickets with vehicles, signed QR code, cancel, My trips, Book again, ID photo upload with on-device ML Kit reading. |
-| Web dashboard | `apps/web` | Next.js 16 + Tailwind on Vercel. Booth screen (USB scanner → verify → issue → board, walk-ins), trip manifests with a print view, ID review list, and for admins: analytics (Recharts), schedules, routes and fares, services, vessels and seats, discounts, accounts. |
-| Shared rules | `packages/shared` | Zod schemas, generated database types, fare/discount/age rules, ID name matching, ML Kit ID-text parser, QR payload codec and verifier, Manila time helpers. |
+| Passenger app (Android) | `apps/mobile` | Expo SDK 58 + Expo Router. Sign-up and sign-in, live schedules with seats left (Realtime), fares and services, travelers, reservations of 1–10 tickets with vehicles, signed QR code, cancel, My trips, Book again, ID photo upload, location-based sailings. |
+| Web dashboard | `apps/web` | Next.js 16 + Tailwind on Vercel. Booth screen (USB or camera scanner → verify → issue → board, walk-ins), trip manifests with a print view, and for admins: analytics (Recharts), schedules, routes and fares, services, vessels and seats, discounts, accounts, branches, company. Laid out for phones and desktops. |
+| Shared rules | `packages/shared` | Zod schemas, generated database types, fare/discount/age rules, ID name matching, QR payload codec and verifier, Manila time helpers. |
 | Database | `supabase/` | Postgres schema, RLS on every table, booking and booth functions, QR signing with a Vault-held key, scheduled maintenance, analytics views, seed data, SQL tests. |
 | Seat counter | `firmware/` | ESP32 + MAX7219 sketch reading the public `counter_board` view every 3 s. |
 
@@ -22,7 +24,7 @@ The full plan (scope, data model, flows, roles and phases) is the Notion page *b
 
 - **Reservations** go through `create_reservation`, which locks the trip, checks the traveler belongs to the caller, prices each ticket with the fare rules (discounts only for verified IDs) and inserts tickets. Seat counts are kept by triggers, and a check constraint makes overbooking impossible.
 - **QR codes** are `BK1.<base64url JSON>.<HMAC-SHA256>`, signed inside Postgres with a key generated into Supabase Vault (no one ever handles it). The booth's `booth_scan` checks the signature, then the reservation's current status, so edited, foreign, cancelled, expired and used codes are refused.
-- **ID checks**: the app reads the name and birth date with ML Kit on the phone; `submit_id_reading` compares them. A match verifies the traveler. A mismatch replaces the details with the ID's, drops unsupported discounts, re-prices unpaid tickets, and counts toward suspension at 3. Unreadable twice goes to staff review.
+- **ID checks**: the app only stores the ID photo. Booth staff look at the ID while taking payment and charge the regular fare if it isn't valid.
 - **Maintenance** (pg_cron, every 5 min): boarding opens an hour before departure, unpaid reservations expire 30 minutes before it, no-shows are marked at departure, and trips complete on arrival.
 - **Companies and roles**: every vessel, route, trip and ticket belongs to a ferry company. Staff and admins belong to one company and see only its data; passengers belong to none and can book with any company. Enforced by Row Level Security and checked again in every function (a booth refuses another company's QR codes).
 
@@ -36,8 +38,6 @@ cp apps/web/.env.example apps/web/.env.local     # hosted project's public value
 pnpm dev:web                                       # http://localhost:3000
 pnpm dev:mobile                                    # Expo dev server
 ```
-
-The app's camera ID reading (ML Kit) is a native module, so test it in a development build or the APK, not Expo Go. In Expo Go, ID photos are treated as unreadable (retake, then staff review).
 
 ### Checks
 

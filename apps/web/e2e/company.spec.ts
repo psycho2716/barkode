@@ -31,6 +31,7 @@ test("a ferry company registers itself and sees only its own data", async ({ pag
   await page.goto("/admin/branches");
   await expect(page.getByRole("heading", { name: "Main office" })).toBeVisible();
   const add = page.locator("section", { hasText: "Add a branch" });
+  await add.locator("summary").click();
   await add.getByLabel("Branch name").fill("Calapan branch");
   await add.locator('select[name="province_code"]').selectOption({ label: "Oriental Mindoro" });
   await add.locator('select[name="municipality_code"]').selectOption({ label: "Calapan City" });

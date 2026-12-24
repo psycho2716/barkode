@@ -2,7 +2,9 @@
 
 Read this at the start of every session. Update it in the same commit as any change to the project or its Supabase/Vercel setup. **No secrets here, ever.**
 
-## Current state (2026-12-23)
+## Current state (2026-12-24)
+
+- **On branch `claude/vibrant-bohr-l1csf1`, not yet in `main`:** show/hide password buttons (web and app; app part not published or seen on a device), the dashboard redesign and delete actions.
 
 - **Live:** dashboard at https://barkode-ferry.vercel.app, database migrations through `20261223000600`, and preview APK `84361f5f` (fingerprint `2324fbba…`, channel `preview`) plus the over-the-air update from commit `33a41ca`.
 - **Since the seven phases** (details in the Log, 2026-12-23): vehicles carry free passengers and each has a passenger as driver; booth staff check IDs by eye; the booth scans by phone camera and can edit a scanned reservation; companies have branches and the app shows only sailings from branches in the passenger's city or municipality.
@@ -132,6 +134,7 @@ intentional definer-RPC WARNs (each now also checks the caller's company) plus `
 
 ## Log
 
+- 2026-12-24: Company dashboard redesign for phone and desktop (all management pages and manifests; booth unchanged) and delete for unused trips, routes, rates, vessels, classes and branches; staff can be removed from a company. No migration: existing RLS delete policies and foreign keys do the refusing (error 23503 is shown as "cancel/deactivate instead"). Ports (shared, delete revoked), discount types (built in) and passenger accounts are not deletable. Added `docs/FEATURES.md` (keep it current with features) and `.design/barkode-company/`. Playwright 19/19 and unit 57/57 locally; CI still can't run (GitHub billing).
 - 2026-12-21: Configured Expo Update for Android internal builds on the `preview` channel. The fingerprint runtime matches updates to compatible native builds. From `apps/mobile`, publish compatible Android changes with `npx eas-cli@latest update --channel preview --environment preview --platform android --message "Describe the change"`. Rebuild through the Expo connector when the native runtime changes.
 - 2026-12-21: Recorded the requirement to keep ferry company registration and staff sign-in separate from passenger registration and sign-in. The current routes already follow this split.
 - 2026-12-21: Replaced the orange-accented palette and barcode ferry with the cobalt palette and QR ferry. Regenerated the local auth email templates.

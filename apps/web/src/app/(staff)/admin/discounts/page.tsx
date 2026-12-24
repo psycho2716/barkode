@@ -15,7 +15,7 @@ export default async function DiscountsPage() {
     <>
       <PageHeader
         title="Discounts"
-        description="Percent off the base fare. A discount applies only once the traveler's ID is verified; issued tickets keep the fare they were sold at."
+        description="Percent off the base fare. A discount applies only once the traveler's ID is verified; issued tickets keep the fare they were sold at. These four are built in, so they can be renamed or changed but not deleted."
       />
       <div className="grid gap-4 md:grid-cols-2">
         {discounts?.map((d) => (
@@ -28,16 +28,18 @@ export default async function DiscountsPage() {
               d.required_id_type ? `ID type: ${ID_TYPE_LABELS[d.required_id_type as IdType]}` : null,
             ]
               .filter(Boolean)
-              .join(" · ")}
+              .join(", ")}
           >
-            <ActionForm action={saveDiscount} resetOnSuccess={false} className="sm:flex-row sm:items-end">
+            <ActionForm action={saveDiscount} resetOnSuccess={false}>
+              <div className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-3 sm:grid-cols-[minmax(0,1fr)_6.5rem_auto]">
               <input type="hidden" name="id" value={d.id} />
-              <Field label="Name" className="flex-1"><Input name="name" defaultValue={d.name} required /></Field>
+              <Field label="Name" className="col-span-2 sm:col-span-1"><Input name="name" defaultValue={d.name} required /></Field>
               <Field label="Percent off">
-                <Input name="percent" type="number" step="0.01" min={0} max={100} defaultValue={d.percent} className="w-28" disabled={d.code === "regular"} />
+                <Input name="percent" type="number" step="0.01" min={0} max={100} defaultValue={d.percent} disabled={d.code === "regular"} />
               </Field>
               {d.code === "regular" && <input type="hidden" name="percent" value="0" />}
-              <Button type="submit" variant="secondary">Save</Button>
+              <Button type="submit" variant="secondary" className="min-h-11 sm:min-h-9">Save</Button>
+              </div>
             </ActionForm>
           </Card>
         ))}
