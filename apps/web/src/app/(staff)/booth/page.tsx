@@ -38,6 +38,7 @@ export default async function BoothPage() {
             label: "Walk-in",
             panel: (
                 <WalkInForm
+                companyId={companyId}
                   trips={(trips ?? []).map((t) => ({ id: t.id, route_id: t.route_id, classIds: t.seats.map((s) => s.class_id), label: `${formatManila(t.departs_at)} · ${t.route?.origin?.name} → ${t.route?.destination?.name}` }))}
                   classes={classes ?? []}
                   discounts={(discounts ?? []).map((d) => ({ ...d, percent: Number(d.percent) }))}

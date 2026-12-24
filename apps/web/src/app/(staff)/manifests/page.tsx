@@ -1,6 +1,7 @@
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { formatManila, manilaDate, manilaDayRange } from "@barkode/shared";
-import { Button, Card, Empty, Input, PageHeader, StatusBadge, Table, Td, Th } from "@/components/ui";
+import { Button, Card, cn, Empty, focusRing, Input, PageHeader, StatusBadge, Table, Td, Th } from "@/components/ui";
 import { requireStaff } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 
@@ -24,10 +25,19 @@ export default async function ManifestsPage({ searchParams }: PageProps<"/manife
       <Card
         title={formatManila(from, "date")}
         actions={
-          <form className="flex gap-2">
-            <Input type="date" name="date" defaultValue={date} className="w-auto" aria-label="Manifest date" />
-            <Button variant="secondary">Show</Button>
-          </form>
+          <div className="flex flex-wrap items-center gap-2">
+            <nav aria-label="Change day" className="flex gap-1">
+              {([["Previous day", -1, ChevronLeft], ["Next day", 1, ChevronRight]] as const).map(([label, step, Icon]) => (
+                <Link key={label} href={`?date=${manilaDate(new Date(new Date(from).getTime() + step * 86_400_000 + 3_600_000))}`} aria-label={label} className={cn("inline-flex size-11 items-center justify-center rounded-lg border border-line text-ink-2 hover:bg-surface-2 sm:size-10", focusRing)}>
+                  <Icon aria-hidden className="size-4" />
+                </Link>
+              ))}
+            </nav>
+            <form className="flex gap-2">
+              <Input type="date" name="date" defaultValue={date} className="w-auto" aria-label="Manifest date" />
+              <Button variant="secondary">Show</Button>
+            </form>
+          </div>
         }
       >
         {!trips?.length ? (

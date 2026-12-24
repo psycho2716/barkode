@@ -3,6 +3,7 @@ import { ActionForm } from "@/components/action-form";
 import { AuthShell } from "@/components/auth-shell";
 import { PlacePicker } from "@/components/place-picker";
 import { Button, Field, Input } from "@/components/ui";
+import { PasswordField } from "@/components/password-field";
 import { registerCompany } from "./actions";
 
 export const metadata = { title: "Register your ferry company · barKode" };
@@ -37,12 +38,8 @@ export default function RegisterPage() {
           <Field label="Your full name"><Input name="admin_name" autoComplete="name" required minLength={2} /></Field>
           <Field label="Work email" hint="Also the company's contact email."><Input name="email" type="email" autoComplete="email" spellCheck={false} required /></Field>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <Field label="Password" hint="At least 10 characters.">
-              <Input name="password" type="password" autoComplete="new-password" required minLength={10} />
-            </Field>
-            <Field label="Confirm password">
-              <Input name="confirm_password" type="password" autoComplete="new-password" required minLength={10} />
-            </Field>
+            <PasswordField label="Password" hint="At least 10 characters." name="password" autoComplete="new-password" required minLength={10} />
+            <PasswordField label="Confirm password" name="confirm_password" autoComplete="new-password" required minLength={10} />
           </div>
         </fieldset>
         <Button type="submit" className="mt-2 w-full sm:w-auto sm:self-start">Register company</Button>

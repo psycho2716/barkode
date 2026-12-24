@@ -65,3 +65,9 @@ Wordmark: "bar" in ink, "Kode" in brand-ink, Plex Sans 600.
 Colour transitions only, 150ms. `prefers-reduced-motion` turns transitions off. Visible focus rings
 (2px brand-ink outline, offset 2px). Skip link on the dashboard. Touch targets ≥ 36px on the dashboard and
 ≥ 44px in the app.
+
+## Dashboard management pages
+- Lead with what already exists. Add and edit forms sit behind a "disclosure" button (`components/disclosure.tsx`).
+- Lists with controls are one markup that reflows, not a table plus a phone copy. Plain read-only tables may have a phone list.
+- Deleting (`components/delete-button.tsx`): a trash button opens a question in place that names the item and says what goes with it. Refusals show there and name the alternative.
+- Inputs are 16px below 640px (stops iOS zooming on focus) and 14px above; touch targets 44px on phones.

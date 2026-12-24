@@ -26,6 +26,17 @@ export async function createClient() {
 }
 
 /**
+ * For emails whose link must work wherever it is opened, such as password reset. No PKCE: the code
+ * verifier lives in one browser's cookies, and a second request (even a refused one) removes it.
+ */
+export function createEmailLinkClient() {
+  const { url, publishableKey } = supabasePublicEnv();
+  return createPlainClient<Database>(url, publishableKey, {
+    auth: { flowType: "implicit", persistSession: false, autoRefreshToken: false },
+  });
+}
+
+/**
  * Service client that bypasses RLS. Only for creating staff accounts (Auth admin API); every caller must
  * check the signed-in user is an admin first. Returns null when SUPABASE_SECRET_KEY isn't set.
  */
