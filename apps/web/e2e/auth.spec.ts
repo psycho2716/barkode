@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
+import { createClient } from "@supabase/supabase-js";
 import { signIn } from "./helpers";
-import { users } from "./env";
+import { E2E_PASSWORD, env, serviceClient, users } from "./env";
 
 test("signed-out visitors are sent to sign in", async ({ page }) => {
   await page.goto("/booth");
@@ -26,30 +27,40 @@ test("admins land on analytics", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Analytics" })).toBeVisible();
 });
 
-test("forgot password sends the branded reset email", async ({ page, request }) => {
+test("forgot password: the emailed link works in a browser that never asked for it", async ({ page, browser, request }) => {
+  // Its own account: the password changes.
+  const email = `barkode-test-reset-${Date.now()}@example.com`;
+  const { error } = await serviceClient().auth.admin.createUser({ email, password: E2E_PASSWORD, email_confirm: true });
+  expect(error).toBeNull();
+
   await page.goto("/login");
   await page.getByRole("link", { name: "Forgot password?" }).click();
   await expect(page).toHaveURL(/\/forgot-password$/);
-  await page.getByLabel("Email").fill(users.staff);
+  await page.getByLabel("Email").fill(email);
   await page.getByRole("button", { name: "Email me a reset link" }).click();
   await expect(page.getByRole("status")).toContainText("reset link is on its way");
+
   // The local stack's mail catcher (Mailpit) receives it.
   const mailpit = process.env.E2E_MAILPIT_URL ?? "http://127.0.0.1:54324";
-  await expect
-    .poll(async () => {
-      const res = await request.get(`${mailpit}/api/v1/search?query=${encodeURIComponent(`to:${users.staff}`)}`);
-      const body = await res.json();
-      return body.messages?.[0]?.Subject ?? "";
-    }, { timeout: 15_000 })
-    .toBe("Reset your barKode password");
-  const res = await request.get(`${mailpit}/api/v1/search?query=${encodeURIComponent(`to:${users.staff}`)}`);
-  const id = (await res.json()).messages[0].ID;
+  const search = async () => (await (await request.get(`${mailpit}/api/v1/search?query=${encodeURIComponent(`to:${email}`)}`)).json()).messages?.[0];
+  await expect.poll(async () => (await search())?.Subject ?? "", { timeout: 15_000 }).toBe("Reset your barKode password");
+  const id = (await search()).ID;
   const html = (await (await request.get(`${mailpit}/api/v1/message/${id}`)).json()).HTML as string;
   expect(html).toContain("Choose a new password");
-  expect(html).toContain("/reset-password");
-
-  // Following the link in the same browser must reach the form, not "invalid or expired".
   const link = html.match(/href="([^"]*\/auth\/v1\/verify[^"]*)"/)![1]!.replaceAll("&amp;", "&");
-  await page.goto(link);
-  await expect(page.getByLabel("New password", { exact: false }).first()).toBeVisible();
+
+  // A fresh context has none of the requesting browser's cookies, like a mail app or another device.
+  const other = await browser.newContext();
+  const fresh = await other.newPage();
+  await fresh.goto(link);
+  const password = `${E2E_PASSWORD}-new`;
+  await fresh.getByLabel("New password", { exact: false }).first().fill(password);
+  await fresh.getByLabel("Confirm new password").fill(password);
+  await fresh.getByRole("button", { name: "Save new password" }).click();
+  await expect(fresh.getByRole("status")).toContainText("Your password is updated");
+  await other.close();
+
+  const { url, publishable } = env();
+  const signedIn = await createClient(url, publishable, { auth: { persistSession: false } }).auth.signInWithPassword({ email, password });
+  expect(signedIn.error).toBeNull();
 });
