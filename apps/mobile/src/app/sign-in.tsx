@@ -40,7 +40,7 @@ export default function SignIn() {
           lead={
             <View style={{ flexDirection: "row", alignItems: "center", gap: 10, marginBottom: 20 }}>
               <Image source={require("../../assets/logo.png")} style={{ width: 48, height: 48, borderRadius: 11, borderWidth: 1, borderColor: "rgba(255,255,255,0.45)" }} accessibilityIgnoresInvertColors />
-              <Text style={{ fontFamily: fonts.bold, fontSize: 24, color: c.primaryText, letterSpacing: -0.3 }}>barKode</Text>
+              <Text style={{ fontFamily: fonts.display, fontSize: 29, color: c.primaryText }}>barKode</Text>
             </View>
           }
         />

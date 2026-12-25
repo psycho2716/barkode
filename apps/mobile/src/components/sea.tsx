@@ -36,7 +36,7 @@ export function SeaHeader({ title, sub, children, lead }: { title: string; sub?:
       </Svg>
       <View style={{ paddingTop: top + 12, paddingHorizontal: 16, gap: 2 }}>
         {lead}
-        <Text accessibilityRole="header" style={{ fontFamily: fonts.bold, fontSize: 30, lineHeight: 36, color: c.primaryText, letterSpacing: -0.6, paddingRight: 56 }}>{title}</Text>
+        <Text accessibilityRole="header" style={{ fontFamily: fonts.display, fontSize: 36, lineHeight: 40, color: c.primaryText, paddingRight: 56 }}>{title}</Text>
         {typeof sub === "string" ? <Text style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 21, color: c.onPrimaryMuted, paddingRight: 40 }}>{sub}</Text> : sub}
         {children}
       </View>

@@ -208,7 +208,7 @@ const s = StyleSheet.create({
   ports: { flexDirection: "row", alignItems: "flex-start" },
   portRow: { flexDirection: "row", alignItems: "baseline" },
   portLabel: { fontFamily: fonts.regular, fontSize: 12 },
-  port: { fontFamily: fonts.semibold, fontSize: 24, lineHeight: 30, letterSpacing: -0.4 },
+  port: { fontFamily: fonts.display, fontSize: 32, lineHeight: 36 },
   time: { fontFamily: fonts.medium, fontSize: 14, marginTop: 1 },
   route: { flexDirection: "row", alignItems: "center", gap: 6 },
   dot: { width: 9, height: 9, borderRadius: 5 },

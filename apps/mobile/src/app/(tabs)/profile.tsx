@@ -9,7 +9,7 @@ import { errorText, supabase } from "@/lib/supabase";
 
 // Which JavaScript is running, so a screenshot shows whether an over-the-air update arrived.
 const version = Updates.updateId && !Updates.isEmbeddedLaunch
-  ? `Update ${Updates.updateId.slice(0, 8)} · ${Updates.createdAt?.toISOString().slice(0, 16).replace("T", " ")} UTC`
+  ? `Update ${Updates.updateId.slice(0, 8)}, ${Updates.createdAt?.toISOString().slice(0, 16).replace("T", " ")} UTC`
   : "Built-in version (no update applied)";
 
 export default function Profile() {

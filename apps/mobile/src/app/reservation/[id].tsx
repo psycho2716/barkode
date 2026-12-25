@@ -119,10 +119,10 @@ export default function ReservationScreen() {
             </>
           ) : null}
           {data.trip.status !== "scheduled" ? <View style={{ alignSelf: "center" }}><Status status={data.trip.status} /></View> : null}
-          <T muted size={13} style={{ textAlign: "center" }}>{data.trip.vessel?.name} · {data.company?.name}{data.company?.contact_phone ? ` · ${data.company.contact_phone}` : ""}</T>
+          <T muted size={13} style={{ textAlign: "center" }}>{data.trip.vessel?.name}, {data.company?.name}{data.company?.contact_phone ? `, ${data.company.contact_phone}` : ""}</T>
           {data.branches.map((b) => (
             <T key={b.name} muted size={13} style={{ textAlign: "center" }}>
-              {b.name}: {[b.address, b.municipality, b.province].filter(Boolean).join(", ")}{b.phone ? ` · ${b.phone}` : ""}
+              {b.name}: {[b.address, b.municipality, b.province].filter(Boolean).join(", ")}{b.phone ? `, ${b.phone}` : ""}
             </T>
           ))}
         </View>
@@ -139,7 +139,7 @@ export default function ReservationScreen() {
           <View key={t.id} style={{ flexDirection: "row", justifyContent: "space-between", gap: 8 }}>
             <View style={{ flex: 1 }}>
               <T>{t.full_name}</T>
-              <T muted size={13}>{t.class?.name} · {t.discount?.name} · age {t.age}{t.free_with_vehicle ? " · Free with vehicle" : ""}</T>
+              <T muted size={13}>{t.class?.name}, {t.discount?.name}, age {t.age}{t.free_with_vehicle ? ", Free with vehicle" : ""}</T>
             </View>
             <View style={{ alignItems: "flex-end", gap: 2 }}>
               <T>{formatPeso(t.fare_centavos)}</T>
@@ -150,7 +150,7 @@ export default function ReservationScreen() {
         {(data.reservation_services ?? []).map((s, i) => (
           <View key={i} style={{ flexDirection: "row", justifyContent: "space-between" }}>
             <View style={{ flex: 1 }}>
-              <T>{s.name}{s.quantity > 1 ? ` × ${s.quantity}` : ""}{s.plate_number ? ` · ${s.plate_number}` : ""}</T>
+              <T>{s.name}{s.quantity > 1 ? ` × ${s.quantity}` : ""}{s.plate_number ? `, ${s.plate_number}` : ""}</T>
               {s.driver_ticket_id ? <T muted size={13}>Driver: {data.tickets?.find((t) => t.id === s.driver_ticket_id)?.full_name}</T> : null}
             </View>
             <T>{formatPeso(s.price_centavos * s.quantity)}</T>

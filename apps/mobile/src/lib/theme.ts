@@ -44,10 +44,14 @@ export function useColors(): Colors {
   return light;
 }
 
-/** IBM Plex Sans, loaded in the root layout. Android needs one family per weight. */
+/**
+ * Big Shoulders for what you read at a glance (titles, times, ports, prices): tall and narrow, like lettering
+ * on a hull. Overpass, drawn from road signs, for everything else. Android needs one family per weight.
+ */
 export const fonts = {
-  regular: "IBMPlexSans_400Regular",
-  medium: "IBMPlexSans_500Medium",
-  semibold: "IBMPlexSans_600SemiBold",
-  bold: "IBMPlexSans_700Bold",
+  regular: "Overpass_400Regular",
+  medium: "Overpass_500Medium",
+  semibold: "Overpass_600SemiBold",
+  bold: "Overpass_700Bold",
+  display: "BigShoulders_800ExtraBold",
 } as const;
