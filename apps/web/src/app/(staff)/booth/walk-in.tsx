@@ -119,15 +119,15 @@ export function WalkInForm({ companyId, trips, classes, discounts, fares, servic
           </Select>
         </Field>
         {pax.map((p, i) => (
-          <fieldset key={p.key} className="grid grid-cols-2 gap-3 rounded-md border border-line p-3 sm:grid-cols-4">
-            <legend className="px-1 text-xs font-medium text-muted">Passenger {i + 1}{free.has(i) ? " · free with vehicle" : ""}</legend>
+          <fieldset key={p.key} className="grid grid-cols-2 gap-3 rounded-xl border border-line p-3 sm:grid-cols-4">
+            <legend className="px-1 text-xs font-medium text-muted">Passenger {i + 1}{free.has(i) ? ", free with vehicle" : ""}</legend>
             <Field label="Full name" className="col-span-2"><Input value={p.fullName} onChange={(e) => update(i, { fullName: e.target.value })} /></Field>
             <Field label="Address" className="col-span-2"><Input value={p.address} onChange={(e) => update(i, { address: e.target.value })} /></Field>
             <Field label="Age"><Input inputMode="numeric" value={p.age} onChange={(e) => update(i, { age: e.target.value })} /></Field>
             <Field label="Mobile"><Input value={p.contactNumber} placeholder="Optional" onChange={(e) => update(i, { contactNumber: e.target.value })} /></Field>
             <Field label="Class" className="col-span-2">
               <Select value={p.classId} onChange={(e) => update(i, { classId: e.target.value })}>
-                {classes.filter((c) => fareOf(c.id) !== undefined).map((c) => <option key={c.id} value={c.id}>{c.name} · {formatPeso(fareOf(c.id)!)}</option>)}
+                {classes.filter((c) => fareOf(c.id) !== undefined).map((c) => <option key={c.id} value={c.id}>{c.name}, {formatPeso(fareOf(c.id)!)}</option>)}
               </Select>
             </Field>
             <Field label="Fare type" hint="Discounts: check the physical ID." className="col-span-2 sm:col-span-2">
@@ -155,7 +155,7 @@ export function WalkInForm({ companyId, trips, classes, discounts, fares, servic
           <div key={`s${i}`} className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             <Field label="Service">
               <Select value={s.serviceRateId} onChange={(e) => setSvcs(svcs.map((x, j) => (j === i ? { ...x, serviceRateId: e.target.value } : x)))}>
-                {routeServices.map((r) => <option key={r.id} value={r.id}>{r.name} · {formatPeso(r.price_centavos)}</option>)}
+                {routeServices.map((r) => <option key={r.id} value={r.id}>{r.name}, {formatPeso(r.price_centavos)}</option>)}
               </Select>
             </Field>
             {rateOf(s)?.needs_driver ? (
@@ -180,7 +180,7 @@ export function WalkInForm({ companyId, trips, classes, discounts, fares, servic
           )}
         </div>
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3">
-          <p className="text-lg font-semibold">Total due: {formatPeso(preview)}</p>
+          <p className="rounded-xl border-l-2 border-dashed border-sand-edge bg-sand px-4 py-2 font-display text-3xl leading-none text-ink">Total due: {formatPeso(preview)}</p>
           <Button onClick={submit} disabled={pending}>{pending ? "Saving…" : "Issue walk-in tickets"}</Button>
         </div>
         {result?.error && <p role="alert" className="text-sm text-bad">{result.error}</p>}

@@ -36,8 +36,8 @@ Status badges: soft fill, a 6px dot, sentence-case text. Charts: series 1 `#0A6C
 
 ## Type
 
-IBM Plex Sans 400/500/600 everywhere (self-hosted via `@fontsource` on the web, `@expo-google-fonts` in the
-app); IBM Plex Mono only for codes (QR token input, step numbers). Times, money and counts use tabular
+Big Shoulders 800 and Overpass 400–700, see "Load line" below (self-hosted via `@fontsource` on the web,
+`@expo-google-fonts` in the app); IBM Plex Mono only for codes (QR token input, step numbers). Times, money and counts use tabular
 figures (`.tnum`). Sizes: page title 22px/600, card title 15px/600, body 14–15px, labels 14px/500, captions
 12px. Section labels are 11px uppercase with letter spacing.
 
@@ -58,7 +58,7 @@ Lucide icons, stroke 1.75 (dashboard: `lucide-react`; app: the same paths drawn 
 The mark, "module hull" (user's pick, 2026-12-22), is a ferry ("barko") drawn in QR modules: a finder-square
 cabin on a three-row stepped hull, white on a flat ocean-blue tile. Source: `branding/glyph.svg.part`; render
 every asset with `node branding/render.mjs`; `apps/web/src/components/brand.tsx` holds the same rects inline.
-Wordmark: "bar" in ink, "Kode" in brand-ink, Plex Sans 600.
+Wordmark: "bar" in ink, "Kode" in brand-ink (both white on the sea), Big Shoulders 800 on the web.
 
 ## Emails
 
@@ -80,7 +80,7 @@ Colour transitions only, 150ms. `prefers-reduced-motion` turns transitions off. 
 ## Passenger app redesign: "Load line" (2026-12-25, in progress on `claude/app-redesign`)
 
 Method: the `signature-ui` skill (`.claude/skills/`), from the owner's AniRomblon project. Supersedes the ticket-card
-look for the app once approved; the dashboard is unchanged.
+look for the app once approved. The dashboard follows it too (see "Dashboard in the Load line look" below).
 
 **Passengers ask:** *When does it leave, and can I still book?* and *Is there room?*
 
@@ -108,7 +108,7 @@ shallows `#BFE7EF`, then the page) and the sunrise at top right; the same water 
 sand (`#FBF0D9`) tear-off stub holding the QR code. Own tab bar (expo-router JS tabs) with the open tab in a
 shallows pill. Confirmations are a bottom sheet (`components/confirm.tsx`), not the system dialog.
 
-**Type** (2026-12-25, replaces IBM Plex in the app; the dashboard keeps it): **Big Shoulders** ExtraBold for what is
+**Type** (2026-12-25, replaces IBM Plex in the app and the dashboard; IBM Plex Mono stays for codes): **Big Shoulders** ExtraBold for what is
 read at a glance (titles, times, ports, prices, totals), tall and narrow like lettering on a hull; **Overpass**,
 drawn from road signs, for everything else. Both have the peso sign (`₱`); check that before changing either.
 Display text is set about 1.2 times larger than a regular face, never letter-spaced tighter. No middle-dot separators
@@ -118,3 +118,19 @@ Display text is set about 1.2 times larger than a regular face, never letter-spa
 rises over the sea like the sun above a ferry hull and a wave. Blue `#0A6CD1`, white, sunrise amber `#FFC53D`
 (mark and header sun only; 3.3:1 on the blue). Source `branding/glyph.svg.part`, assets `node branding/render.mjs`.
 Replaces "module hull" above.
+
+### Dashboard in the Load line look (2026-12-25)
+
+Same palette, fonts and texture as the app; tokens in `apps/web/src/app/globals.css`, pieces in
+`components/sea.tsx`, `components/load-line.tsx` and `components/ui.tsx`.
+
+- **Sea band** (`PageHeader`): blue, sun top right, waves running down into the page. Short on the booth, with
+  no description on phones, so the scan field stays high. Prints as plain ink on white.
+- **Sand** marks money to be paid: amount due at the booth, walk-in total, customer screen total.
+- **Load line** under the seat numbers on Schedules and Manifests; a picture only, the words carry the figure.
+  The thresholds are `loadLine()` in `packages/shared`, used by the app too.
+- **Shallows** pill for the current page in the menu (ink text: brand-ink on shallows is under AA).
+- Display face for page titles, departure times and single figures. Table columns stay in Overpass, which has
+  tabular figures; Big Shoulders has none.
+- Pill buttons, 16px cards. Waves appear in the band, the sidebar foot, the sign-in panel and empty states
+  outside cards, never between the scan field and its result.

@@ -37,8 +37,8 @@ export function IdCheck({ ticket, photo, regularFare, canChange, disabled, onCha
           ) : (
             <>
               {discount} fare <strong className="tnum">{formatPeso(ticket.fare)}</strong>
-              {regularFare !== undefined && regularFare > ticket.fare ? <span className="tnum"> · regular {formatPeso(regularFare)}</span> : null}
-              {photo ? null : " · no photo on file"}
+              {regularFare !== undefined && regularFare > ticket.fare ? <span className="tnum">, regular {formatPeso(regularFare)}</span> : null}
+              {photo ? null : ", no photo on file"}
             </>
           )}
         </p>

@@ -1,4 +1,5 @@
 import type { ComponentProps, ReactNode, TdHTMLAttributes, ThHTMLAttributes } from "react";
+import { Sun, Swell } from "@/components/sea";
 
 export function cn(...classes: Array<string | false | null | undefined>): string {
   return classes.filter(Boolean).join(" ");
@@ -20,7 +21,7 @@ export function Button({ variant = "primary", className, ...props }: ComponentPr
   return (
     <button
       className={cn(
-        "inline-flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-[color,background-color,box-shadow,transform] duration-150 disabled:cursor-not-allowed",
+        "inline-flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-full px-4 py-2 text-sm font-medium transition-[color,background-color,box-shadow,transform] duration-150 disabled:cursor-not-allowed",
         focusRing,
         variants[variant],
         className,
@@ -31,7 +32,7 @@ export function Button({ variant = "primary", className, ...props }: ComponentPr
 }
 
 const field =
-  "min-h-11 rounded-md border border-line-strong bg-surface px-3 py-2 text-base text-ink sm:min-h-9 sm:text-sm placeholder:text-muted transition-colors focus:border-brand-ink focus:outline-none focus:ring-3 focus:ring-brand-ink/15 disabled:bg-surface-2 disabled:text-muted";
+  "min-h-11 rounded-lg border border-line-strong bg-surface px-3 py-2 text-base text-ink sm:min-h-9 sm:text-sm placeholder:text-muted transition-colors focus:border-brand-ink focus:outline-none focus:ring-3 focus:ring-brand-ink/15 disabled:bg-surface-2 disabled:text-muted";
 
 /** Full width unless the caller sets its own width (w-*). */
 const width = (className?: string) => (className && /(^|\s)(min-)?w-/.test(className) ? "" : "w-full");
@@ -60,7 +61,7 @@ export function Field({ label, hint, children, className }: { label: string; hin
 
 export function Card({ title, description, actions, children, className, flush }: { title?: ReactNode; description?: ReactNode; actions?: ReactNode; children: ReactNode; className?: string; flush?: boolean }) {
   return (
-    <section className={cn("min-w-0 rounded-lg border border-line bg-surface", className)}>
+    <section className={cn("min-w-0 overflow-clip rounded-2xl border border-line bg-surface print:overflow-visible", className)}>
       {(title || actions) && (
         <header className="flex flex-wrap items-start justify-between gap-3 border-b border-line px-4 py-3">
           <div className="min-w-0">
@@ -86,7 +87,7 @@ const tones: Record<Tone, { box: string; dot: string }> = {
 
 export function Badge({ tone = "neutral", dot, children }: { tone?: Tone; dot?: boolean; children: ReactNode }) {
   return (
-    <span className={cn("inline-flex items-center gap-1.5 rounded px-1.5 py-0.5 text-xs font-medium whitespace-nowrap", tones[tone].box)}>
+    <span className={cn("inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap", tones[tone].box)}>
       {dot && <span aria-hidden className={cn("size-1.5 rounded-full", tones[tone].dot)} />}
       {children}
     </span>
@@ -108,7 +109,7 @@ export function StatusBadge({ status }: { status: string }) {
 
 export function Table({ children }: { children: ReactNode }) {
   return (
-    <div className="-mx-4 overflow-x-auto first:-mt-4 last:-mb-4 [&_tbody:last-child_tr:last-child_td]:border-b-0">
+    <div className="relative -mx-4 overflow-x-auto print:overflow-visible first:-mt-4 last:-mb-4 [&_tbody:last-child_tr:last-child_td]:border-b-0">
       <table className="w-full border-collapse text-sm">{children}</table>
     </div>
   );
@@ -120,29 +121,42 @@ export function Td({ className, ...props }: TdHTMLAttributes<HTMLTableCellElemen
   return <td className={cn("border-b border-line px-4 py-2.5 align-top", className)} {...props} />;
 }
 
-export function PageHeader({ title, description, actions, eyebrow }: { title: string; description?: ReactNode; actions?: ReactNode; eyebrow?: ReactNode }) {
+/**
+ * The top of a dashboard page: a band of sea with the sun on the horizon, running down into the page.
+ * `compact` keeps it short where the work below must stay on screen (the booth).
+ */
+export function PageHeader({ title, description, actions, eyebrow, compact }: { title: string; description?: ReactNode; actions?: ReactNode; eyebrow?: ReactNode; compact?: boolean }) {
   return (
-    <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
-      <div className="min-w-0">
-        {eyebrow && <p className="mb-1 text-xs font-medium tracking-wide text-muted uppercase">{eyebrow}</p>}
-        <h1 className="text-[22px] leading-tight font-semibold tracking-tight text-ink">{title}</h1>
-        {description && <p className="mt-1 max-w-3xl text-sm text-muted">{description}</p>}
+    <div className={cn("sea relative overflow-hidden rounded-t-2xl bg-brand text-on-brand", compact ? "mb-3" : "mb-5")}>
+      <Sun className="absolute -top-9 -right-7 size-28" />
+      <div className={cn("relative flex flex-wrap items-end justify-between gap-3 pr-20 pl-4 sm:pl-5", compact ? "pt-3" : "pt-5")}>
+        <div className="min-w-0">
+          {eyebrow && <p className="mb-1 text-xs font-semibold text-on-brand-muted">{eyebrow}</p>}
+          <h1 className={cn("font-display leading-none text-balance", compact ? "text-3xl" : "text-4xl")}>{title}</h1>
+          {description && <p className={cn("mt-1.5 max-w-3xl text-sm text-on-brand-muted", compact && "max-sm:hidden")}>{description}</p>}
+        </div>
+        {actions}
       </div>
-      {actions}
+      <Swell className={cn("relative mt-1", compact ? "h-4" : "h-6")} />
     </div>
   );
 }
 
 export function Empty({ children }: { children: ReactNode }) {
-  return <p className="rounded-md border border-dashed border-line-strong px-6 py-8 text-center text-sm text-muted">{children}</p>;
+  return (
+    <div className="empty overflow-hidden rounded-2xl border border-line bg-surface text-center text-sm text-muted">
+      <p className="px-6 pt-7 pb-2">{children}</p>
+      <Swell below="var(--surface-2)" className="h-5" />
+    </div>
+  );
 }
 
-/** A labelled figure for KPI strips: label on top, big tabular number, optional note. */
+/** A labelled figure for KPI strips: label on top, big tall number, optional note. */
 export function Stat({ label, value, note }: { label: string; value: ReactNode; note?: ReactNode }) {
   return (
-    <div className="min-w-0 rounded-lg border border-line bg-surface px-4 py-3">
+    <div className="min-w-0 rounded-2xl border border-line bg-surface px-4 py-3">
       <p className="text-xs font-medium text-muted">{label}</p>
-      <p className="tnum mt-1 text-2xl font-semibold tracking-tight text-ink">{value}</p>
+      <p className="mt-1 font-display text-4xl leading-none text-ink">{value}</p>
       {note && <p className="mt-0.5 text-xs text-muted">{note}</p>}
     </div>
   );

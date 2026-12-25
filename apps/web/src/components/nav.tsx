@@ -55,12 +55,11 @@ function NavLinks({ isAdmin, path }: { isAdmin: boolean; path: string }) {
                 href={href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "group relative flex min-h-9 items-center gap-2.5 rounded-md px-3 py-2 text-sm transition-colors",
+                  "group relative flex min-h-9 items-center gap-2.5 rounded-full px-3 py-2 text-sm transition-colors",
                   focusRing,
-                  active ? "bg-brand-soft font-medium text-brand-ink" : "text-ink-2 hover:bg-surface-2 hover:text-ink",
+                  active ? "bg-shallows font-bold text-ink" : "text-ink-2 hover:bg-surface-2 hover:text-ink",
                 )}
               >
-                {active && <span aria-hidden className="absolute inset-y-1.5 left-0 w-0.5 rounded-full bg-brand" />}
                 <Icon aria-hidden className="size-4 shrink-0" strokeWidth={1.75} />
                 {label}
               </Link>
@@ -90,7 +89,7 @@ export function MobileNav({ isAdmin, footer }: { isAdmin: boolean; footer: React
     <details key={path} className="group">
       <summary
         className={cn(
-          "flex min-h-9 cursor-pointer list-none items-center gap-2 rounded-md border border-line-strong px-3 py-1.5 text-sm font-medium text-ink [&::-webkit-details-marker]:hidden",
+          "flex min-h-10 cursor-pointer list-none items-center gap-2 rounded-full border border-line-strong px-4 py-1.5 text-sm font-medium text-ink [&::-webkit-details-marker]:hidden",
           focusRing,
         )}
       >

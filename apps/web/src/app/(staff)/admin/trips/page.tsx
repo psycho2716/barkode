@@ -4,6 +4,7 @@ import { ActionForm } from "@/components/action-form";
 import { ConfirmButton } from "@/components/confirm-button";
 import { DeleteButton } from "@/components/delete-button";
 import { Disclosure } from "@/components/disclosure";
+import { LoadLine } from "@/components/load-line";
 import { Button, cn, Empty, Field, focusRing, Input, PageHeader, Select, StatusBadge } from "@/components/ui";
 import { requireAdmin } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
@@ -55,7 +56,7 @@ export default async function TripsPage({ searchParams }: PageProps<"/admin/trip
     <>
       <PageHeader title="Ferry schedules" description="One week at a time, in Philippine time." />
 
-      <Disclosure label="Add trips" panelClassName="rounded-lg border border-line bg-surface">
+      <Disclosure label="Add trips" panelClassName="rounded-2xl border border-line bg-surface">
         <section className="p-4">
           <h2 className="text-[15px] font-semibold text-ink">Schedule trips</h2>
           <p className="mb-4 text-sm text-muted">Repeat to add the same departure on following days.</p>
@@ -97,9 +98,9 @@ export default async function TripsPage({ searchParams }: PageProps<"/admin/trip
               scroll={false}
               aria-current={on ? "date" : undefined}
               className={cn(
-                "flex min-h-14 flex-col items-center justify-center rounded-lg border px-1 text-center",
+                "flex min-h-14 flex-col items-center justify-center rounded-xl border px-1 text-center",
                 focusRing,
-                on ? "border-brand bg-brand-soft text-brand-ink" : "border-line bg-surface text-ink-2 hover:border-line-strong",
+                on ? "border-brand bg-brand text-on-brand" : "border-line bg-surface text-ink-2 hover:border-line-strong",
               )}
             >
               <span className="text-sm font-semibold">{formatManila(noon(d), "weekday").split(", ")[0]}</span>
@@ -114,17 +115,18 @@ export default async function TripsPage({ searchParams }: PageProps<"/admin/trip
         {!shown.length ? (
           <Empty>No trips on {formatManila(noon(day), "weekday")}. Use “Add trips” to schedule one.</Empty>
         ) : (
-          <ul className="divide-y divide-line rounded-lg border border-line bg-surface">
+          <ul className="divide-y divide-line rounded-2xl border border-line bg-surface">
             {shown.map((t) => {
               const s = seatTotals.get(t.id);
               const route = `${t.route?.origin?.name} → ${t.route?.destination?.name}`;
               const time = formatManila(t.departs_at, "time");
               return (
                 <li key={t.id} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-x-3 gap-y-1 px-4 py-3 sm:flex sm:flex-wrap sm:items-center sm:gap-x-4">
-                  <p className="tnum w-18 shrink-0 text-sm font-semibold text-ink">{time}</p>
+                  <p className="w-24 shrink-0 whitespace-nowrap font-display text-2xl leading-none text-ink">{time}</p>
                   <div className="min-w-0 sm:flex-1 sm:basis-48">
                     <p className="text-sm font-medium text-ink">{route}</p>
-                    <p className="text-sm text-muted">{t.vessel?.name}{s ? <span className="tnum"> · {s.left} of {s.capacity} seats left</span> : null}</p>
+                    <p className="text-sm text-muted">{t.vessel?.name}{s ? <span className="tnum">, {s.left} of {s.capacity} seats left</span> : null}</p>
+                    {s && s.capacity > 0 && t.status !== "cancelled" && <LoadLine taken={s.capacity - s.left} capacity={s.capacity} className="mt-1.5 w-full max-w-56" />}
                   </div>
                   <StatusBadge status={t.status} />
                   <div className="col-span-3 flex flex-wrap items-center justify-end gap-1 sm:ml-auto has-[[role=group]]:w-full">

@@ -1,6 +1,7 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { formatManila, manilaDate, manilaDayRange } from "@barkode/shared";
+import { LoadLine } from "@/components/load-line";
 import { Button, Card, cn, Empty, focusRing, Input, PageHeader, StatusBadge, Table, Td, Th } from "@/components/ui";
 import { requireStaff } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
@@ -28,7 +29,7 @@ export default async function ManifestsPage({ searchParams }: PageProps<"/manife
           <div className="flex flex-wrap items-center gap-2">
             <nav aria-label="Change day" className="flex gap-1">
               {([["Previous day", -1, ChevronLeft], ["Next day", 1, ChevronRight]] as const).map(([label, step, Icon]) => (
-                <Link key={label} href={`?date=${manilaDate(new Date(new Date(from).getTime() + step * 86_400_000 + 3_600_000))}`} aria-label={label} className={cn("inline-flex size-11 items-center justify-center rounded-lg border border-line text-ink-2 hover:bg-surface-2 sm:size-10", focusRing)}>
+                <Link key={label} href={`?date=${manilaDate(new Date(new Date(from).getTime() + step * 86_400_000 + 3_600_000))}`} aria-label={label} className={cn("inline-flex size-11 items-center justify-center rounded-full border border-line text-ink-2 hover:bg-surface-2 sm:size-10", focusRing)}>
                   <Icon aria-hidden className="size-4" />
                 </Link>
               ))}
@@ -49,12 +50,13 @@ export default async function ManifestsPage({ searchParams }: PageProps<"/manife
               <li key={t.trip_id}>
                 <Link href={`/manifests/${t.trip_id}`} className="flex items-start justify-between gap-3 px-4 py-3 hover:bg-surface-2">
                   <span className="min-w-0">
-                    <span className="tnum block text-sm font-semibold text-ink">{formatManila(t.departs_at!, "time")}</span>
+                    <span className="block font-display text-2xl leading-none text-ink">{formatManila(t.departs_at!, "time")}</span>
                     <span className="mt-0.5 block font-medium text-ink">{t.route_name}</span>
                     <span className="block text-sm text-muted">{t.vessel_name}</span>
                     <span className="tnum mt-1 block text-xs text-ink-2">
-                      {t.reserved_passengers} reserved · {t.paid_passengers} issued · {t.boarded_passengers} boarded · {t.capacity} seats
+                      {t.reserved_passengers} reserved, {t.paid_passengers} issued, {t.boarded_passengers} boarded of {t.capacity} seats
                     </span>
+                    {t.capacity! > 0 && <LoadLine taken={t.reserved_passengers! + t.paid_passengers!} capacity={t.capacity!} className="mt-1.5 w-full max-w-56" />}
                   </span>
                   <StatusBadge status={t.trip_status!} />
                 </Link>
@@ -75,7 +77,10 @@ export default async function ManifestsPage({ searchParams }: PageProps<"/manife
                   <Td className="text-right tnum">{t.reserved_passengers}</Td>
                   <Td className="text-right tnum">{t.paid_passengers}</Td>
                   <Td className="text-right tnum">{t.boarded_passengers}</Td>
-                  <Td className="text-right tnum">{t.capacity}</Td>
+                  <Td className="text-right tnum">
+                    {t.capacity}
+                    {t.capacity! > 0 && <LoadLine taken={t.reserved_passengers! + t.paid_passengers!} capacity={t.capacity!} className="mt-1 ml-auto w-24" />}
+                  </Td>
                   <Td><StatusBadge status={t.trip_status!} /></Td>
                   <Td className="text-right"><Link className="font-medium text-brand-ink underline-offset-4 hover:underline" href={`/manifests/${t.trip_id}`}>Open<span className="sr-only"> manifest for {formatManila(t.departs_at!, "time")} {t.route_name}</span></Link></Td>
                 </tr>

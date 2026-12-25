@@ -2,6 +2,7 @@
 
 import { Maximize } from "lucide-react";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { Sun, Swell } from "@/components/sea";
 import { Button, Field, Input } from "@/components/ui";
 import { channelName, MAX_PASSENGERS, type CustomerField, type CustomerPassenger, type ToCustomer, type ToStaff } from "@/lib/customer-screen";
 
@@ -66,16 +67,20 @@ export function CustomerForm({ companyId, company }: { companyId: string; compan
 
   return (
     <main id="main" className="mx-auto flex min-h-dvh max-w-2xl flex-col gap-6 px-5 py-8 text-lg">
-      <header className="flex flex-wrap items-start justify-between gap-3">
+      <header className="sea relative -mx-5 -mt-8 overflow-hidden bg-brand text-on-brand sm:mx-0 sm:mt-0 sm:rounded-t-2xl">
+        <Sun className="absolute -top-9 -right-7 size-32" />
+        <div className="relative flex flex-wrap items-end justify-between gap-3 px-5 pt-6">
         <div>
-          <p className="text-base text-muted">{company}</p>
-          <h1 className="text-3xl font-semibold text-balance text-ink">Your details</h1>
+          <p className="text-base text-on-brand-muted">{company}</p>
+          <h1 className="font-display text-5xl leading-none text-balance">Your details</h1>
         </div>
         {!full && (
           <Button type="button" variant="secondary" onClick={goFullScreen}>
             <Maximize aria-hidden className="size-4" strokeWidth={1.75} /> Full screen
           </Button>
         )}
+        </div>
+        <Swell className="relative mt-2 h-7" />
       </header>
 
       {issued !== null && (
@@ -90,7 +95,7 @@ export function CustomerForm({ companyId, company }: { companyId: string; compan
         <form autoComplete="off" onSubmit={(e) => e.preventDefault()} className="flex flex-col gap-5">
           <p className="text-base text-ink-2">Type your details, or tell the staff and they will type them for you.</p>
           {state.passengers.map((p, i) => (
-            <fieldset key={p.key} className="grid grid-cols-1 gap-4 rounded-lg border border-line bg-surface p-4 sm:grid-cols-2">
+            <fieldset key={p.key} className="grid grid-cols-1 gap-4 rounded-2xl border border-line bg-surface p-4 sm:grid-cols-2">
               <legend className="px-1 text-base font-medium text-muted">Passenger {i + 1}</legend>
               {FIELDS.map((f) => (
                 <Field key={f.field} label={f.label} hint={f.hint} className={f.wide ? "sm:col-span-2" : undefined}>
@@ -113,9 +118,9 @@ export function CustomerForm({ companyId, company }: { companyId: string; compan
           {state.passengers.length < MAX_PASSENGERS && (
             <Button type="button" variant="secondary" className="self-start" onClick={() => send({ type: "add" })}>Add another passenger</Button>
           )}
-          <div className="border-t border-line pt-4">
-            <p className="text-base text-muted">{state.trip}</p>
-            <p className="tnum text-2xl font-semibold text-ink">Total to pay: {state.total}</p>
+          <div className="rounded-2xl border-t-2 border-dashed border-sand-edge bg-sand px-4 py-3">
+            <p className="text-base text-ink-2">{state.trip}</p>
+            <p className="font-display text-5xl leading-none text-ink">Total to pay: {state.total}</p>
           </div>
         </form>
       )}
