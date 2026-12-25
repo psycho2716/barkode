@@ -17,9 +17,9 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { fonts, useColors } from "@/lib/theme";
 
 /** `noHeader`: for screens without a navigation header, which would otherwise start under the status bar. */
-export function Screen({ children, refreshing, onRefresh, noHeader }: { children: ReactNode; refreshing?: boolean; onRefresh?: () => void; noHeader?: boolean }) {
+export function Screen({ children, refreshing, onRefresh, noHeader, footer }: { children: ReactNode; refreshing?: boolean; onRefresh?: () => void; noHeader?: boolean; footer?: ReactNode }) {
   const c = useColors();
-  const { top } = useSafeAreaInsets();
+  const { top, bottom } = useSafeAreaInsets();
   const scroll = (
     <ScrollView
       style={{ flex: 1, backgroundColor: c.background }}
@@ -32,7 +32,13 @@ export function Screen({ children, refreshing, onRefresh, noHeader }: { children
     </ScrollView>
   );
   // Padding outside the scroll view, so scrolled content doesn't slide under the clock either.
-  return noHeader ? <View style={{ flex: 1, paddingTop: top, backgroundColor: c.background }}>{scroll}</View> : scroll;
+  if (!footer) return noHeader ? <View style={{ flex: 1, paddingTop: top, backgroundColor: c.background }}>{scroll}</View> : scroll;
+  return (
+    <View style={{ flex: 1, paddingTop: noHeader ? top : 0, backgroundColor: c.background }}>
+      {scroll}
+      <View style={{ backgroundColor: c.card, borderTopWidth: 1, borderColor: c.borderStrong, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 12 + bottom, gap: 8 }}>{footer}</View>
+    </View>
+  );
 }
 
 export function Title({ children, sub }: { children: ReactNode; sub?: ReactNode }) {

@@ -76,3 +76,31 @@ Colour transitions only, 150ms. `prefers-reduced-motion` turns transitions off. 
 - Lists with controls are one markup that reflows, not a table plus a phone copy. Plain read-only tables may have a phone list.
 - Deleting (`components/delete-button.tsx`): a trash button opens a question in place that names the item and says what goes with it. Refusals show there and name the alternative.
 - Inputs are 16px below 640px (stops iOS zooming on focus) and 14px above; touch targets 44px on phones.
+
+## Passenger app redesign: "Load line" (2026-12-25, in progress on `claude/app-redesign`)
+
+Method: the `signature-ui` skill (`.claude/skills/`), from the owner's AniRomblon project. Supersedes the ticket-card
+look for the app once approved; the dashboard is unchanged.
+
+**Passengers ask:** *When does it leave, and can I still book?* and *Is there room?*
+
+**Signature:** the load line. A ferry hull fills from the stern as seats are taken, with a load mark (after a ship's
+Plimsoll line) at 80%, and one plain sentence: "35 seats left". Departure times are the largest thing in a row.
+
+**Colour follows the crossing** (`apps/mobile/src/lib/theme.ts`), contrast on white:
+
+| Colour | From | Job | Ratio |
+| --- | --- | --- | --- |
+| `#0A6CD1` sea | the water crossed | act: buttons, links | 5.2 |
+| `#0B7A54` starboard | the green navigation light | room to board (hull fill) | 5.4 |
+| `#E2620E` lifebuoy | the lifebuoy | past the load mark (graphic only) | 3.5 |
+| `#9A4A05` on `#FFF0E4` | lifebuoy, for words | booking closes soon | 5.6 |
+| `#B42318` port light | the red navigation light | full, closed | 6.6 |
+| `#142536` deep water | | text | 15.6 |
+
+**Layout:** sailings are rows in a departure list, not cards. Reserve keeps total and `Reserve` pinned at the bottom.
+Light only, Plex Sans (700 for times and prices).
+
+**Done:** Book, Reserve. **Left:** boarding pass, My trips, Travelers, traveler form, ID photo, location, Profile,
+sign-in, sign-up, error screen. **Logo:** three options proposed, none chosen; the app icon is unchanged.
+
