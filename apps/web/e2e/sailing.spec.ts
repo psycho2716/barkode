@@ -59,4 +59,6 @@ test("booth staff delay a sailing, then mark it departed, take that back, and ma
   await expect(page.getByText(/Arrived at/)).toBeVisible();
   const { data: reservation } = await svc.from("reservations").select("status").eq("id", r.reservationId).single();
   expect(reservation?.status).toBe("completed");
+  // It has a reservation, so it can't be deleted: move it far back, clear of the next run's sailing.
+  await svc.from("trips").update({ departs_at: new Date(departs.getTime() - 30 * 86_400_000).toISOString() }).eq("id", trip!.id);
 });
