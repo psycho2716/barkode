@@ -1,9 +1,10 @@
-import { Link, router, Stack, useLocalSearchParams } from "expo-router";
+import { router, Stack, useLocalSearchParams } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 import { Text, View } from "react-native";
 import { formatManila, formatPeso, isOpenForReservation, MAX_PASSENGERS_PER_RESERVATION } from "@barkode/shared";
 import { Button, Card, Checkbox, Choice, Field, Loading, Notice, Screen, T } from "@/components/ui";
 import { LoadLine } from "@/components/load-line";
+import { Swell } from "@/components/sea";
 import { formatDuration, shortPort } from "@/components/ticket";
 import { bookingNote, clockParts } from "@/lib/sailing";
 import { useAuth } from "@/lib/auth";
@@ -149,8 +150,9 @@ function ReserveForm({ id, data, loading, refresh, suspended }: { id: string; da
         </>
       }
     >
-      <Stack.Screen options={{ title: "Reserve" }} />
-      <View style={{ gap: 12, marginHorizontal: -16, marginTop: -16, padding: 16, backgroundColor: c.card, borderBottomWidth: 1, borderColor: c.borderStrong }}>
+      <Stack.Screen options={{ title: "Your sailing" }} />
+      <View style={{ marginHorizontal: -16, marginTop: -16, backgroundColor: c.card }}>
+      <View style={{ gap: 12, padding: 16, paddingBottom: 4 }}>
         <View style={{ flexDirection: "row", alignItems: "flex-end", gap: 8 }}>
           <Text style={{ fontFamily: fonts.bold, fontSize: 44, lineHeight: 48, color: c.text, fontVariant: ["tabular-nums"], letterSpacing: -1 }}>{clock.time}</Text>
           <Text style={{ fontFamily: fonts.semibold, fontSize: 18, color: c.text2, paddingBottom: 6 }}>{clock.half}</Text>
@@ -160,8 +162,10 @@ function ReserveForm({ id, data, loading, refresh, suspended }: { id: string; da
           <T color={c.text2}>{formatManila(trip.departs_at, "weekday")}{trip.route?.duration_min ? `, ${formatDuration(trip.route.duration_min * 60_000)} crossing` : ""}</T>
           <T color={c.muted}>{trip.vessel?.name}, {trip.company?.name}</T>
         </View>
-        <LoadLine taken={capacity - left} capacity={capacity} height={28} note={open ? note.text : undefined} />
+        <LoadLine taken={capacity - left} capacity={capacity} height={28} note={open && left > 0 ? note.text : undefined} />
         {!open ? <Notice>Reservations for this trip are closed. Walk-ins may still be possible at the booth.</Notice> : null}
+      </View>
+      <Swell below={c.background} />
       </View>
       {suspended ? <Notice tone="danger">Your account is suspended from reserving. Ask the ferry office to review it.</Notice> : null}
 
@@ -170,7 +174,7 @@ function ReserveForm({ id, data, loading, refresh, suspended }: { id: string; da
       {data.travelers.length === 0 ? (
         <Card>
           <T>Add yourself and anyone you book for. For a discount, bring a valid ID to the booth.</T>
-          <Link href={{ pathname: "/traveler/[id]", params: { id: "new" } }} style={{ fontFamily: fonts.semibold, color: c.link, paddingVertical: 8 }}>Add a traveler</Link>
+          <Button title="Add a traveler" variant="secondary" onPress={() => router.push({ pathname: "/traveler/[id]", params: { id: "new" } })} />
         </Card>
       ) : null}
       {data.travelers.map((tr) => {

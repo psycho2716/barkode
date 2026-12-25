@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import Svg, { Circle, Path, Rect } from "react-native-svg";
 import { formatManila } from "@barkode/shared";
 import { fonts, useColors } from "@/lib/theme";
+import { Swell } from "@/components/sea";
 
 // ------------------------------------------------------------------ icons (Lucide paths, 24 grid, stroke)
 const paths = {
@@ -12,6 +13,7 @@ const paths = {
   chevron: ["m9 18 6-6-6-6"],
   down: ["m6 9 6 6 6-6"],
   clock: ["M12 6v6l4 2"],
+  pin: ["M20 10c0 4.99-5.54 10.19-7.4 11.8a1 1 0 0 1-1.2 0C9.54 20.19 4 14.99 4 10a8 8 0 0 1 16 0", "M12 13a3 3 0 1 0 0-6a3 3 0 0 0 0 6"],
   users: ["M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2", "M22 21v-2a4 4 0 0 0-3-3.87", "M16 3.13a4 4 0 0 1 0 7.75"],
 } as const;
 export type IconName = keyof typeof paths;
@@ -149,7 +151,13 @@ export function TicketCard({
   );
 
   const box = [s.card, primary ? { backgroundColor: c.primary, borderColor: c.primary } : { backgroundColor: c.card, borderColor: c.border }];
-  if (!onPress) return <View style={box}>{body}</View>;
+  // The blue ticket floats on the same water as the screen tops.
+  const sea = primary ? (
+    <View style={{ marginHorizontal: -16, marginBottom: -16, marginTop: -4 }}>
+      <Swell below={c.sand} height={22} />
+    </View>
+  ) : null;
+  if (!onPress) return <View style={box}>{body}{sea}</View>;
   return (
     <Pressable
       onPress={onPress}
@@ -159,6 +167,7 @@ export function TicketCard({
       style={({ pressed }) => [...box, pressed && { opacity: 0.92 }]}
     >
       {body}
+      {sea}
     </Pressable>
   );
 }
@@ -193,9 +202,9 @@ export function ListRow({ title, value, onPress }: { title: string; value?: Reac
 }
 
 const s = StyleSheet.create({
-  segment: { flexDirection: "row", borderRadius: 12, padding: 4, gap: 4 },
-  segmentItem: { flex: 1, minHeight: 40, borderRadius: 9, alignItems: "center", justifyContent: "center" },
-  card: { borderWidth: 1, borderRadius: 16, padding: 16, gap: 10, overflow: "hidden" },
+  segment: { flexDirection: "row", borderRadius: 26, padding: 4, gap: 4 },
+  segmentItem: { flex: 1, minHeight: 44, borderRadius: 22, alignItems: "center", justifyContent: "center" },
+  card: { borderWidth: 1, borderRadius: 20, padding: 16, gap: 10, overflow: "hidden" },
   ports: { flexDirection: "row", alignItems: "flex-start" },
   portRow: { flexDirection: "row", alignItems: "baseline" },
   portLabel: { fontFamily: fonts.regular, fontSize: 12 },

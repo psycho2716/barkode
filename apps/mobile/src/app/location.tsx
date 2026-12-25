@@ -22,11 +22,12 @@ export default function ChooseLocation() {
         }}
       />
       {problem ? <Notice>{problem}</Notice> : null}
-      <T bold size={18}>{province ? `City or municipality in ${province.name}` : "Or choose your province"}</T>
+      <T bold size={20}>{province ? `City or municipality in ${province.name}` : "Or choose your province"}</T>
       {province ? <Button title="Change province" variant="secondary" onPress={() => { setProvince(null); setSearch(""); }} /> : null}
       <Field label="Search" value={search} onChangeText={setSearch} autoCorrect={false} />
       {list.map((item) => (
         <Card
+          style={{ paddingVertical: 14, borderRadius: 14 }}
           key={item.code}
           accessibilityRole="button"
           accessibilityLabel={item.name}

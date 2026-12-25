@@ -17,7 +17,8 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { fonts, useColors } from "@/lib/theme";
 
 /** `noHeader`: for screens without a navigation header, which would otherwise start under the status bar. */
-export function Screen({ children, refreshing, onRefresh, noHeader, footer }: { children: ReactNode; refreshing?: boolean; onRefresh?: () => void; noHeader?: boolean; footer?: ReactNode }) {
+export function Screen({ children, refreshing, onRefresh, noHeader, footer, header }: { children: ReactNode; refreshing?: boolean; onRefresh?: () => void; noHeader?: boolean; footer?: ReactNode; header?: ReactNode }) {
+  // A sea header stays put above the scroll and covers the status bar itself.
   const c = useColors();
   const { top, bottom } = useSafeAreaInsets();
   const scroll = (
@@ -32,11 +33,13 @@ export function Screen({ children, refreshing, onRefresh, noHeader, footer }: { 
     </ScrollView>
   );
   // Padding outside the scroll view, so scrolled content doesn't slide under the clock either.
-  if (!footer) return noHeader ? <View style={{ flex: 1, paddingTop: top, backgroundColor: c.background }}>{scroll}</View> : scroll;
+  const pad = noHeader && !header ? top : 0;
+  if (!footer && !header) return noHeader ? <View style={{ flex: 1, paddingTop: top, backgroundColor: c.background }}>{scroll}</View> : scroll;
   return (
-    <View style={{ flex: 1, paddingTop: noHeader ? top : 0, backgroundColor: c.background }}>
+    <View style={{ flex: 1, paddingTop: pad, backgroundColor: c.background }}>
+      {header}
       {scroll}
-      <View style={{ backgroundColor: c.card, borderTopWidth: 1, borderColor: c.borderStrong, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 12 + bottom, gap: 8 }}>{footer}</View>
+      {footer ? <View style={{ backgroundColor: c.card, borderTopWidth: 1, borderColor: c.borderStrong, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 12 + bottom, gap: 8 }}>{footer}</View> : null}
     </View>
   );
 }
@@ -231,9 +234,20 @@ export function Status({ status }: { status: string }) {
 export function Notice({ children, tone = "warning" }: { children: ReactNode; tone?: "warning" | "danger" | "success" }) {
   const c = useColors();
   return (
-    <View style={[styles.notice, { backgroundColor: c[`${tone}Soft`], borderLeftColor: c[tone] }]} accessibilityRole="alert">
-      <Text style={{ color: c[tone], fontFamily: fonts.regular, fontSize: 14, lineHeight: 20 }}>{children}</Text>
+    <View style={[styles.notice, { backgroundColor: c[`${tone}Soft`] }]} accessibilityRole="alert">
+      <MaterialCommunityIcons name={tone === "success" ? "check-circle" : tone === "danger" ? "alert-octagon" : "clock-alert"} size={20} color={c[tone]} />
+      <Text style={{ flex: 1, color: c[tone], fontFamily: fonts.medium, fontSize: 15, lineHeight: 21 }}>{children}</Text>
     </View>
+  );
+}
+
+/** A quiet link with a full-size touch target. */
+export function TextLink({ title, onPress, muted }: { title: string; onPress: () => void; muted?: boolean }) {
+  const c = useColors();
+  return (
+    <Pressable onPress={onPress} accessibilityRole="link" style={{ minHeight: 48, alignItems: "center", justifyContent: "center", paddingHorizontal: 12 }}>
+      <Text style={{ color: muted ? c.text2 : c.link, fontFamily: fonts.semibold, fontSize: 16, textDecorationLine: "underline" }}>{title}</Text>
+    </Pressable>
   );
 }
 
@@ -249,19 +263,24 @@ export function Loading() {
 
 export function Empty({ children }: { children: ReactNode }) {
   const c = useColors();
-  return <Text style={{ color: c.muted, textAlign: "center", padding: 24, fontFamily: fonts.regular, lineHeight: 21 }}>{children}</Text>;
+  return (
+    <View style={{ alignItems: "center", gap: 4, paddingVertical: 20 }}>
+      <MaterialCommunityIcons name="waves" size={40} color={c.lagoon} />
+      <Text style={{ color: c.text2, textAlign: "center", paddingHorizontal: 24, fontFamily: fonts.regular, fontSize: 16, lineHeight: 23 }}>{children}</Text>
+    </View>
+  );
 }
 
 const styles = StyleSheet.create({
   screen: { padding: 16, gap: 12, paddingBottom: 48 },
   title: { fontSize: 24, lineHeight: 30, fontFamily: fonts.semibold, letterSpacing: -0.3 },
   reveal: { position: "absolute", right: 0, top: 0, bottom: 0, width: 48, alignItems: "center", justifyContent: "center" },
-  card: { borderWidth: 1, borderRadius: 10, padding: 14, gap: 6, overflow: "hidden" },
-  button: { minHeight: 52, borderRadius: 12, borderWidth: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: 18 },
+  card: { borderWidth: 1, borderRadius: 16, padding: 16, gap: 8, overflow: "hidden" },
+  button: { minHeight: 52, borderRadius: 26, borderWidth: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: 18 },
   // The primary action floats: a soft blue shadow so it reads first on every screen.
   primaryLift: { shadowColor: "#0a6cd1", shadowOpacity: 0.28, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 4 },
-  input: { borderWidth: 1, borderRadius: 8, paddingHorizontal: 12, paddingVertical: 10, fontSize: 16, minHeight: 48 },
-  chip: { borderWidth: 1, borderRadius: 8, paddingHorizontal: 14, paddingVertical: 8, minHeight: 44, justifyContent: "center" },
-  pill: { flexDirection: "row", alignItems: "center", gap: 6, borderRadius: 4, paddingHorizontal: 7, paddingVertical: 3, alignSelf: "flex-start" },
-  notice: { borderLeftWidth: 3, borderRadius: 6, padding: 12 },
+  input: { borderWidth: 1.5, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 10, fontSize: 16, minHeight: 52 },
+  chip: { borderWidth: 1.5, borderRadius: 22, paddingHorizontal: 14, paddingVertical: 8, minHeight: 44, justifyContent: "center" },
+  pill: { flexDirection: "row", alignItems: "center", gap: 6, borderRadius: 12, paddingHorizontal: 9, paddingVertical: 4, alignSelf: "flex-start" },
+  notice: { flexDirection: "row", gap: 10, borderRadius: 14, padding: 14 },
 });

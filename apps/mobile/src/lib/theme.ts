@@ -19,6 +19,14 @@ const light = {
   /** Labels on the blue ticket card. */
   onPrimaryMuted: "#eaf3fe",
   navy: "#0a6cd1",
+  /** The water layers under each screen's title (textures, never text). */
+  lagoon: "#1597b8",
+  shallows: "#bfe7ef",
+  /** Sunrise amber: the sun in the logo and headers. 3.3:1 on sea blue, never for text. */
+  sunrise: "#ffc53d",
+  /** Sand: the tear-off stub of a ticket. */
+  sand: "#fbf0d9",
+  sandEdge: "#e8d4a8",
   signal: "#0b7a54",
   danger: "#b42318",
   dangerSoft: "#fdecea",

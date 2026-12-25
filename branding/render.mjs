@@ -13,9 +13,11 @@ const glyph = readFileSync(path.join(here, "glyph.svg.part"), "utf8");
 
 // Ocean blue, flat. Keep in step with --brand in apps/web/src/app/globals.css and apps/mobile/src/lib/theme.ts.
 const NAVY = "#0A6CD1";
+// Sunrise amber, for the mark only (3.3:1 on the blue).
+const SUNRISE = "#FFC53D";
 
 /** A full 1024×1024 SVG. bg: "rounded" | "square" | "none"; scale shrinks the glyph around the centre. */
-function svg({ bg, color = "#ffffff", scale = 1 }) {
+function svg({ bg, color = "#ffffff", accent = SUNRISE, scale = 1 }) {
   const background =
     bg === "rounded" ? `<rect width="1024" height="1024" rx="224" fill="${NAVY}"/>`
     : bg === "square" ? `<rect width="1024" height="1024" fill="${NAVY}"/>`
@@ -24,7 +26,7 @@ function svg({ bg, color = "#ffffff", scale = 1 }) {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
 ${background}
 <g style="color:${color}" transform="translate(${t} ${t}) scale(${scale})">
-${glyph}
+${glyph.replaceAll("ACCENT", accent)}
 </g></svg>`;
 }
 
@@ -36,9 +38,9 @@ const assets = [
   { file: "branding/barkode-logo.png", svg: svg({ bg: "rounded" }), size: 1024, transparent: true },
   // Android launcher icon (the launcher applies its own mask) and adaptive layers (glyph in the 66% safe zone).
   { file: "apps/mobile/assets/icon.png", svg: svg({ bg: "square", scale: 0.8 }), size: 1024 },
-  { file: "apps/mobile/assets/android-icon-background.png", svg: svg({ bg: "square", color: "transparent" }), size: 1024 },
+  { file: "apps/mobile/assets/android-icon-background.png", svg: svg({ bg: "square", color: "transparent", accent: "transparent" }), size: 1024 },
   { file: "apps/mobile/assets/android-icon-foreground.png", svg: svg({ bg: "none", scale: 0.6 }), size: 1024, transparent: true },
-  { file: "apps/mobile/assets/android-icon-monochrome.png", svg: svg({ bg: "none", scale: 0.6 }), size: 1024, transparent: true },
+  { file: "apps/mobile/assets/android-icon-monochrome.png", svg: svg({ bg: "none", accent: "#ffffff", scale: 0.6 }), size: 1024, transparent: true },
   // Splash (on the ocean-blue background set in app.json) and in-app logo.
   { file: "apps/mobile/assets/splash-icon.png", svg: svg({ bg: "none", scale: 0.9 }), size: 1024, transparent: true },
   { file: "apps/mobile/assets/logo.png", svg: svg({ bg: "rounded" }), size: 512, transparent: true },

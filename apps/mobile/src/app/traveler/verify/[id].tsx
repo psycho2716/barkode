@@ -6,12 +6,14 @@ import { Image } from "react-native";
 import { ID_TYPE_LABELS, ID_TYPES, type IdType } from "@barkode/shared";
 import { Button, Card, Choice, Loading, Notice, Screen, T } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
+import { useColors } from "@/lib/theme";
 import { must, useQuery } from "@/lib/hooks";
 import { errorText, supabase } from "@/lib/supabase";
 
 interface Outcome { message: string }
 
 export default function VerifyId() {
+  const c = useColors();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { session } = useAuth();
   const { data: traveler, loading } = useQuery(async () => must(await supabase.from("travelers").select("full_name").eq("id", id).single()), [id]);
@@ -68,12 +70,14 @@ export default function VerifyId() {
   if (loading && !traveler) return <Loading />;
   return (
     <Screen>
-      <T muted>
+      <Card style={{ backgroundColor: c.sand, borderColor: c.sandEdge }}>
+      <T>
         Photograph {traveler?.full_name}&apos;s valid ID in good light, without glare. Booth staff look at it when you pay; if it
         isn&apos;t valid, you pay the regular fare. The photo is stored privately.
       </T>
+      </Card>
       <Choice label="ID type" value={idType} onChange={setIdType} options={ID_TYPES.map((t) => ({ value: t, label: ID_TYPE_LABELS[t] }))} />
-      {photo ? <Image source={{ uri: photo }} style={{ width: "100%", aspectRatio: 1.6, borderRadius: 10 }} resizeMode="contain" accessibilityLabel="ID photo" /> : null}
+      {photo ? <Image source={{ uri: photo }} style={{ width: "100%", aspectRatio: 1.6, borderRadius: 16 }} resizeMode="contain" accessibilityLabel="ID photo" /> : null}
       <Button title={photo ? "Retake photo" : "Take a photo of the ID"} variant={photo ? "secondary" : "primary"} onPress={() => pick(true)} />
       <Button title="Choose from gallery" variant="secondary" onPress={() => pick(false)} />
       {photo ? <Button title="Save this photo" onPress={submit} busy={!!step} /> : null}

@@ -1,13 +1,14 @@
 import { router } from "expo-router";
 import { useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Pressable, View } from "react-native";
 import { formatManila, formatPeso, manilaGreeting } from "@barkode/shared";
-import { Empty, Loading, Notice, Screen, Status, T } from "@/components/ui";
+import { Button, Empty, Loading, Notice, Screen, Status, T } from "@/components/ui";
+import { SeaHeader } from "@/components/sea";
 import { Icon, Segmented, TicketCard, formatDuration } from "@/components/ticket";
 import { useAuth } from "@/lib/auth";
 import { must, useNow, useQuery, useRealtime } from "@/lib/hooks";
 import { supabase } from "@/lib/supabase";
-import { fonts, useColors } from "@/lib/theme";
+import { useColors } from "@/lib/theme";
 
 export default function MyTrips() {
   const c = useColors();
@@ -42,13 +43,7 @@ export default function MyTrips() {
   ];
 
   return (
-    <Screen noHeader refreshing={loading} onRefresh={refresh}>
-      <View style={{ gap: 2, marginTop: 4 }}>
-        <T muted size={14}>{manilaGreeting(now)},</T>
-        <Text accessibilityRole="header" style={{ fontFamily: fonts.semibold, fontSize: 24, color: c.text, letterSpacing: -0.3 }}>
-          {firstName ?? "Welcome aboard"}
-        </Text>
-      </View>
+    <Screen noHeader refreshing={loading} onRefresh={refresh} header={<SeaHeader title={firstName ?? "Welcome aboard"} sub={`${manilaGreeting(now)}. Your boarding passes are here.`} />}>
       {error ? <Notice tone="danger">{error}</Notice> : null}
       <Segmented value={tab} onChange={setTab} options={[{ value: "upcoming", label: "Upcoming" }, { value: "past", label: "Past" }]} />
 
@@ -90,7 +85,10 @@ export default function MyTrips() {
             ))}
           </>
         ) : (
-          <Empty>No upcoming trips. Reserve one from the Book tab.</Empty>
+          <>
+            <Empty>No upcoming trips. Your next boarding pass will wait here.</Empty>
+            <Button title="Find a sailing" onPress={() => router.push("/")} />
+          </>
         )
       ) : past.length ? (
         past.map((r) =>
