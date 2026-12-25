@@ -22,7 +22,7 @@ export default function Travelers() {
         <Card key={t.id} onPress={() => router.push({ pathname: "/traveler/[id]", params: { id: t.id } })}>
           <View style={{ flexDirection: "row", gap: 14, alignItems: "center" }}>
             <View style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: c.shallows, alignItems: "center", justifyContent: "center" }}>
-              <Text style={{ fontFamily: fonts.bold, fontSize: 18, color: c.text }}>{t.full_name.trim().charAt(0).toUpperCase()}</Text>
+              <Text style={{ fontFamily: fonts.display, fontSize: 22, color: c.text }}>{t.full_name.trim().charAt(0).toUpperCase()}</Text>
             </View>
             <View style={{ flex: 1, gap: 3 }}>
               <T bold size={17}>{t.full_name}{t.is_account_holder ? " (you)" : ""}</T>

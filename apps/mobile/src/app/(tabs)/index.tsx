@@ -118,7 +118,7 @@ export default function Schedule() {
       >
         <T muted size={12}>{which === "from" ? "From" : "To"}</T>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-          <Text style={{ fontFamily: fonts.semibold, fontSize: 18, color: id ? c.text : c.muted }}>{id ? ports.get(id) : which === "from" ? "Any port" : "Anywhere"}</Text>
+          <Text style={{ fontFamily: fonts.display, fontSize: 22, color: id ? c.text : c.muted }}>{id ? ports.get(id) : which === "from" ? "Any port" : "Anywhere"}</Text>
           <Icon name="down" size={16} color={c.muted} />
         </View>
       </Pressable>
@@ -147,7 +147,7 @@ export default function Schedule() {
             style={{ minHeight: 48, flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "flex-start" }}
           >
             <Icon name="pin" size={18} color={c.sunrise} />
-            <Text style={{ fontFamily: fonts.semibold, fontSize: 17, color: c.primaryText, flexShrink: 1 }}>{where}</Text>
+            <Text style={{ fontFamily: fonts.display, fontSize: 20, color: c.primaryText, flexShrink: 1 }}>{where}</Text>
             <Icon name="down" size={18} color={c.primaryText} />
           </Pressable>
         </SeaHeader>
@@ -203,7 +203,7 @@ export default function Schedule() {
       ) : null}
       {grouped.map(([day, trips]) => (
         <View key={day} style={{ marginHorizontal: -16 }}>
-          <Text accessibilityRole="header" style={{ fontFamily: fonts.bold, fontSize: 17, color: c.text, paddingHorizontal: 16, paddingVertical: 8 }}>{dayName(day)}</Text>
+          <Text accessibilityRole="header" style={{ fontFamily: fonts.display, fontSize: 20, color: c.text, paddingHorizontal: 16, paddingVertical: 8 }}>{dayName(day)}</Text>
           <View style={{ backgroundColor: c.card, borderTopWidth: 1, borderBottomWidth: 1, borderColor: c.borderStrong }}>
             {trips.map((t, i) => {
               const r = routeById.get(t.route_id);
@@ -226,18 +226,18 @@ export default function Schedule() {
                 >
                   <View style={{ flexDirection: "row", gap: 14 }}>
                     <View style={{ minWidth: 76 }}>
-                      <Text style={{ fontFamily: fonts.bold, fontSize: 28, lineHeight: 32, color: c.text, fontVariant: ["tabular-nums"], letterSpacing: -0.5 }}>{clock.time}</Text>
+                      <Text style={{ fontFamily: fonts.display, fontSize: 34, lineHeight: 38, color: c.text, fontVariant: ["tabular-nums"] }}>{clock.time}</Text>
                       <Text style={{ fontFamily: fonts.semibold, fontSize: 15, color: c.text2 }}>{clock.half}</Text>
                     </View>
                     <View style={{ flex: 1 }}>
-                      <Text style={{ fontFamily: fonts.bold, fontSize: 19, lineHeight: 24, color: c.text }}>{shortPort(r?.origin?.name)} to {shortPort(r?.destination?.name)}</Text>
+                      <Text style={{ fontFamily: fonts.display, fontSize: 23, lineHeight: 26, color: c.text }}>{shortPort(r?.origin?.name)} to {shortPort(r?.destination?.name)}</Text>
                       <Text style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 21, color: c.text2 }}>{t.company?.name}</Text>
                       <Text style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 21, color: c.muted }}>
                         {[branch?.name, r?.duration_min ? formatDuration(r.duration_min * 60_000) : null, t.status === "boarding" ? "boarding now" : null].filter(Boolean).join(", ")}
                       </Text>
                     </View>
                     <View style={{ alignItems: "flex-end" }}>
-                      <Text style={{ fontFamily: fonts.bold, fontSize: 20, color: c.text, fontVariant: ["tabular-nums"] }}>{prices.length ? formatPeso(Math.min(...prices)).replace(".00", "") : "—"}</Text>
+                      <Text style={{ fontFamily: fonts.display, fontSize: 24, color: c.text, fontVariant: ["tabular-nums"] }}>{prices.length ? formatPeso(Math.min(...prices)).replace(".00", "") : "—"}</Text>
                       <Text style={{ fontFamily: fonts.regular, fontSize: 13, color: c.muted }}>from</Text>
                     </View>
                   </View>

@@ -99,7 +99,7 @@ Plimsoll line) at 80%, and one plain sentence: "35 seats left". Departure times 
 | `#142536` deep water | | text | 15.6 |
 
 **Layout:** sailings are rows in a departure list, not cards. Reserve keeps total and `Reserve` pinned at the bottom.
-Light only, Plex Sans (700 for times and prices).
+Light only; type below.
 
 **All app screens restyled** (2026-12-25).
 
@@ -107,6 +107,12 @@ Light only, Plex Sans (700 for times and prices).
 shallows `#BFE7EF`, then the page) and the sunrise at top right; the same water under the blue boarding pass, and a
 sand (`#FBF0D9`) tear-off stub holding the QR code. Own tab bar (expo-router JS tabs) with the open tab in a
 shallows pill. Confirmations are a bottom sheet (`components/confirm.tsx`), not the system dialog.
+
+**Type** (2026-12-25, replaces IBM Plex in the app; the dashboard keeps it): **Big Shoulders** ExtraBold for what is
+read at a glance (titles, times, ports, prices, totals), tall and narrow like lettering on a hull; **Overpass**,
+drawn from road signs, for everything else. Both have the peso sign (`₱`); check that before changing either.
+Display text is set about 1.2 times larger than a regular face, never letter-spaced tighter. No middle-dot separators
+(Overpass crowds them).
 
 **Logo: "Code sunrise"** (owner's pick, 2026-12-25; made with the `story-logo` skill). The ticket's QR finder square
 rises over the sea like the sun above a ferry hull and a wave. Blue `#0A6CD1`, white, sunrise amber `#FFC53D`

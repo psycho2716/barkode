@@ -1,10 +1,9 @@
-import {
-  IBMPlexSans_400Regular,
-  IBMPlexSans_500Medium,
-  IBMPlexSans_600SemiBold,
-  IBMPlexSans_700Bold,
-  useFonts,
-} from "@expo-google-fonts/ibm-plex-sans";
+import { BigShoulders_800ExtraBold } from "@expo-google-fonts/big-shoulders/800ExtraBold";
+import { Overpass_400Regular } from "@expo-google-fonts/overpass/400Regular";
+import { Overpass_500Medium } from "@expo-google-fonts/overpass/500Medium";
+import { Overpass_600SemiBold } from "@expo-google-fonts/overpass/600SemiBold";
+import { Overpass_700Bold } from "@expo-google-fonts/overpass/700Bold";
+import { useFonts } from "expo-font";
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { AuthProvider, useAuth } from "@/lib/auth";
@@ -17,7 +16,7 @@ export const ErrorBoundary = ErrorScreen;
 
 function RootStack() {
   const { session, loading } = useAuth();
-  const [fontsLoaded, fontError] = useFonts({ IBMPlexSans_400Regular, IBMPlexSans_500Medium, IBMPlexSans_600SemiBold, IBMPlexSans_700Bold });
+  const [fontsLoaded, fontError] = useFonts({ Overpass_400Regular, Overpass_500Medium, Overpass_600SemiBold, Overpass_700Bold, BigShoulders_800ExtraBold });
   const c = useColors();
   // Fall back to the system font if the bundled fonts fail to load rather than blocking the app.
   if (loading || (!fontsLoaded && !fontError)) return <Loading />;
@@ -26,7 +25,7 @@ function RootStack() {
       screenOptions={{
         headerStyle: { backgroundColor: c.primary },
         headerTintColor: c.primaryText,
-        headerTitleStyle: { fontFamily: fonts.bold, fontSize: 18 },
+        headerTitleStyle: { fontFamily: fonts.display, fontSize: 24 },
         headerShadowVisible: false,
         contentStyle: { backgroundColor: c.background },
         headerBackButtonDisplayMode: "minimal",

@@ -59,7 +59,7 @@ function classOptionsOf(data: Loaded) {
     .map((cl) => {
       const left = data.seats.find((s) => s.class_id === cl.id)?.seats_left ?? 0;
       const fare = data.fares.find((f) => f.class_id === cl.id)?.price_centavos ?? 0;
-      return { value: cl.id, label: `${cl.name} ${formatPeso(fare)} · ${left} left`, left };
+      return { value: cl.id, label: `${cl.name} ${formatPeso(fare)}, ${left} left`, left };
     });
 }
 
@@ -143,7 +143,7 @@ function ReserveForm({ id, data, loading, refresh, suspended }: { id: string; da
           {missingDriver ? <T size={15} color={c.warning}>Choose who drives each vehicle.</T> : null}
           <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "flex-end", gap: 12 }}>
             <T size={15} muted>{passengers.length ? people : "Select who is travelling"}</T>
-            <Text style={{ fontFamily: fonts.bold, fontSize: 26, color: c.text, fontVariant: ["tabular-nums"] }}>{shownQuote ? formatPeso(shownQuote.total) : "₱0.00"}</Text>
+            <Text style={{ fontFamily: fonts.display, fontSize: 31, color: c.text, fontVariant: ["tabular-nums"] }}>{shownQuote ? formatPeso(shownQuote.total) : "₱0.00"}</Text>
           </View>
           <Button title="Reserve" onPress={reserve} busy={busy} disabled={!open || !passengers.length || !shownQuote || suspended || missingDriver} />
           <T size={13} muted style={{ textAlign: "center" }}>Pay at the booth when you show your QR code.</T>
@@ -154,11 +154,11 @@ function ReserveForm({ id, data, loading, refresh, suspended }: { id: string; da
       <View style={{ marginHorizontal: -16, marginTop: -16, backgroundColor: c.card }}>
       <View style={{ gap: 12, padding: 16, paddingBottom: 4 }}>
         <View style={{ flexDirection: "row", alignItems: "flex-end", gap: 8 }}>
-          <Text style={{ fontFamily: fonts.bold, fontSize: 44, lineHeight: 48, color: c.text, fontVariant: ["tabular-nums"], letterSpacing: -1 }}>{clock.time}</Text>
-          <Text style={{ fontFamily: fonts.semibold, fontSize: 18, color: c.text2, paddingBottom: 6 }}>{clock.half}</Text>
+          <Text style={{ fontFamily: fonts.display, fontSize: 53, lineHeight: 59, color: c.text, fontVariant: ["tabular-nums"] }}>{clock.time}</Text>
+          <Text style={{ fontFamily: fonts.display, fontSize: 22, color: c.text2, paddingBottom: 6 }}>{clock.half}</Text>
         </View>
         <View>
-          <Text accessibilityRole="header" style={{ fontFamily: fonts.bold, fontSize: 22, lineHeight: 28, color: c.text }}>{shortPort(trip.route?.origin?.name)} to {shortPort(trip.route?.destination?.name)}</Text>
+          <Text accessibilityRole="header" style={{ fontFamily: fonts.display, fontSize: 26, lineHeight: 29, color: c.text }}>{shortPort(trip.route?.origin?.name)} to {shortPort(trip.route?.destination?.name)}</Text>
           <T color={c.text2}>{formatManila(trip.departs_at, "weekday")}{trip.route?.duration_min ? `, ${formatDuration(trip.route.duration_min * 60_000)} crossing` : ""}</T>
           <T color={c.muted}>{trip.vessel?.name}, {trip.company?.name}</T>
         </View>
@@ -169,7 +169,7 @@ function ReserveForm({ id, data, loading, refresh, suspended }: { id: string; da
       </View>
       {suspended ? <Notice tone="danger">Your account is suspended from reserving. Ask the ferry office to review it.</Notice> : null}
 
-      <Text accessibilityRole="header" style={{ fontFamily: fonts.bold, fontSize: 20, color: c.text, marginTop: 8 }}>Who is travelling?</Text>
+      <Text accessibilityRole="header" style={{ fontFamily: fonts.display, fontSize: 24, color: c.text, marginTop: 8 }}>Who is travelling?</Text>
       {data.services.some((s) => s.free_passengers > 0) ? <T muted size={13}>Bringing a vehicle? Its driver rides free, and any other free place goes to the next traveler you selected.</T> : null}
       {data.travelers.length === 0 ? (
         <Card>
@@ -206,12 +206,12 @@ function ReserveForm({ id, data, loading, refresh, suspended }: { id: string; da
 
       {data.services.length > 0 ? (
         <>
-          <Text accessibilityRole="header" style={{ fontFamily: fonts.bold, fontSize: 20, color: c.text, marginTop: 8 }}>Bringing a vehicle or cargo?</Text>
+          <Text accessibilityRole="header" style={{ fontFamily: fonts.display, fontSize: 24, color: c.text, marginTop: 8 }}>Bringing a vehicle or cargo?</Text>
           {services.map((s, i) => {
             const rate = data.services.find((r) => r.id === s.serviceRateId);
             return (
               <Card key={i}>
-                <Choice value={s.serviceRateId} onChange={(v) => setServices(services.map((x, j) => (j === i ? { ...x, serviceRateId: v } : x)))} options={data.services.map((r) => ({ value: r.id, label: `${r.name} ${formatPeso(r.price_centavos)}${r.free_passengers ? ` · ${r.free_passengers} free` : ""}` }))} />
+                <Choice value={s.serviceRateId} onChange={(v) => setServices(services.map((x, j) => (j === i ? { ...x, serviceRateId: v } : x)))} options={data.services.map((r) => ({ value: r.id, label: `${r.name} ${formatPeso(r.price_centavos)}${r.free_passengers ? `, ${r.free_passengers} free` : ""}` }))} />
                 {rate?.needs_plate_number ? <Field label="Plate number" value={s.plate} onChangeText={(v) => setServices(services.map((x, j) => (j === i ? { ...x, plate: v.toUpperCase() } : x)))} autoCapitalize="characters" /> : null}
                 {rate?.needs_driver ? (
                   passengers.length ? (
