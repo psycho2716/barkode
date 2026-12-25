@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { formatManila, manilaDate, manilaDayRange } from "@barkode/shared";
+import { daysLabel, formatManila, manilaDate, manilaDayRange, WEEKDAYS } from "@barkode/shared";
 import { ActionForm } from "@/components/action-form";
 import { ConfirmButton } from "@/components/confirm-button";
 import { DeleteButton } from "@/components/delete-button";
@@ -8,13 +8,59 @@ import { LoadLine } from "@/components/load-line";
 import { Button, cn, Empty, Field, focusRing, Input, PageHeader, Select, StatusBadge } from "@/components/ui";
 import { requireAdmin } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { createTrips, setTripStatus } from "../actions";
+import { createTrip, removeSchedule, saveSchedule, setTripStatus } from "../actions";
 import { deleteTrip } from "../delete-actions";
 
 export const metadata = { title: "Schedules · barKode" };
 
 const DAY = 86_400_000;
 const isDate = (v: unknown): v is string => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v));
+
+const panel = "rounded-2xl border border-line bg-surface";
+
+type RouteRow = { id: string; origin: { name: string } | null; destination: { name: string } | null };
+type VesselRow = { id: string; name: string };
+
+function RouteAndVessel({ routes, vessels, routeId, vesselId }: { routes: RouteRow[]; vessels: VesselRow[]; routeId?: string; vesselId?: string }) {
+  return (
+    <>
+      <Field label="Route">
+        <Select name="route_id" defaultValue={routeId} required>
+          {routes.map((r) => <option key={r.id} value={r.id}>{r.origin?.name} → {r.destination?.name}</option>)}
+        </Select>
+      </Field>
+      <Field label="Vessel">
+        <Select name="vessel_id" defaultValue={vesselId} required>
+          {vessels.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
+        </Select>
+      </Field>
+    </>
+  );
+}
+
+function ScheduleFields({ routes, vessels, value }: { routes: RouteRow[]; vessels: VesselRow[]; value?: { route_id: string; vessel_id: string; departs_time: string; days: number[] } }) {
+  return (
+    <>
+      <div className="grid gap-4 sm:grid-cols-[2fr_2fr_1fr]">
+        <RouteAndVessel routes={routes} vessels={vessels} routeId={value?.route_id} vesselId={value?.vessel_id} />
+        <Field label="Departs (PHT)"><Input type="time" name="time" defaultValue={value?.departs_time.slice(0, 5) ?? "12:00"} required /></Field>
+      </div>
+      <fieldset>
+        <legend className="mb-1.5 text-sm font-medium text-ink">Days</legend>
+        <div className="flex flex-wrap gap-2">
+          {WEEKDAYS.map(([n, name]) => (
+            <label key={n} className="cursor-pointer">
+              <input type="checkbox" name="days" value={n} defaultChecked={value ? value.days.includes(n) : true} className="peer sr-only" />
+              <span className="inline-flex min-h-11 min-w-12 items-center justify-center rounded-full border border-line-strong bg-surface px-3 text-sm text-muted peer-checked:border-brand peer-checked:bg-brand peer-checked:font-bold peer-checked:text-on-brand peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-brand-ink">
+                {name}
+              </span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
+    </>
+  );
+}
 
 export default async function TripsPage({ searchParams }: PageProps<"/admin/trips">) {
   const { companyId } = await requireAdmin();
@@ -25,10 +71,10 @@ export default async function TripsPage({ searchParams }: PageProps<"/admin/trip
   const day = isDate(params.day) && week.includes(params.day) ? params.day : start;
   const to = new Date(new Date(from).getTime() + 7 * DAY).toISOString();
   const supabase = await createClient();
-  const [{ data: trips }, { data: routes }, { data: vessels }, { data: seats }] = await Promise.all([
+  const [{ data: trips }, { data: routes }, { data: vessels }, { data: seats }, { data: schedules }] = await Promise.all([
     supabase
       .from("trips")
-      .select("id, departs_at, status, route:routes(origin:ports!routes_origin_port_id_fkey(name), destination:ports!routes_destination_port_id_fkey(name)), vessel:vessels(name)")
+      .select("id, departs_at, status, schedule_id, route:routes(origin:ports!routes_origin_port_id_fkey(name), destination:ports!routes_destination_port_id_fkey(name)), vessel:vessels(name)")
       .eq("company_id", companyId)
       .gte("departs_at", from)
       .lt("departs_at", to)
@@ -40,6 +86,11 @@ export default async function TripsPage({ searchParams }: PageProps<"/admin/trip
       .eq("active", true),
     supabase.from("vessels").select("id, name").eq("company_id", companyId).eq("active", true).order("name"),
     supabase.from("trip_availability").select("trip_id, capacity, seats_left").gte("departs_at", from).lt("departs_at", to),
+    supabase
+      .from("trip_schedules")
+      .select("id, route_id, vessel_id, departs_time, days, route:routes(origin:ports!routes_origin_port_id_fkey(name), destination:ports!routes_destination_port_id_fkey(name), active), vessel:vessels(name, active)")
+      .eq("company_id", companyId)
+      .order("departs_time"),
   ]);
   const seatTotals = new Map<string, { capacity: number; left: number }>();
   for (const s of seats ?? []) {
@@ -54,29 +105,68 @@ export default async function TripsPage({ searchParams }: PageProps<"/admin/trip
 
   return (
     <>
-      <PageHeader title="Ferry schedules" description="One week at a time, in Philippine time." />
+      <PageHeader title="Ferry schedules" description="Set each departure once. It repeats every week on the days you pick, in Philippine time." />
 
-      <Disclosure label="Add trips" panelClassName="rounded-2xl border border-line bg-surface">
+      <Disclosure label="Add a departure" panelClassName={panel}>
         <section className="p-4">
-          <h2 className="text-[15px] font-semibold text-ink">Schedule trips</h2>
-          <p className="mb-4 text-sm text-muted">Repeat to add the same departure on following days.</p>
-          <ActionForm action={createTrips} className="lg:grid lg:grid-cols-[2fr_2fr_1fr_1fr_1fr_auto] lg:items-end">
-            <Field label="Route">
-              <Select name="route_id" required>
-                {routes?.map((r) => (
-                  <option key={r.id} value={r.id}>{r.origin?.name} → {r.destination?.name}</option>
-                ))}
-              </Select>
-            </Field>
-            <Field label="Vessel">
-              <Select name="vessel_id" required>
-                {vessels?.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
-              </Select>
-            </Field>
+          <h2 className="text-[15px] font-semibold text-ink">New weekly departure</h2>
+          <p className="mb-4 text-sm text-muted">Sailings are created about two months ahead and keep coming.</p>
+          <ActionForm action={saveSchedule}>
+            <ScheduleFields routes={routes ?? []} vessels={vessels ?? []} />
+            <Button type="submit" className="self-start">Add to timetable</Button>
+          </ActionForm>
+        </section>
+      </Disclosure>
+
+      <h2 className="mt-6 text-[15px] font-semibold text-ink">Weekly timetable</h2>
+      <div className="mt-3">
+        {!schedules?.length ? (
+          <Empty>No weekly departures yet. Use “Add a departure”, for example 12:00 PM every day.</Empty>
+        ) : (
+          <ul className="divide-y divide-line rounded-2xl border border-line bg-surface">
+            {schedules.map((s) => {
+              const route = `${s.route?.origin?.name} → ${s.route?.destination?.name}`;
+              // A time of day, not a moment: printed through any Manila date.
+              const time = formatManila(`2000-01-01T${s.departs_time}+08:00`, "time");
+              const paused = !s.route?.active ? "route is inactive" : !s.vessel?.active ? "vessel is out of service" : null;
+              return (
+                <li key={s.id} className="flex flex-wrap items-start gap-x-4 gap-y-2 px-4 py-3">
+                  <p className="w-24 shrink-0 font-display text-2xl leading-none whitespace-nowrap text-ink">{time}</p>
+                  <div className="min-w-0 flex-1 basis-48">
+                    <p className="text-sm font-medium text-ink">{route}</p>
+                    <p className="text-sm text-muted">{daysLabel(s.days)}, {s.vessel?.name}</p>
+                    {paused && <p className="text-sm text-warn">Paused: the {paused}.</p>}
+                  </div>
+                  <div className="ml-auto flex flex-wrap items-start justify-end gap-1 has-[[role=group]]:w-full has-[details[open]]:w-full">
+                    <Disclosure label={<>Edit<span className="sr-only"> the {time} {route} departure</span></>} icon="edit" className="open:w-full">
+                      <ActionForm action={saveSchedule} resetOnSuccess={false}>
+                        <input type="hidden" name="id" value={s.id} />
+                        <ScheduleFields routes={routes ?? []} vessels={vessels ?? []} value={s} />
+                        <p className="text-xs text-muted">Sailings that already have passengers keep their old time and vessel.</p>
+                        <Button type="submit" className="self-start">Save changes</Button>
+                      </ActionForm>
+                    </Disclosure>
+                    <DeleteButton compact label="Remove" action={removeSchedule.bind(null, s.id)} name={`the ${time} ${route} departure`} consequence="Its coming sailings are taken off. Sailings with passengers stay." />
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </div>
+
+      <h2 className="mt-8 mb-1 font-display text-2xl leading-none text-ink">Sailings by date</h2>
+      <p className="mb-3 text-sm text-muted">Cancel a sailing to skip one day; the timetable carries on.</p>
+
+      <Disclosure label="Add a one-time sailing" panelClassName={panel}>
+        <section className="p-4">
+          <h2 className="text-[15px] font-semibold text-ink">One-time sailing</h2>
+          <p className="mb-4 text-sm text-muted">For an extra trip, such as a holiday rush.</p>
+          <ActionForm action={createTrip} className="lg:grid lg:grid-cols-[2fr_2fr_1fr_1fr_auto] lg:items-end">
+            <RouteAndVessel routes={routes ?? []} vessels={vessels ?? []} />
             <Field label="Date"><Input type="date" name="date" defaultValue={day} required /></Field>
             <Field label="Departs (PHT)"><Input type="time" name="time" defaultValue="06:00" required /></Field>
-            <Field label="Repeat for (days)"><Input type="number" name="repeat_days" min={1} max={90} defaultValue={1} /></Field>
-            <Button type="submit">Add to schedule</Button>
+            <Button type="submit">Add sailing</Button>
           </ActionForm>
         </section>
       </Disclosure>
@@ -113,7 +203,7 @@ export default async function TripsPage({ searchParams }: PageProps<"/admin/trip
 
       <div className="mt-3">
         {!shown.length ? (
-          <Empty>No trips on {formatManila(noon(day), "weekday")}. Use “Add trips” to schedule one.</Empty>
+          <Empty>No sailings on {formatManila(noon(day), "weekday")}.</Empty>
         ) : (
           <ul className="divide-y divide-line rounded-2xl border border-line bg-surface">
             {shown.map((t) => {
@@ -143,7 +233,9 @@ export default async function TripsPage({ searchParams }: PageProps<"/admin/trip
                         <Button variant="ghost" className="min-h-11 px-2 sm:min-h-9">Restore</Button>
                       </form>
                     )}
-                    <DeleteButton compact action={deleteTrip.bind(null, t.id)} name={`the ${time} ${route} trip`} consequence="It disappears from the schedule. Trips with reservations or tickets can't be deleted." />
+                    {!t.schedule_id && (
+                      <DeleteButton compact action={deleteTrip.bind(null, t.id)} name={`the ${time} ${route} trip`} consequence="It disappears from the schedule. Trips with reservations or tickets can't be deleted." />
+                    )}
                   </div>
                 </li>
               );

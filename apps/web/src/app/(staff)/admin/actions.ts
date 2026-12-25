@@ -186,34 +186,56 @@ export async function saveDiscount(_p: ActionResult, form: FormData): Promise<Ac
 }
 
 // ------------------------------------------------------------------ schedules
-export async function createTrips(_p: ActionResult, form: FormData): Promise<ActionResult> {
+const bookedKept = (n: number) =>
+  n ? ` ${n} sailing${n === 1 ? " already has" : "s already have"} passengers and stay${n === 1 ? "s" : ""} as booked.` : "";
+
+/** Add a row to the weekly timetable, or change one (when the form carries its id). */
+export async function saveSchedule(_p: ActionResult, form: FormData): Promise<ActionResult> {
+  const id = str(form, "id");
+  const routeId = str(form, "route_id");
+  const vesselId = str(form, "vessel_id");
+  const time = str(form, "time");
+  const days = form.getAll("days").map(Number);
+  if (!routeId || !vesselId || !time) return fail("Pick the route, vessel and departure time.");
+  if (!days.length) return fail("Pick at least one day.");
+  const { data: kept, error } = await (await db()).rpc("save_trip_schedule", {
+    p_id: id as string, // null adds a new row
+    p_route_id: routeId,
+    p_vessel_id: vesselId,
+    p_time: time,
+    p_days: days,
+  });
+  if (error) return fail(error);
+  revalidatePath("/admin/trips");
+  return ok(`${id ? "Timetable updated." : "Added to the timetable."}${bookedKept(kept ?? 0)}`);
+}
+
+export async function removeSchedule(id: string): Promise<ActionResult> {
+  const { data: kept, error } = await (await db()).rpc("remove_trip_schedule", { p_id: id });
+  if (error) return fail(error);
+  revalidatePath("/admin/trips");
+  return ok(`Removed.${bookedKept(kept ?? 0)}`);
+}
+
+/** An extra sailing outside the timetable, on one date. */
+export async function createTrip(_p: ActionResult, form: FormData): Promise<ActionResult> {
   const routeId = str(form, "route_id");
   const vesselId = str(form, "vessel_id");
   const date = str(form, "date");
   const time = str(form, "time");
-  const days = Number(str(form, "repeat_days") ?? 1);
   if (!routeId || !vesselId || !date || !time) return fail("Pick the route, vessel, date and time.");
-  if (!Number.isInteger(days) || days < 1 || days > 90) return fail("Repeat for 1 to 90 days.");
-  let first: string;
+  let departs: string;
   try {
-    first = manilaLocalToUtcIso(date, time);
+    departs = manilaLocalToUtcIso(date, time);
   } catch {
     return fail("Check the date and time.");
   }
-  if (new Date(first) < new Date()) return fail("That departure is in the past.");
+  if (new Date(departs) < new Date()) return fail("That departure is in the past.");
   const { supabase, companyId } = await dbWithCompany();
-  const rows = Array.from({ length: days }, (_, i) => ({
-    company_id: companyId,
-    route_id: routeId,
-    vessel_id: vesselId,
-    departs_at: new Date(new Date(first).getTime() + i * 86_400_000).toISOString(),
-  }));
-  const { error, count } = await supabase
-    .from("trips")
-    .upsert(rows, { onConflict: "vessel_id,departs_at", ignoreDuplicates: true, count: "exact" });
-  if (error) return fail(error);
+  const { error } = await supabase.from("trips").insert({ company_id: companyId, route_id: routeId, vessel_id: vesselId, departs_at: departs });
+  if (error) return fail(/duplicate key/.test(error.message) ? "That vessel already leaves at that time." : error);
   revalidatePath("/admin/trips");
-  return ok(`Scheduled ${count ?? rows.length} trip${rows.length === 1 ? "" : "s"}.`);
+  return ok("Sailing added.");
 }
 
 export async function setTripStatus(tripId: string, status: "scheduled" | "boarding" | "cancelled"): Promise<void> {

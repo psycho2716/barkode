@@ -72,7 +72,7 @@ Works on a desktop, tablet or phone. On a phone the menu is the button at the to
 | Page | What you can do |
 | --- | --- |
 | Analytics | Last 30 days: passengers, revenue, load factor, share booked in the app, daily revenue, passengers per route, discount mix, trips with passengers |
-| Schedules | Browse a week day by day; add one departure or repeat it for up to 90 days; cancel or restore a trip; open its manifest; delete an unused trip |
+| Schedules | Keep a weekly timetable (route, vessel, time, days of the week): sailings are created about two months ahead. Change or remove a departure (sailings with passengers stay as booked). Browse a week day by day; add a one-time sailing; cancel or restore a day; open a manifest; delete an unused one-time sailing |
 | Routes & fares | Add ports and routes; set fares per class; add and edit vehicle and cargo rates; activate or deactivate a route; delete a route or rate that was never used |
 | Vessels & classes | Add vessels and accommodation classes; set seats per class; take a vessel out of service; delete unused vessels and classes |
 | Discounts | Rename each fare type and set its percent |

@@ -22,16 +22,20 @@ async function remove(table: Table, id: string, path: string, inUse: string): Pr
 }
 
 export async function deleteTrip(id: string) {
+  await requireAdmin();
+  const { data } = await (await createClient()).from("trips").select("schedule_id").eq("id", id).maybeSingle();
+  // The timetable would only make it again: cancelling is how a day is skipped.
+  if (data?.schedule_id) return fail("This sailing comes from the timetable. Cancel it to skip the day.");
   return remove("trips", id, "/admin/trips", "This trip has reservations or tickets, so it stays on record. Cancel it instead.");
 }
 export async function deleteRoute(id: string) {
-  return remove("routes", id, "/admin/routes", "This route has trips or bookings. Delete its unused trips first, or deactivate the route instead.");
+  return remove("routes", id, "/admin/routes", "This route has timetable rows, trips or bookings. Remove them first, or deactivate the route instead.");
 }
 export async function deleteService(id: string) {
   return remove("service_rates", id, "/admin/routes", "This service is on past reservations. Untick “Offered” to stop selling it.");
 }
 export async function deleteVessel(id: string) {
-  return remove("vessels", id, "/admin/fleet", "This vessel has trips. Delete its unused trips first, or take it out of service instead.");
+  return remove("vessels", id, "/admin/fleet", "This vessel is on the timetable or has trips. Remove them first, or take it out of service instead.");
 }
 export async function deleteClass(id: string) {
   return remove("accommodation_classes", id, "/admin/fleet", "This class is used by vessel seats, fares or past trips. Clear its seats and fares first; a class that has sailed stays on record.");

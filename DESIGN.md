@@ -132,5 +132,7 @@ Same palette, fonts and texture as the app; tokens in `apps/web/src/app/globals.
 - **Shallows** pill for the current page in the menu (ink text: brand-ink on shallows is under AA).
 - Display face for page titles, departure times and single figures. Table columns stay in Overpass, which has
   tabular figures; Big Shoulders has none.
+- **Weekly timetable** (Schedules): one row per departure, then "Sailings by date". Days are seven pill
+  toggles, filled when chosen.
 - Pill buttons, 16px cards. Waves appear in the band, the sidebar foot, the sign-in panel and empty states
   outside cards, never between the scan field and its result.

@@ -13,6 +13,7 @@ Read this at the start of every session. Update it in the same commit as any cha
 
 ## Next session: start here
 
+- **Weekly timetables (2026-12-25, branch `claude/recurring-schedules`; not merged, migration `20261225000100` NOT applied to hosted):** ferry lines sail the same times every week (owner), so admins now keep `trip_schedules` (route, vessel, Manila time, ISO weekdays) and dated `trips` are generated 60 days ahead (pg_cron `barkode-timetable`, 00:10 Manila). This departs from the Notion plan, where admins add dated trips. To go live: apply the migration **before** merging the web code, run the advisors (two more intentional definer RPCs: `save_trip_schedule`, `remove_trip_schedule`), then, only with the owner's OK, turn the current hosted sailings into timetable rows (every-day ones: 8 Montenegro Lines, 12 Sample Ferry Lines; the Montenegro Batangas and Romblon sailings alternate days and can't be weekly). Follow-up to offer: "Cancel trip" only changes the trip status, not its bookings.
 - **App redesign (2026-12-25, in `main`, not published to phones):** every passenger screen restyled; own tab bar replaces `NativeTabs`; fonts Big Shoulders and Overpass (JS assets only; owner keeps them). Checked in the web export only: **not on a phone or emulator** (GitHub Actions refuses jobs: fix billing, then run *Android testers* and look at the screenshots). The fingerprint of `main` is still `2324fbba…`, so it can be published over the air to APK `84361f5f` once EAS minutes return (used up until 2027-01-01); that publish also carries the booking fix. The **native app icon and splash are parked on branch `claude/app-icon`**: merging them changes the fingerprint and needs a new APK.
 
 - **Booking-time fix is half live** (2026-12-24): the database part is on hosted; the app update is **not published** (EAS free minutes used up until 2027-01-01). Publish from `2f72ee8` (booking fix without the unchecked password-button change), then merge pull request 5.
@@ -137,6 +138,8 @@ intentional definer-RPC WARNs (each now also checks the caller's company) plus `
 - `lydwdeksznektmfqhvbs.supabase.co` was added to the "My Projects" cloud environment's allow-list on 2026-12-20.
 
 ## Log
+
+- 2026-12-25: Added weekly timetables on `claude/recurring-schedules` (see "Next session"). Locally: database tests, unit 66/66, Playwright 22/22, screenshots at 1280, 768 and 375. Read the hosted sailings (read-only) to propose a timetable; nothing changed on hosted.
 
 - 2026-12-25: Owner approved merging the redesign into `main` without the icon commit (GitHub checks still blocked by billing). Before pushing: typecheck, lint, unit tests and web build passed, fingerprint `2324fbba…`. No migration.
 

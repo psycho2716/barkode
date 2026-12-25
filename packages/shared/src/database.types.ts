@@ -419,6 +419,38 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"trip_schedules": {
+                  Row: {
+                    "company_id": string,"created_at": string,"days": (number)[],"departs_time": string,"id": string,"route_id": string,"updated_at": string,"vessel_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "company_id": string,"created_at"?: string,"days": (number)[],"departs_time": string,"id"?: string,"route_id": string,"updated_at"?: string,"vessel_id": string
+                  }
+                  Update: {
+                    "company_id"?: string,"created_at"?: string,"days"?: (number)[],"departs_time"?: string,"id"?: string,"route_id"?: string,"updated_at"?: string,"vessel_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "trip_schedules_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "trip_schedules_route_id_fkey"
+      columns: ["route_id"]
+isOneToOne: false
+      referencedRelation: "routes"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "trip_schedules_vessel_id_fkey"
+      columns: ["vessel_id"]
+isOneToOne: false
+      referencedRelation: "vessels"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"trip_seat_counts": {
                   Row: {
                     "capacity": number,"class_id": string,"taken": number,"trip_id": string
@@ -459,14 +491,14 @@ isOneToOne: false
                   ]
                 },"trips": {
                   Row: {
-                    "company_id": string,"created_at": string,"departs_at": string,"id": string,"route_id": string,"status": Database["public"]['Enums']["trip_status"],"updated_at": string,"vessel_id": string
+                    "company_id": string,"created_at": string,"departs_at": string,"id": string,"route_id": string,"schedule_date": string | null,"schedule_id": string | null,"status": Database["public"]['Enums']["trip_status"],"updated_at": string,"vessel_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "company_id": string,"created_at"?: string,"departs_at": string,"id"?: string,"route_id": string,"status"?: Database["public"]['Enums']["trip_status"],"updated_at"?: string,"vessel_id": string
+                    "company_id": string,"created_at"?: string,"departs_at": string,"id"?: string,"route_id": string,"schedule_date"?: string | null,"schedule_id"?: string | null,"status"?: Database["public"]['Enums']["trip_status"],"updated_at"?: string,"vessel_id": string
                   }
                   Update: {
-                    "company_id"?: string,"created_at"?: string,"departs_at"?: string,"id"?: string,"route_id"?: string,"status"?: Database["public"]['Enums']["trip_status"],"updated_at"?: string,"vessel_id"?: string
+                    "company_id"?: string,"created_at"?: string,"departs_at"?: string,"id"?: string,"route_id"?: string,"schedule_date"?: string | null,"schedule_id"?: string | null,"status"?: Database["public"]['Enums']["trip_status"],"updated_at"?: string,"vessel_id"?: string
                   }
                   Relationships: [
                     {
@@ -480,6 +512,12 @@ isOneToOne: false
       columns: ["route_id"]
 isOneToOne: false
       referencedRelation: "routes"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "trips_schedule_id_fkey"
+      columns: ["schedule_id"]
+isOneToOne: false
+      referencedRelation: "trip_schedules"
       referencedColumns: ["id"]
     },{
       foreignKeyName: "trips_vessel_id_fkey"
@@ -664,8 +702,14 @@ isOneToOne: false
 "quote_reservation":
 { Args: { "p_passengers": Json,"p_services"?: Json,"p_trip_id": string }; Returns: Json
                            },
+"remove_trip_schedule":
+{ Args: { "p_id": string }; Returns: number
+                           },
 "reservation_qr":
 { Args: { "p_reservation_id": string }; Returns: string
+                           },
+"save_trip_schedule":
+{ Args: { "p_days": (number)[],"p_id": string,"p_route_id": string,"p_time": string,"p_vessel_id": string }; Returns: number
                            },
 "set_ticket_discount_rejected":
 { Args: { "p_rejected": boolean,"p_ticket_id": string }; Returns: undefined

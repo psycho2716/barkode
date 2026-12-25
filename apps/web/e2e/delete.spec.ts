@@ -40,7 +40,7 @@ test("an unused class deletes; anything with bookings is refused and nothing und
   const short = (n: string) => n.replace(" Port", "");
   await page.getByRole("button", { name: `Delete ${short(route!.origin!.name)} → ${short(route!.destination!.name)}` }).click();
   await page.getByRole("button", { name: "Delete", exact: true }).click();
-  await expect(page.getByRole("alert").filter({ hasText: "has trips or bookings" })).toBeVisible();
+  await expect(page.getByRole("alert").filter({ hasText: "trips or bookings" })).toBeVisible();
 
   expect(await count("fares", "route_id", route!.id)).toBe(fares);
   expect(await count("service_rates", "route_id", route!.id)).toBe(services);

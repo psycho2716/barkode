@@ -1,5 +1,6 @@
 export * from "./booking";
 export * from "./constants";
+export * from "./days";
 export * from "./fares";
 export * from "./id-match";
 export * from "./id-text";
