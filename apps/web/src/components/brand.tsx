@@ -16,7 +16,7 @@ export function BrandMark({ className }: { className?: string }) {
 
 export function Wordmark({ className }: { className?: string }) {
   return (
-    <span translate="no" className={cn("text-[17px] font-semibold tracking-tight text-ink", className)}>
+    <span translate="no" className={cn("font-display text-2xl leading-none text-ink", className)}>
       bar<span className="text-brand-ink">Kode</span>
     </span>
   );

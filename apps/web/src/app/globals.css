@@ -1,7 +1,8 @@
 @import "tailwindcss";
 
 /*
- * barKode "Sea glass" design tokens (light only, no dark mode).
+ * barKode "Load line" design tokens (light only, no dark mode). Same palette as the passenger app
+ * (apps/mobile/src/lib/theme.ts); DESIGN.md says what each colour is for.
  * Components use the semantic names (bg-surface, text-muted, border-line, bg-brand …), never raw palette
  * classes, so the palette is defined here once.
  */
@@ -24,11 +25,20 @@
   --signal: #0b7a54;
   --ok: #137a4b;
   --ok-soft: #e6f6ee;
-  --warn: #8a5300;
-  --warn-soft: #fdf3e1;
+  --warn: #9a4a05;
+  --warn-soft: #fff0e4;
   --bad: #b42318;
   --bad-soft: #fdecea;
   --bad-solid: #c8322a;
+  /* The sea: textures and graphics only, never behind or as text. */
+  --lagoon: #1597b8;
+  --shallows: #bfe7ef;
+  --buoy: #e2620e;
+  --sunrise: #ffc53d;
+  /* The tear-off stub of a ticket: what is to be paid. */
+  --sand: #fbf0d9;
+  --sand-edge: #e8d4a8;
+  --on-brand-muted: #eaf3fe;
 }
 
 @theme inline {
@@ -54,7 +64,16 @@
   --color-bad: var(--bad);
   --color-bad-soft: var(--bad-soft);
   --color-bad-solid: var(--bad-solid);
-  --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --color-lagoon: var(--lagoon);
+  --color-shallows: var(--shallows);
+  --color-buoy: var(--buoy);
+  --color-sunrise: var(--sunrise);
+  --color-sand: var(--sand);
+  --color-sand-edge: var(--sand-edge);
+  --color-on-brand-muted: var(--on-brand-muted);
+  /* Big Shoulders for what is read at a glance (titles, figures), Overpass for everything else. */
+  --font-display: "Big Shoulders", "Arial Narrow", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Overpass", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
@@ -92,7 +111,24 @@ body {
   }
 }
 
+/* The focus ring is white on the sea, where brand blue wouldn't show. */
+.sea :focus-visible {
+  outline-color: var(--on-brand);
+}
+
+/* An empty state has waves of its own only on the open page, not again inside every card. */
+section .empty {
+  border-style: dashed;
+}
+section .empty > svg {
+  display: none;
+}
+
 @media print {
   .no-print { display: none !important; }
   body { background: white; color: black; }
+  /* Browsers drop backgrounds on paper: the sea band prints as plain ink on white. */
+  .sea { background: none !important; }
+  .sea, .sea * { color: black !important; }
+  .sea svg { display: none; }
 }

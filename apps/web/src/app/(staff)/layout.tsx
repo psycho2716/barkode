@@ -1,5 +1,6 @@
 import { LogOut } from "lucide-react";
 import { BrandLink } from "@/components/brand";
+import { Swell } from "@/components/sea";
 import { MobileNav, SidebarNav } from "@/components/nav";
 import { focusRing, cn } from "@/components/ui";
 import { requireStaff } from "@/lib/auth";
@@ -21,7 +22,7 @@ export default async function StaffLayout({ children }: LayoutProps<"/">) {
         <button
           aria-label="Sign out"
           title="Sign out"
-          className={cn("inline-flex size-9 cursor-pointer items-center justify-center rounded-md text-muted hover:bg-surface-2 hover:text-ink", focusRing)}
+          className={cn("inline-flex size-9 cursor-pointer items-center justify-center rounded-md text-muted hover:bg-line hover:text-ink", focusRing)}
         >
           <LogOut aria-hidden className="size-4" strokeWidth={1.75} />
         </button>
@@ -36,7 +37,7 @@ export default async function StaffLayout({ children }: LayoutProps<"/">) {
   );
 
   return (
-    <div className="min-h-full flex-1 lg:grid lg:grid-cols-[248px_minmax(0,1fr)]">
+    <div className="min-h-full flex-1 lg:grid lg:grid-cols-[248px_minmax(0,1fr)] print:block">
       <a
         href="#main"
         className="sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 focus:z-50 focus:rounded-md focus:bg-surface focus:px-3 focus:py-2 focus:text-sm focus:shadow"
@@ -53,7 +54,8 @@ export default async function StaffLayout({ children }: LayoutProps<"/">) {
         <div className="flex-1 overflow-y-auto pb-4">
           <SidebarNav isAdmin={isAdmin} />
         </div>
-        <div className="border-t border-line py-3 [&>div]:pr-4">{account}</div>
+        <Swell below="var(--surface-2)" className="h-8 shrink-0" />
+        <div className="bg-surface-2 py-3 [&>div]:pr-4">{account}</div>
       </aside>
       </div>
 

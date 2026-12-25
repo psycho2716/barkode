@@ -67,7 +67,7 @@ export function EditReservation({ result, options, onSaved, onCancel }: { result
         <div key={s.id ?? `new-${i}`} className="grid grid-cols-2 gap-3 sm:grid-cols-[2fr_1.5fr_1.5fr_auto]">
           <Field label="Service">
             <Select value={s.serviceRateId} onChange={(e) => updateSvc(i, { serviceRateId: e.target.value })}>
-              {options.services.filter((r) => r.active || r.id === s.serviceRateId).map((r) => <option key={r.id} value={r.id}>{r.name} · {formatPeso(r.price)}</option>)}
+              {options.services.filter((r) => r.active || r.id === s.serviceRateId).map((r) => <option key={r.id} value={r.id}>{r.name}, {formatPeso(r.price)}</option>)}
             </Select>
           </Field>
           {rateOf(s)?.needsDriver ? (
@@ -108,7 +108,7 @@ export function EditReservation({ result, options, onSaved, onCancel }: { result
           <Field label="Address" className="col-span-2"><Input value={p.address} onChange={(e) => update(i, { address: e.target.value })} /></Field>
           <Field label="Class">
             <Select value={p.classId} onChange={(e) => update(i, { classId: e.target.value })}>
-              {options.classes.map((c) => <option key={c.id} value={c.id}>{c.name} · {formatPeso(c.fare)} {c.seatsLeft > 0 ? "" : " · full"}</option>)}
+              {options.classes.map((c) => <option key={c.id} value={c.id}>{c.name}, {formatPeso(c.fare)}{c.seatsLeft > 0 ? "" : ", full"}</option>)}
             </Select>
           </Field>
           <Field label="Fare type">

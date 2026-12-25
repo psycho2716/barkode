@@ -121,14 +121,15 @@ export function Scanner() {
       </Card>
 
       {result && (
-        <div ref={resultBox} className={cn("scroll-mt-4 rounded-lg border border-l-4 border-line bg-surface p-4", tone === "ok" && "border-l-ok bg-ok-soft", tone === "bad" && "border-l-bad bg-bad-soft")}>
+        <div ref={resultBox} className={cn("scroll-mt-4 rounded-2xl border border-l-4 border-line bg-surface p-4", tone === "ok" && "border-l-ok bg-ok-soft", tone === "bad" && "border-l-bad bg-bad-soft")}>
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="min-w-0" role="status">
               <p className="text-lg font-semibold">{result.message}</p>
               {scan?.trip && <p className="mt-1 text-sm text-ink-2">{scan.trip}</p>}
               {result.reservation && (
                 <p className="mt-1 text-sm text-ink-2">
-                  Reservation <span className="font-mono">{result.reservation.id.slice(0, 8)}</span> · <StatusBadge status={result.reservation.status} /> ·{" "}
+                  Reservation <span className="mr-2 font-mono">{result.reservation.id.slice(0, 8)}</span> <StatusBadge status={result.reservation.status} />{" "}
+                  <span className="ml-2" />
                   {result.reservation.source === "app" ? "App reservation" : "Walk-in"}
                 </p>
               )}
@@ -138,9 +139,9 @@ export function Scanner() {
             </div>
             {result.reservation && result.tickets && result.tickets.length > 0 && (
               <div className="flex flex-wrap items-center gap-4 max-sm:w-full">
-                <p className="max-sm:w-full">
-                  <span className="block text-xs text-muted">Amount due</span>
-                  <span className="text-2xl font-semibold tnum">{formatPeso(result.reservation.total)}</span>
+                <p className="rounded-xl border-l-2 border-dashed border-sand-edge bg-sand px-4 py-2 max-sm:w-full">
+                  <span className="block text-xs text-ink-2">Amount due</span>
+                  <span className="block font-display text-4xl leading-none text-ink">{formatPeso(result.reservation.total)}</span>
                   {result.action === "issue" && discounts > 0 && (
                     <span className="block text-xs font-medium text-warn">
                       {discounts} discount{discounts === 1 ? "" : "s"}: check {discounts === 1 ? "the ID" : "IDs"} below
@@ -204,10 +205,10 @@ export function Scanner() {
                     <div className="min-w-0 flex-1 basis-48">
                       <p className="font-medium break-words">{t.full_name}</p>
                       <p className="text-sm text-ink-2">
-                        Age {t.age} · {t.class} · {discounted ? <strong className="font-semibold">{t.discount}</strong> : "Regular"}
-                        {t.free_with_vehicle ? " · Free with vehicle" : ""}
+                        Age {t.age}, {t.class}, {discounted ? <strong className="font-semibold">{t.discount}</strong> : "Regular"}
+                        {t.free_with_vehicle ? ", free with vehicle" : ""}
                       </p>
-                      <p className="text-xs break-words text-muted">{t.address}{t.contact_number ? ` · ${t.contact_number}` : ""}</p>
+                      <p className="text-xs break-words text-muted">{t.address}{t.contact_number ? `, ${t.contact_number}` : ""}</p>
                     </div>
                     <div className="ml-auto flex items-center gap-4">
                       <StatusBadge status={t.status} />
@@ -229,7 +230,7 @@ export function Scanner() {
               {result.services?.map((s, i) => (
                 <li key={`s${i}`} className="flex justify-between gap-3 py-3">
                   <span>
-                    {s.name}{s.quantity > 1 ? ` × ${s.quantity}` : ""}{s.plate_number ? ` · plate ${s.plate_number}` : ""}
+                    {s.name}{s.quantity > 1 ? ` × ${s.quantity}` : ""}{s.plate_number ? `, plate ${s.plate_number}` : ""}
                     {s.driver_ticket_id ? (
                       <span className="block text-sm text-ink-2">Driver: {result.tickets?.find((t) => t.id === s.driver_ticket_id)?.full_name ?? "not chosen"}</span>
                     ) : scan?.options?.services.find((r) => r.id === s.service_rate_id)?.needsDriver ? (

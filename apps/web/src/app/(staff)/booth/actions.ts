@@ -28,7 +28,7 @@ export async function scanToken(token: string): Promise<ScanResponse> {
       .select("departs_at, route_id, company_id, seats:trip_seat_counts(class_id, capacity, taken), route:routes(origin:ports!routes_origin_port_id_fkey(name), destination:ports!routes_destination_port_id_fkey(name)), vessel:vessels(name)")
       .eq("id", result.reservation.trip_id)
       .single();
-    if (t) trip = `${t.route?.origin?.name} → ${t.route?.destination?.name} · ${formatManila(t.departs_at)} · ${t.vessel?.name}`;
+    if (t) trip = `${t.route?.origin?.name} → ${t.route?.destination?.name}, ${formatManila(t.departs_at)}, ${t.vessel?.name}`;
     if (t && result.action === "issue") {
       const [classes, fares, discounts, services] = await Promise.all([
         supabase.from("accommodation_classes").select("id, name").eq("company_id", t.company_id).order("sort_order"),

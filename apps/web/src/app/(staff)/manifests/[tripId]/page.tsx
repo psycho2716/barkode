@@ -1,11 +1,11 @@
 import { notFound } from "next/navigation";
 import { formatManila, formatPeso } from "@barkode/shared";
-import { Card, Empty, StatusBadge, Table, Td, Th } from "@/components/ui";
+import { Card, Empty, PageHeader, StatusBadge, Table, Td, Th } from "@/components/ui";
 import { requireStaff } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { PrintButton } from "./print-button";
 
-export const metadata = { title: "Manifest · barKode" };
+export const metadata = { title: "Manifest, barKode" };
 
 export default async function ManifestPage({ params, searchParams }: PageProps<"/manifests/[tripId]">) {
   const { companyId } = await requireStaff();
@@ -33,21 +33,20 @@ export default async function ManifestPage({ params, searchParams }: PageProps<"
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <p className="text-sm text-muted">Passenger manifest</p>
-          <h1 className="text-2xl font-semibold">
-            {trip.route?.origin?.name} → {trip.route?.destination?.name}
-          </h1>
-          <p className="text-sm text-ink-2">
-            {formatManila(trip.departs_at)} · {trip.vessel?.name} · <StatusBadge status={trip.status} /> · {tickets?.length ?? 0} passengers
-          </p>
-        </div>
-        <div className="no-print flex gap-2">
-          <a href={all ? "?" : "?all=1"} className="rounded-md px-3 py-2 text-sm text-brand-ink hover:underline">
-            {all ? "Hide cancelled" : "Show cancelled"}
-          </a>
-          <PrintButton />
+      <div>
+        <PageHeader
+          eyebrow="Passenger manifest"
+          title={`${trip.route?.origin?.name} → ${trip.route?.destination?.name}`}
+          description={`${formatManila(trip.departs_at)}, ${trip.vessel?.name}, ${tickets?.length ?? 0} passengers`}
+        />
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <StatusBadge status={trip.status} />
+          <div className="no-print flex gap-2">
+            <a href={all ? "?" : "?all=1"} className="rounded-full px-3 py-2 text-sm font-medium text-brand-ink hover:underline">
+              {all ? "Hide cancelled" : "Show cancelled"}
+            </a>
+            <PrintButton />
+          </div>
         </div>
       </div>
       <Card>
@@ -67,11 +66,11 @@ export default async function ManifestPage({ params, searchParams }: PageProps<"
                   <StatusBadge status={t.status} />
                 </div>
                 <p className="text-sm text-ink-2">
-                  Age {t.age} · {t.class?.name} · {t.discount?.name}{t.free_with_vehicle ? " · Free with vehicle" : ""} · <span className="tnum">{formatPeso(t.fare_centavos)}</span>
+                  Age {t.age}, {t.class?.name}, {t.discount?.name}{t.free_with_vehicle ? ", Free with vehicle" : ""}, <span className="tnum">{formatPeso(t.fare_centavos)}</span>
                 </p>
                 <p className="text-xs break-words text-muted">
                   {t.address}
-                  {t.contact_number ? ` · ${t.contact_number}` : ""} · {t.reservation?.source === "walk_in" ? "Walk-in" : "App"}
+                  {t.contact_number ? `, ${t.contact_number}` : ""}, {t.reservation?.source === "walk_in" ? "Walk-in" : "App"}
                 </p>
               </li>
             ))}
@@ -90,7 +89,7 @@ export default async function ManifestPage({ params, searchParams }: PageProps<"
                   <Td>{t.address}</Td>
                   <Td>{t.contact_number ?? ""}</Td>
                   <Td>{t.class?.name}</Td>
-                  <Td>{t.discount?.name}{t.free_with_vehicle ? " · Free with vehicle" : ""}</Td>
+                  <Td>{t.discount?.name}{t.free_with_vehicle ? ", Free with vehicle" : ""}</Td>
                   <Td className="text-right tnum">{formatPeso(t.fare_centavos)}</Td>
                   <Td>{t.reservation?.source === "walk_in" ? "Walk-in" : "App"}</Td>
                   <Td><StatusBadge status={t.status} /></Td>
@@ -108,8 +107,8 @@ export default async function ManifestPage({ params, searchParams }: PageProps<"
             {vehicles.map((v, i) => (
               <li key={i}>
                 {v.name} × {v.quantity}
-                {v.plate_number ? ` · ${v.plate_number}` : ""}
-                {v.driver_ticket_id ? ` · Driver: ${tickets?.find((t) => t.id === v.driver_ticket_id)?.full_name ?? "not listed"}` : ""}
+                {v.plate_number ? `, ${v.plate_number}` : ""}
+                {v.driver_ticket_id ? `, Driver: ${tickets?.find((t) => t.id === v.driver_ticket_id)?.full_name ?? "not listed"}` : ""}
               </li>
             ))}
           </ul>
