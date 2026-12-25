@@ -2,8 +2,9 @@
 
 Read this at the start of every session. Update it in the same commit as any change to the project or its Supabase/Vercel setup. **No secrets here, ever.**
 
-## Current state (2026-12-24)
+## Current state (2026-12-25)
 
+- **Merged into `main` 2026-12-25** (owner asked), deploying the dashboard: the "Load line" redesign of the dashboard and the passenger app, logo "code sunrise", **without** the native app icon commit. The app part is not published to phones or seen on a device.
 - **Merged into `main` 2026-12-24** (owner asked): show/hide password buttons, the dashboard redesign, delete actions and the walk-in customer screen. The app part (password button in `apps/mobile`) is not published to phones or seen on a device.
 
 - **Live:** dashboard at https://barkode-ferry.vercel.app, database migrations through `20261223000600`, and preview APK `84361f5f` (fingerprint `2324fbba…`, channel `preview`) plus the over-the-air update from commit `33a41ca`.
@@ -12,7 +13,7 @@ Read this at the start of every session. Update it in the same commit as any cha
 
 ## Next session: start here
 
-- **App redesign (2026-12-25, branch `claude/app-redesign`, not merged, not published):** every passenger screen restyled and logo A "code sunrise" applied (app, dashboard, emails); **dashboard aligned to the same look** (sea band headers, fonts, sand totals, load line on Schedules and Manifests; merging deploys it to production, so ask the owner); own tab bar replaces `NativeTabs`; owner approved the direction. Checked in the web export only: **not on a phone or emulator** (GitHub Actions refuses jobs: fix billing, then run *Android testers* and look at the screenshots before any pull request). New fonts (Big Shoulders, Overpass; JS assets only, no new build; owner confirmed 2026-12-25 to keep them). The **commit "New app icon and splash" holds the native icon and splash files**: it changes the fingerprint, ending updates to APK `84361f5f` and needing a new APK; drop or delay it to publish the rest over the air. EAS free minutes are used up until 2027-01-01. Pull request 5 (booking fix) is already merged into `main`, so the next app publish from `main` includes it.
+- **App redesign (2026-12-25, in `main`, not published to phones):** every passenger screen restyled; own tab bar replaces `NativeTabs`; fonts Big Shoulders and Overpass (JS assets only; owner keeps them). Checked in the web export only: **not on a phone or emulator** (GitHub Actions refuses jobs: fix billing, then run *Android testers* and look at the screenshots). The fingerprint of `main` is still `2324fbba…`, so it can be published over the air to APK `84361f5f` once EAS minutes return (used up until 2027-01-01); that publish also carries the booking fix. The **native app icon and splash are parked on branch `claude/app-icon`**: merging them changes the fingerprint and needs a new APK.
 
 - **Booking-time fix is half live** (2026-12-24): the database part is on hosted; the app update is **not published** (EAS free minutes used up until 2027-01-01). Publish from `2f72ee8` (booking fix without the unchecked password-button change), then merge pull request 5.
 - **Location on the owner's phone without Google services:** APK `84361f5f` plus updates use Android's own location and the app's town boundaries. It passed on the emulator; ask the owner what "Use my location" shows.
@@ -136,6 +137,8 @@ intentional definer-RPC WARNs (each now also checks the caller's company) plus `
 - `lydwdeksznektmfqhvbs.supabase.co` was added to the "My Projects" cloud environment's allow-list on 2026-12-20.
 
 ## Log
+
+- 2026-12-25: Owner approved merging the redesign into `main` without the icon commit (GitHub checks still blocked by billing). Before pushing: typecheck, lint, unit tests and web build passed, fingerprint `2324fbba…`. No migration.
 
 - 2026-12-25: Aligned the dashboard with the app's "Load line" design (owner asked). Seat thresholds moved to `packages/shared/src/load.ts`; middle-dot separators replaced by commas; fixed a sideways scroll on tablet Manifests and a narrow printed manifest on wide paper. Typecheck, lint, unit 64/64 and Playwright 21/21 locally; screenshots at 1280, 768 and 375 and in print media. No migration; not merged.
 
