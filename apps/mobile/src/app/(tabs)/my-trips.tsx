@@ -1,7 +1,7 @@
 import { router } from "expo-router";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
-import { formatManila, formatPeso, manilaGreeting } from "@barkode/shared";
+import { delayNote, formatManila, formatPeso, manilaGreeting } from "@barkode/shared";
 import { Button, Empty, Loading, Notice, Screen, Status, T } from "@/components/ui";
 import { SeaHeader } from "@/components/sea";
 import { Icon, Segmented, TicketCard, formatDuration } from "@/components/ticket";
@@ -18,7 +18,7 @@ export default function MyTrips() {
     must(
       await supabase
         .from("reservations")
-        .select("id, status, total_centavos, created_at, expires_at, trip:trips(departs_at, route_id, status, vessel:vessels(name), route:routes(duration_min, origin:ports!routes_origin_port_id_fkey(name), destination:ports!routes_destination_port_id_fkey(name))), tickets(count)")
+        .select("id, status, total_centavos, created_at, expires_at, trip:trips(departs_at, original_departs_at, route_id, status, vessel:vessels(name), route:routes(duration_min, origin:ports!routes_origin_port_id_fkey(name), destination:ports!routes_destination_port_id_fkey(name))), tickets(count)")
         .eq("account_id", session!.user.id)
         .order("created_at", { ascending: false })
         .limit(100),
@@ -57,6 +57,7 @@ export default function MyTrips() {
               </View>
               <T bold color={c.signal}>{new Date(next.trip.departs_at).getTime() > now ? `in ${formatDuration(new Date(next.trip.departs_at).getTime() - now)}` : "Departed"}</T>
             </View>
+            {delayNote(next.trip) ? <Notice>{delayNote(next.trip)}</Notice> : null}
             <View style={{ gap: 0 }}>
               <TicketCard
                 tone="primary"
@@ -79,7 +80,7 @@ export default function MyTrips() {
                 departsAt={r.trip!.departs_at}
                 durationMin={r.trip?.route?.duration_min}
                 topRight={<Status status={r.status} />}
-                details={[{ label: "Date", value: formatManila(r.trip!.departs_at, "weekday") }, ...details(r).slice(0, 2)]}
+                details={[{ label: "Date", value: formatManila(r.trip!.departs_at, "weekday") }, ...(delayNote(r.trip!) ? [{ label: "Delayed", value: "New time" }] : details(r).slice(0, 2))]}
                 onPress={() => open(r.id)}
               />
             ))}

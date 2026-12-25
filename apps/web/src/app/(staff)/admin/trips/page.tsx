@@ -5,6 +5,7 @@ import { ConfirmButton } from "@/components/confirm-button";
 import { DeleteButton } from "@/components/delete-button";
 import { Disclosure } from "@/components/disclosure";
 import { LoadLine } from "@/components/load-line";
+import { SailingNotes } from "@/components/sailing-notes";
 import { Button, cn, Empty, Field, focusRing, Input, PageHeader, Select, StatusBadge } from "@/components/ui";
 import { requireAdmin } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
@@ -77,7 +78,7 @@ export default async function TripsPage({ searchParams }: PageProps<"/admin/trip
   const [{ data: trips }, { data: routes }, { data: vessels }, { data: seats }, { data: schedules }] = await Promise.all([
     supabase
       .from("trips")
-      .select("id, departs_at, status, schedule_id, route:routes(origin:ports!routes_origin_port_id_fkey(name), destination:ports!routes_destination_port_id_fkey(name)), vessel:vessels(name)")
+      .select("id, departs_at, status, schedule_id, original_departs_at, route:routes(origin:ports!routes_origin_port_id_fkey(name), destination:ports!routes_destination_port_id_fkey(name)), vessel:vessels(name)")
       .eq("company_id", companyId)
       .gte("departs_at", from)
       .lt("departs_at", to)
@@ -217,6 +218,7 @@ export default async function TripsPage({ searchParams }: PageProps<"/admin/trip
                   <p className="w-24 shrink-0 whitespace-nowrap font-display text-2xl leading-none text-ink">{time}</p>
                   <div className="min-w-0 sm:flex-1 sm:basis-48">
                     <p className="text-sm font-medium text-ink">{route}</p>
+                    <SailingNotes trip={t} />
                     <p className="text-sm text-muted">{t.vessel?.name}{s ? <span className="tnum">, {s.left} of {s.capacity} seats left</span> : null}</p>
                     {s && s.capacity > 0 && t.status !== "cancelled" && <LoadLine taken={s.capacity - s.left} capacity={s.capacity} className="mt-1.5 w-full max-w-56" />}
                   </div>
@@ -225,7 +227,7 @@ export default async function TripsPage({ searchParams }: PageProps<"/admin/trip
                     <Link href={`/manifests/${t.id}`} className={cn("inline-flex min-h-11 items-center rounded-md px-2 text-sm font-medium text-brand-ink underline-offset-4 hover:underline sm:min-h-9", focusRing)}>
                       Manifest<span className="sr-only"> for {time} {route}</span>
                     </Link>
-                    {t.status === "scheduled" && (
+                    {(t.status === "scheduled" || t.status === "boarding") && (
                       <form action={setTripStatus.bind(null, t.id, "cancelled")}>
                         <ConfirmButton variant="ghost" className="min-h-11 px-2 sm:min-h-9" confirmLabel="Confirm cancel?">Cancel trip</ConfirmButton>
                       </form>

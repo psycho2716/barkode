@@ -1,5 +1,7 @@
 import { notFound } from "next/navigation";
 import { formatManila, formatPeso } from "@barkode/shared";
+import { SailingControls } from "@/components/sailing-controls";
+import { SailingNotes } from "@/components/sailing-notes";
 import { Card, Empty, PageHeader, StatusBadge, Table, Td, Th } from "@/components/ui";
 import { requireStaff } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
@@ -14,7 +16,7 @@ export default async function ManifestPage({ params, searchParams }: PageProps<"
   const supabase = await createClient();
   const { data: trip } = await supabase
     .from("trips")
-    .select("id, departs_at, status, vessel:vessels(name), route:routes(origin:ports!routes_origin_port_id_fkey(name), destination:ports!routes_destination_port_id_fkey(name))")
+    .select("id, departs_at, status, original_departs_at, departed_at, arrived_at, vessel:vessels(name), route:routes(origin:ports!routes_origin_port_id_fkey(name), destination:ports!routes_destination_port_id_fkey(name))")
     .eq("id", tripId)
     .eq("company_id", companyId)
     .maybeSingle();
@@ -40,7 +42,10 @@ export default async function ManifestPage({ params, searchParams }: PageProps<"
           description={`${formatManila(trip.departs_at)}, ${trip.vessel?.name}, ${tickets?.length ?? 0} passengers`}
         />
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <StatusBadge status={trip.status} />
+          <div className="flex flex-wrap items-center gap-2">
+            <StatusBadge status={trip.status} />
+            <div><SailingNotes trip={trip} now={new Date().getTime()} /></div>
+          </div>
           <div className="no-print flex gap-2">
             <a href={all ? "?" : "?all=1"} className="rounded-full px-3 py-2 text-sm font-medium text-brand-ink hover:underline">
               {all ? "Hide cancelled" : "Show cancelled"}
@@ -49,6 +54,13 @@ export default async function ManifestPage({ params, searchParams }: PageProps<"
           </div>
         </div>
       </div>
+      <SailingControls
+        tripId={trip.id}
+        name="this sailing"
+        status={trip.status}
+        departsAt={trip.departs_at}
+        notBoarded={tickets?.filter((t) => t.status === "issued").length ?? 0}
+      />
       <Card>
         {!tickets?.length ? (
           <Empty>No passengers yet.</Empty>

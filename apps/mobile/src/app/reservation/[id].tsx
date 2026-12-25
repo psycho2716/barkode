@@ -2,7 +2,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { useWindowDimensions, View } from "react-native";
 import QRCode from "react-native-qrcode-svg";
-import { formatManila, formatPeso } from "@barkode/shared";
+import { delayNote, formatManila, formatPeso } from "@barkode/shared";
 import { useConfirm } from "@/components/confirm";
 import { Button, Card, Loading, Notice, Screen, Status, T } from "@/components/ui";
 import { Perforation, TicketCard } from "@/components/ticket";
@@ -18,7 +18,7 @@ export default function ReservationScreen() {
     const [reservation, tickets, services] = await Promise.all([
       supabase
         .from("reservations")
-        .select("*, company:companies(name, contact_phone), trip:trips(id, route_id, departs_at, status, vessel:vessels(name), route:routes(duration_min, origin:ports!routes_origin_port_id_fkey(name), destination:ports!routes_destination_port_id_fkey(name)))")
+        .select("*, company:companies(name, contact_phone), trip:trips(id, route_id, departs_at, original_departs_at, status, vessel:vessels(name), route:routes(duration_min, origin:ports!routes_origin_port_id_fkey(name), destination:ports!routes_destination_port_id_fkey(name)))")
         .eq("id", id)
         .single(),
       supabase.from("tickets").select("id, full_name, age, fare_centavos, free_with_vehicle, status, class:accommodation_classes(name), discount:discount_types(name, code)").eq("reservation_id", id).order("created_at"),
@@ -89,6 +89,7 @@ export default function ReservationScreen() {
             <T bold size={17}>Boarding pass</T>
             <Status status={data.status} />
           </View>
+          {delayNote(data.trip) ? <Notice>{delayNote(data.trip)}. The time on your pass is the new one.</Notice> : null}
           <TicketCard
             tone="primary"
             from={data.trip.route?.origin?.name}

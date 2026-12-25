@@ -25,8 +25,8 @@ export async function upcomingTrip() {
 }
 
 /** The passenger books through the same RPCs the app uses and gets the signed QR token. */
-export async function passengerReservation(names: string[], discountCode = "regular") {
-  const trip = await upcomingTrip();
+export async function passengerReservation(names: string[], discountCode = "regular", on?: { id: string; route_id: string }) {
+  const trip = on ?? (await upcomingTrip());
   const passenger = await signedInClient(users.passenger);
   const { data: me } = await passenger.auth.getUser();
   const svc = serviceClient();

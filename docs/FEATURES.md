@@ -45,6 +45,7 @@ Every company's vessels, routes, trips, tickets and staff are separate. A passen
 - Cancel an unpaid reservation. Unpaid ones expire 30 minutes before departure.
 - Book a past trip again with the same travelers.
 - A notice when the company cancels a trip.
+- "Delayed, was …" when a sailing is delayed (needs the next app update; the new time itself shows already).
 
 ## Web dashboard
 
@@ -64,6 +65,7 @@ Works on a desktop, tablet or phone. On a phone the menu is the button at the to
 - Refuses edited, cancelled, expired, already used and other companies' codes.
 
 ### Trip manifests (staff and admins)
+- **At the pier now:** delay a sailing (new date and time), mark it departed (with an undo) or arrived. Paid passengers who haven't boarded become no-shows when it leaves. If nobody presses, the system closes it three hours after its time.
 - Trips by date, with reserved, issued, boarded and seat counts.
 - Per trip: every passenger and vehicle, with cancelled ones on request, and a printable version.
 

@@ -2,29 +2,68 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { formatManila, manilaDate, manilaDayRange } from "@barkode/shared";
 import { LoadLine } from "@/components/load-line";
+import { SailingControls } from "@/components/sailing-controls";
 import { Button, Card, cn, Empty, focusRing, Input, PageHeader, StatusBadge, Table, Td, Th } from "@/components/ui";
 import { requireStaff } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
+import { SailingNotes } from "@/components/sailing-notes";
 
 export const metadata = { title: "Manifests · barKode" };
 
 export default async function ManifestsPage({ searchParams }: PageProps<"/manifests">) {
-  await requireStaff();
+  const { companyId } = await requireStaff();
   const { date: d } = await searchParams;
   const date = typeof d === "string" && /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : manilaDate(new Date());
   const { from, to } = manilaDayRange(date);
   const supabase = await createClient();
   const { data: trips } = await supabase
     .from("analytics_trips")
-    .select("trip_id, departs_at, route_name, vessel_name, capacity, paid_passengers, reserved_passengers, boarded_passengers, trip_status")
+    .select("trip_id, departs_at, route_name, vessel_name, capacity, paid_passengers, reserved_passengers, boarded_passengers, trip_status, original_departs_at, departed_at, arrived_at")
     .gte("departs_at", from)
     .lt("departs_at", to)
     .order("departs_at");
+  // What staff may need to update now, whatever day is being browsed.
+  const now = new Date().getTime();
+  const { data: atPier } = await supabase
+    .from("trips")
+    .select("id, departs_at, status, original_departs_at, departed_at, arrived_at, vessel:vessels(name), route:routes(origin:ports!routes_origin_port_id_fkey(name), destination:ports!routes_destination_port_id_fkey(name)), tickets(status)")
+    .eq("company_id", companyId)
+    .in("status", ["scheduled", "boarding", "departed"])
+    .gte("departs_at", new Date(now - 36 * 3600_000).toISOString())
+    // Delayed sailings stay listed however far they moved, so a wrong new time can be put right here.
+    .or(`departs_at.lte.${new Date(now + 3 * 3600_000).toISOString()},original_departs_at.not.is.null`)
+    .order("departs_at");
+  const times = (t: NonNullable<typeof trips>[number]) => ({ status: t.trip_status!, departs_at: t.departs_at!, original_departs_at: t.original_departs_at, departed_at: t.departed_at, arrived_at: t.arrived_at });
   // The view counts no-shows with the paid, the seat counts don't: so gauges only before departure.
   const gauge = (t: NonNullable<typeof trips>[number]) => (t.trip_status === "scheduled" || t.trip_status === "boarding") && t.capacity! > 0;
   return (
     <>
       <PageHeader title="Trip manifests" description="Every reserved, issued and boarded passenger per trip, from QR scans, app reservations and walk-ins." />
+      {!!atPier?.length && (
+        <Card title="At the pier now" description="Say when a sailing is delayed, has left or has arrived." className="mb-4">
+          <ul className="-my-4 divide-y divide-line">
+            {atPier.map((t) => {
+              const route = `${t.route?.origin?.name} → ${t.route?.destination?.name}`;
+              const time = formatManila(t.departs_at, "time");
+              return (
+                <li key={t.id} className="flex flex-wrap items-start gap-x-4 gap-y-2 py-3">
+                  <p className="w-24 shrink-0 font-display text-2xl leading-none whitespace-nowrap text-ink">
+                    {time}
+                    {manilaDate(new Date(t.departs_at)) !== manilaDate(new Date(now)) && <span className="block font-sans text-xs text-muted">{formatManila(t.departs_at, "date")}</span>}
+                  </p>
+                  <div className="min-w-0 flex-1 basis-48">
+                    <Link href={`/manifests/${t.id}`} className={cn("font-medium text-ink underline-offset-4 hover:underline", focusRing)}>{route}</Link>
+                    <p className="text-sm text-muted">{t.vessel?.name}</p>
+                    <SailingNotes trip={t} now={now} />
+                  </div>
+                  <StatusBadge status={t.status} />
+                  <SailingControls tripId={t.id} name={`the ${time} ${route} sailing`} status={t.status} departsAt={t.departs_at} notBoarded={t.tickets.filter((k) => k.status === "issued").length} />
+                </li>
+              );
+            })}
+          </ul>
+        </Card>
+      )}
       <Card
         title={formatManila(from, "date")}
         actions={
@@ -55,6 +94,7 @@ export default async function ManifestsPage({ searchParams }: PageProps<"/manife
                     <span className="block font-display text-2xl leading-none text-ink">{formatManila(t.departs_at!, "time")}</span>
                     <span className="mt-0.5 block font-medium text-ink">{t.route_name}</span>
                     <span className="block text-sm text-muted">{t.vessel_name}</span>
+                    <SailingNotes trip={times(t)} now={now} />
                     <span className="tnum mt-1 block text-xs text-ink-2">
                       {t.reserved_passengers} reserved, {t.paid_passengers} issued, {t.boarded_passengers} boarded of {t.capacity} seats
                     </span>
@@ -73,7 +113,10 @@ export default async function ManifestsPage({ searchParams }: PageProps<"/manife
             <tbody>
               {trips.map((t) => (
                 <tr key={t.trip_id}>
-                  <Td className="tnum font-medium whitespace-nowrap">{formatManila(t.departs_at!, "time")}</Td>
+                  <Td className="tnum font-medium whitespace-nowrap">
+                    {formatManila(t.departs_at!, "time")}
+                    <SailingNotes trip={times(t)} now={now} />
+                  </Td>
                   <Td>{t.route_name}</Td>
                   <Td>{t.vessel_name}</Td>
                   <Td className="text-right tnum">{t.reserved_passengers}</Td>

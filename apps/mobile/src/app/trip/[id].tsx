@@ -1,7 +1,7 @@
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 import { Text, View } from "react-native";
-import { formatManila, formatPeso, isOpenForReservation, MAX_PASSENGERS_PER_RESERVATION } from "@barkode/shared";
+import { delayNote, formatManila, formatPeso, isOpenForReservation, MAX_PASSENGERS_PER_RESERVATION } from "@barkode/shared";
 import { Button, Card, Checkbox, Choice, Field, Loading, Notice, Screen, T } from "@/components/ui";
 import { LoadLine } from "@/components/load-line";
 import { Swell } from "@/components/sea";
@@ -22,7 +22,7 @@ interface ServiceLine { serviceRateId: string; quantity: string; plate: string; 
 function useReserveData(id: string, from: string | undefined) {
   return useQuery(async () => {
     const trip = must(
-      await supabase.from("trips").select("id, route_id, company_id, departs_at, status, company:companies(name), vessel:vessels(name), route:routes(origin:ports!routes_origin_port_id_fkey(name), destination:ports!routes_destination_port_id_fkey(name), duration_min)").eq("id", id).single(),
+      await supabase.from("trips").select("id, route_id, company_id, departs_at, original_departs_at, status, company:companies(name), vessel:vessels(name), route:routes(origin:ports!routes_origin_port_id_fkey(name), destination:ports!routes_destination_port_id_fkey(name), duration_min)").eq("id", id).single(),
     );
     const [seats, fares, travelers, services, classes, discounts, previous] = await Promise.all([
       supabase.from("trip_availability").select("class_id, seats_left, capacity").eq("trip_id", id),
@@ -161,6 +161,7 @@ function ReserveForm({ id, data, loading, refresh, suspended }: { id: string; da
           <Text accessibilityRole="header" style={{ fontFamily: fonts.display, fontSize: 26, lineHeight: 29, color: c.text }}>{shortPort(trip.route?.origin?.name)} to {shortPort(trip.route?.destination?.name)}</Text>
           <T color={c.text2}>{formatManila(trip.departs_at, "weekday")}{trip.route?.duration_min ? `, ${formatDuration(trip.route.duration_min * 60_000)} crossing` : ""}</T>
           <T color={c.muted}>{trip.vessel?.name}, {trip.company?.name}</T>
+          {delayNote(trip) ? <T bold color={c.warning}>{delayNote(trip)}</T> : null}
         </View>
         <LoadLine taken={capacity - left} capacity={capacity} height={28} note={open && left > 0 ? note.text : undefined} />
         {!open ? <Notice>Reservations for this trip are closed. Walk-ins may still be possible at the booth.</Notice> : null}

@@ -12,6 +12,8 @@ export default async function BoothPage() {
   const { companyId } = await requireStaff();
   const supabase = await createClient();
   const now = new Date();
+  // Back far enough for a late ferry that is still boarding.
+  const since = new Date(now.getTime() - 6 * 3600 * 1000).toISOString();
   const until = new Date(now.getTime() + 36 * 3600 * 1000).toISOString();
   const [{ data: trips }, { data: classes }, { data: discounts }, { data: fares }, { data: services }] = await Promise.all([
     supabase
@@ -19,7 +21,7 @@ export default async function BoothPage() {
       .select("id, departs_at, route_id, seats:trip_seat_counts(class_id), route:routes(origin:ports!routes_origin_port_id_fkey(name), destination:ports!routes_destination_port_id_fkey(name))")
       .eq("company_id", companyId)
       .in("status", ["scheduled", "boarding"])
-      .gte("departs_at", now.toISOString())
+      .gte("departs_at", since)
       .lte("departs_at", until)
       .order("departs_at"),
     supabase.from("accommodation_classes").select("id, name").eq("company_id", companyId).order("sort_order"),

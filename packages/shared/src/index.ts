@@ -6,6 +6,7 @@ export * from "./id-match";
 export * from "./id-text";
 export * from "./load";
 export * from "./qr";
+export * from "./sailing";
 export * from "./schemas";
 export * from "./time";
 export type { Database, Json, Tables, TablesInsert, TablesUpdate, Enums } from "./database.types";

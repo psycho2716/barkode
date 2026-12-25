@@ -134,5 +134,7 @@ Same palette, fonts and texture as the app; tokens in `apps/web/src/app/globals.
   tabular figures; Big Shoulders has none.
 - **Weekly timetable** (Schedules): one row per departure, then "Sailings by date". Days are seven pill
   toggles, filled when chosen.
+- **At the pier now** (Manifests): one row per sailing that needs staff, with Departed, Arrived and Delay. A
+  delay is warning-coloured text, "Delayed, was 12:00 PM", on the dashboard and in the app.
 - Pill buttons, 16px cards. Waves appear in the band, the sidebar foot, the sign-in panel and empty states
   outside cards, never between the scan field and its result.

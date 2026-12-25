@@ -491,14 +491,14 @@ isOneToOne: false
                   ]
                 },"trips": {
                   Row: {
-                    "company_id": string,"created_at": string,"departs_at": string,"id": string,"released": boolean,"route_id": string,"schedule_date": string | null,"schedule_id": string | null,"status": Database["public"]['Enums']["trip_status"],"updated_at": string,"vessel_id": string
+                    "arrived_at": string | null,"company_id": string,"created_at": string,"departed_at": string | null,"departs_at": string,"id": string,"original_departs_at": string | null,"released": boolean,"route_id": string,"schedule_date": string | null,"schedule_id": string | null,"status": Database["public"]['Enums']["trip_status"],"updated_at": string,"vessel_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "company_id": string,"created_at"?: string,"departs_at": string,"id"?: string,"released"?: boolean,"route_id": string,"schedule_date"?: string | null,"schedule_id"?: string | null,"status"?: Database["public"]['Enums']["trip_status"],"updated_at"?: string,"vessel_id": string
+                    "arrived_at"?: string | null,"company_id": string,"created_at"?: string,"departed_at"?: string | null,"departs_at": string,"id"?: string,"original_departs_at"?: string | null,"released"?: boolean,"route_id": string,"schedule_date"?: string | null,"schedule_id"?: string | null,"status"?: Database["public"]['Enums']["trip_status"],"updated_at"?: string,"vessel_id": string
                   }
                   Update: {
-                    "company_id"?: string,"created_at"?: string,"departs_at"?: string,"id"?: string,"released"?: boolean,"route_id"?: string,"schedule_date"?: string | null,"schedule_id"?: string | null,"status"?: Database["public"]['Enums']["trip_status"],"updated_at"?: string,"vessel_id"?: string
+                    "arrived_at"?: string | null,"company_id"?: string,"created_at"?: string,"departed_at"?: string | null,"departs_at"?: string,"id"?: string,"original_departs_at"?: string | null,"released"?: boolean,"route_id"?: string,"schedule_date"?: string | null,"schedule_id"?: string | null,"status"?: Database["public"]['Enums']["trip_status"],"updated_at"?: string,"vessel_id"?: string
                   }
                   Relationships: [
                     {
@@ -594,7 +594,7 @@ isOneToOne: false
                   ]
                 },"analytics_trips": {
                   Row: {
-                    "boarded_passengers": number,"capacity": number,"departs_at": string,"fare_revenue": number,"paid_passengers": number,"reserved_passengers": number,"route_id": string,"route_name": string | null,"trip_date": string | null,"trip_id": string,"trip_status": Database["public"]['Enums']["trip_status"],"vessel_name": string
+                    "arrived_at": string | null,"boarded_passengers": number,"capacity": number,"departed_at": string | null,"departs_at": string,"fare_revenue": number,"original_departs_at": string | null,"paid_passengers": number,"reserved_passengers": number,"route_id": string,"route_name": string | null,"trip_date": string | null,"trip_id": string,"trip_status": Database["public"]['Enums']["trip_status"],"vessel_name": string
                   }
                   ComputedFields: never
                   Relationships: [
@@ -696,8 +696,17 @@ isOneToOne: false
 "create_walk_in":
 { Args: { "p_passengers": Json,"p_services"?: Json,"p_trip_id": string }; Returns: string
                            },
+"delay_trip":
+{ Args: { "p_departs_at": string,"p_trip_id": string }; Returns: undefined
+                           },
 "issue_reservation":
 { Args: { "p_reservation_id": string }; Returns: undefined
+                           },
+"mark_arrived":
+{ Args: { "p_trip_id": string }; Returns: undefined
+                           },
+"mark_departed":
+{ Args: { "p_trip_id": string }; Returns: undefined
                            },
 "quote_reservation":
 { Args: { "p_passengers": Json,"p_services"?: Json,"p_trip_id": string }; Returns: Json
@@ -719,6 +728,9 @@ isOneToOne: false
                            },
 "submit_id_reading":
 { Args: { "p_birth_date_on_id": string,"p_id_type": Database["public"]['Enums']["id_type"],"p_name_on_id": string,"p_photo_path": string,"p_traveler_id": string }; Returns: Json
+                           },
+"undo_departed":
+{ Args: { "p_trip_id": string }; Returns: undefined
                            }
           }
           Enums: {

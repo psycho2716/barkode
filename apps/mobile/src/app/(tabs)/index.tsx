@@ -1,7 +1,7 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { useMemo, useState } from "react";
 import { Pressable, Text, View } from "react-native";
-import { formatManila, formatPeso, isOpenForReservation, manilaDate } from "@barkode/shared";
+import { delayNote, formatManila, formatPeso, isOpenForReservation, manilaDate } from "@barkode/shared";
 import { placeNames } from "@barkode/shared/places";
 import { Button, Card, Empty, Loading, Notice, Screen, T } from "@/components/ui";
 import { formatDuration, Icon, shortPort } from "@/components/ticket";
@@ -18,7 +18,7 @@ async function loadSchedule() {
   const until = new Date(now.getTime() + 8 * 86_400_000).toISOString();
   const [routes, trips, seats, fares, services, classes, branches] = await Promise.all([
     supabase.from("routes").select("id, origin_port_id, destination_port_id, duration_min, origin:ports!routes_origin_port_id_fkey(name), destination:ports!routes_destination_port_id_fkey(name)").eq("active", true),
-    supabase.from("trips").select("id, route_id, company_id, departs_at, status, company:companies(name), vessel:vessels(name)").in("status", ["scheduled", "boarding"]).gt("departs_at", now.toISOString()).lt("departs_at", until).order("departs_at"),
+    supabase.from("trips").select("id, route_id, company_id, departs_at, original_departs_at, status, company:companies(name), vessel:vessels(name)").in("status", ["scheduled", "boarding"]).gt("departs_at", now.toISOString()).lt("departs_at", until).order("departs_at"),
     supabase.from("trip_availability").select("trip_id, class_id, seats_left, capacity, taken").gt("departs_at", now.toISOString()).lt("departs_at", until),
     supabase.from("fares").select("route_id, class_id, price_centavos"),
     supabase.from("service_rates").select("id, route_id, name, price_centavos").eq("active", true).order("price_centavos"),
@@ -220,7 +220,7 @@ export default function Schedule() {
                   onPress={() => router.push({ pathname: "/trip/[id]", params: { id: t.id, ...(params.from ? { from: params.from } : {}) } })}
                   accessibilityRole="button"
                   // The Android tester journey finds a sailing by the end of this sentence.
-                  accessibilityLabel={`${r?.origin?.name} to ${r?.destination?.name}, ${formatManila(t.departs_at)}, ${t.company?.name}, ${note.text}, ${left} seats left. Reserve.`}
+                  accessibilityLabel={`${r?.origin?.name} to ${r?.destination?.name}, ${formatManila(t.departs_at)}, ${t.company?.name}, ${delayNote(t) ? `${delayNote(t)}, ` : ""}${note.text}, ${left} seats left. Reserve.`}
                   android_ripple={{ color: c.cardAlt }}
                   style={({ pressed }) => ({ padding: 16, gap: 10, borderTopWidth: i ? 1 : 0, borderColor: c.borderStrong, backgroundColor: pressed ? c.cardAlt : c.card })}
                 >
@@ -241,6 +241,7 @@ export default function Schedule() {
                       <Text style={{ fontFamily: fonts.regular, fontSize: 13, color: c.muted }}>from</Text>
                     </View>
                   </View>
+                  {delayNote(t) ? <Text style={{ fontFamily: fonts.bold, fontSize: 15, color: c.warning }}>{delayNote(t)}</Text> : null}
                   <LoadLine taken={capacity - left} capacity={capacity} note={note.urgent || left === 0 ? undefined : note.text} />
                   {note.urgent && left > 0 ? (
                     <Text style={{ fontFamily: fonts.semibold, fontSize: 15, color: c.warning, backgroundColor: c.warningSoft, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 8 }}>{note.text}</Text>
