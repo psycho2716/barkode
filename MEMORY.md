@@ -145,6 +145,8 @@ intentional definer-RPC WARNs (each now also checks the caller's company) plus `
 
 ## Log
 
+- 2026-12-25: Fixed the clipped headings (display line height 1.25 times the size, `displayLine()` in the app theme). *Android testers* run `51811833925` passed on both images; screenshots checked. On `claude/heading-height`. To fetch run artifacts, `productionresultssa14.blob.core.windows.net` was added to the cloud environment (the storage host varies by run).
+
 - 2026-12-25: GitHub Actions runs again (repo public). *Android testers* run `51783670445` passed on both images; screenshots checked. Found: Big Shoulders headings are tight on Android (the "g" of "Sign in" looks clipped; "g" nearly touches the line under the port names). Not fixed. The journey does not cover delay, cancel or refund notices.
 
 - 2026-12-25: Testing found that payment could be taken on a cancelled sailing. Fixed, with cancellation and refunds (owner: fix and deploy). Database tests, unit 71/71, Playwright 24/24, screenshots at 1280, 768, 375 and the app web export; a short design review (no new findings beyond the items listed in `.design/barkode-load-line`). Applied `20261225000300` to hosted and merged.
