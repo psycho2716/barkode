@@ -171,7 +171,7 @@ function ReserveForm({ id, data, loading, refresh, suspended }: { id: string; da
       {suspended ? <Notice tone="danger">Your account is suspended from reserving. Ask the ferry office to review it.</Notice> : null}
 
       <Text accessibilityRole="header" style={{ fontFamily: fonts.display, fontSize: 24, color: c.text, marginTop: 8 }}>Who is travelling?</Text>
-      {data.services.some((s) => s.free_passengers > 0) ? <T muted size={13}>Bringing a vehicle? Its driver rides free, and any other free place goes to the next traveler you selected.</T> : null}
+      {data.services.some((s) => s.free_passengers > 0) ? <T muted size={13}>With a vehicle, the driver rides free. Other free places go to the next travelers you select.</T> : null}
       {data.travelers.length === 0 ? (
         <Card>
           <T>Add yourself and anyone you book for. For a discount, bring a valid ID to the booth.</T>

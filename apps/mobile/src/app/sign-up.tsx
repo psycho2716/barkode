@@ -43,7 +43,7 @@ export default function SignUp() {
   }
   return (
     <Screen>
-      <T muted>Your account holds your travelers, reservations and QR codes.</T>
+      <T muted>One account for everyone you book for.</T>
       <Field label="Full name" value={fullName} onChangeText={setFullName} autoComplete="name" />
       <Field label="Mobile number" value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder="09171234567" autoComplete="tel" />
       <Field label="Email" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" autoComplete="email" />

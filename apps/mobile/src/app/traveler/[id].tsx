@@ -93,7 +93,7 @@ function TravelerForm({ id, isNew, data }: { id: string; isNew: boolean; data: L
       {t ? (
         <Card>
           <T bold>ID photo</T>
-          <T muted size={13}>{data.hasPhoto ? "Added. Staff look at it when you pay." : "Not added yet. Bring your ID to the booth."}</T>
+          <T muted size={13}>{data.hasPhoto ? "Added. It's checked when you pay." : "Not added yet. Bring your ID to the booth."}</T>
           <Button title={data.hasPhoto ? "Replace the ID photo" : "Add ID photo"} variant={data.hasPhoto ? "secondary" : "primary"} onPress={() => router.push({ pathname: "/traveler/verify/[id]", params: { id: t.id } })} />
         </Card>
       ) : null}
@@ -107,7 +107,7 @@ function TravelerForm({ id, isNew, data }: { id: string; isNew: boolean; data: L
         onChange={(v) => setForm({ ...form, discountCode: v })}
         options={DISCOUNT_CODES.map((code) => ({ value: code, label: DISCOUNT_LABELS[code] }))}
       />
-      <T muted size={13}>Each ferry company sets its discount (usually 20%). Staff check your ID when you pay: a school ID for students, a PWD ID for PWDs, any valid ID for seniors (age 60+). Without a valid one you pay the regular fare.</T>
+      <T muted size={13}>Discounts are usually 20%. Bring your ID when you pay: a school ID for students, a PWD ID, or any valid ID for seniors (60+). Without one you pay the regular fare.</T>
       {message ? <Notice tone={/Saved/.test(message) ? "success" : "danger"}>{message}</Notice> : null}
       <Button title={isNew ? (form.discountCode === "regular" ? "Save" : "Save and add ID photo") : "Save changes"} onPress={save} busy={busy} />
       {!isNew && !t?.is_account_holder ? <Button title="Remove traveler" variant="danger" onPress={remove} /> : null}

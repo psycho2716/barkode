@@ -145,6 +145,8 @@ intentional definer-RPC WARNs (each now also checks the caller's company) plus `
 
 ## Log
 
+- 2026-12-26: Checked the wording rule (now in `AGENTS.md`) across the passenger app, reset page and emails, on `claude/copy-everywhere`. The new confirmation email is built but NOT applied to hosted: after approval run `scripts/sb-auth-config.sh supabase/templates/auth-email-config.json`.
+
 - 2026-12-26: Rewrote the dashboard description texts (owner: public pages must not hint that they take admin logins). Keep "admin" and "staff" wording off `/login` and its messages. `barkode-two.vercel.app` is a second domain of the same Vercel project.
 
 - 2026-12-25: Fixed the clipped headings (display line height 1.25 times the size, `displayLine()` in the app theme). *Android testers* run `51811833925` passed on both images; screenshots checked. Merged into `main` (owner asked). To fetch run artifacts, `productionresultssa14.blob.core.windows.net` was added to the cloud environment (the storage host varies by run).

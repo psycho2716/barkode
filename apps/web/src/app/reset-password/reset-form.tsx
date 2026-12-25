@@ -67,7 +67,7 @@ export function ResetForm() {
   if (stage === "done")
     return (
       <p role="status" className="text-sm text-ok">
-        Your password is updated. Passengers: sign in in the barKode app. Staff: <a className="underline" href="/login">sign in to the dashboard</a>.
+        Your password is updated. Sign in with the barKode app, or <a className="underline" href="/login">on the website</a>.
       </p>
     );
   return (

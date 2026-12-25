@@ -47,7 +47,7 @@ function ProfileForm({ profile }: { profile: Tables<"profiles"> | null }) {
       </Card>
       <Card>
         <T bold>Travelers and IDs</T>
-        <T muted size={13}>Your own travel details (name, birth date, address) are on the Travelers tab, as the account holder.</T>
+        <T muted size={13}>Your birth date and address are on the Travelers tab.</T>
       </Card>
       <Button title="Sign out" variant="secondary" onPress={() => supabase.auth.signOut()} />
       <T muted size={12}>{version}</T>

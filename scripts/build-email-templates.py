@@ -111,7 +111,7 @@ TEMPLATES = {
         "Confirm your barKode account",
         "Confirm your email",
         "One tap to finish creating your barKode account.",
-        p("Welcome aboard! Confirm this email address to finish creating your barKode account. Passengers can then reserve ferry tickets and board with a QR code. Ferry companies can set up their routes, vessels and staff.")
+        p("Welcome aboard! Confirm this email address to finish creating your barKode account.")
         + button("Confirm my email")
         + not_you("create a barKode account"),
     ),

@@ -26,6 +26,13 @@ If a skill is missing, install it with `npx skills add <repo> [--skill <name>] -
 (repos: vercel-labs/agent-skills `web-design-guidelines`; google-labs-code/stitch-skills `shadcn-ui`, `design-md`;
 julianoczkowski/designer-skills; nextlevelbuilder/ui-ux-pro-max-skill; anthropics/skills `frontend-design`).
 
+## Wording on screens and emails
+
+Applies to every surface: dashboard, passenger app, emails, and any new design. Check all of them when the owner asks for a wording change.
+
+- A description says what the person can do or needs to know, in one short sentence. Cut explanations of how the system works.
+- Public screens (sign-in, registration, password pages, emails) and their error messages never say which roles an account can have: no "admin", "staff" or "booth staff accounts". It tells intruders what the form accepts.
+
 ## Working rules
 
 - Monorepo with pnpm workspaces: `apps/web` (Next.js), `apps/mobile` (Expo), `packages/shared`. Put business rules (fares, discounts, ages, QR payloads, validation) in `packages/shared` with Vitest tests, not in either app.
