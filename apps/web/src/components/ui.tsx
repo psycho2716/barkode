@@ -154,9 +154,10 @@ export function Empty({ children }: { children: ReactNode }) {
 /** A labelled figure for KPI strips: label on top, big tall number, optional note. */
 export function Stat({ label, value, note }: { label: string; value: ReactNode; note?: ReactNode }) {
   return (
-    <div className="min-w-0 rounded-2xl border border-line bg-surface px-4 py-3">
+    <div className="@container min-w-0 rounded-2xl border border-line bg-surface px-4 py-3">
       <p className="text-xs font-medium text-muted">{label}</p>
-      <p className="mt-1 font-display text-4xl leading-none text-ink">{value}</p>
+      {/* Sized to its tile, so a long peso figure still fits on a phone. */}
+      <p className="mt-1 font-display text-[clamp(1.25rem,17cqi,2.25rem)] leading-none whitespace-nowrap text-ink">{value}</p>
       {note && <p className="mt-0.5 text-xs text-muted">{note}</p>}
     </div>
   );

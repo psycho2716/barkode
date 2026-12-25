@@ -131,4 +131,7 @@ section .empty > svg {
   .sea { background: none !important; }
   .sea, .sea * { color: black !important; }
   .sea svg { display: none; }
+  /* All ten manifest columns have to fit across an A4 sheet. */
+  main { padding-inline: 0 !important; }
+  th, td { padding-inline: 0.375rem !important; }
 }

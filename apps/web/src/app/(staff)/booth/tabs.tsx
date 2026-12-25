@@ -31,8 +31,8 @@ export function BoothTabs({ tabs }: { tabs: { id: string; label: string; panel: 
               document.getElementById(`tab-${to}`)?.focus();
             }}
             className={cn(
-              "-mb-px min-h-11 cursor-pointer border-b-2 px-4 text-sm font-medium focus-visible:outline-2 focus-visible:outline-brand-ink max-sm:flex-1",
-              active === t.id ? "border-brand font-bold text-brand-ink" : "border-transparent text-muted hover:text-ink",
+              "-mb-px min-h-11 cursor-pointer border-b-2 px-4 text-sm focus-visible:outline-2 focus-visible:outline-brand-ink max-sm:flex-1",
+              active === t.id ? "border-brand font-bold text-brand-ink" : "border-transparent font-medium text-muted hover:text-ink",
             )}
           >
             {t.label}
