@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Circle, Path } from "react-native-svg";
-import { fonts, useColors } from "@/lib/theme";
+import { displayLine, fonts, useColors } from "@/lib/theme";
 
 /** One swell of the sea, repeated across a 400-wide strip. */
 const swell = (y: number, rise: number, step: number) => {
@@ -36,7 +36,7 @@ export function SeaHeader({ title, sub, children, lead }: { title: string; sub?:
       </Svg>
       <View style={{ paddingTop: top + 12, paddingHorizontal: 16, gap: 2 }}>
         {lead}
-        <Text accessibilityRole="header" style={{ fontFamily: fonts.display, fontSize: 36, lineHeight: 40, color: c.primaryText, paddingRight: 56 }}>{title}</Text>
+        <Text accessibilityRole="header" style={{ fontFamily: fonts.display, fontSize: 36, lineHeight: displayLine(36), color: c.primaryText, paddingRight: 56 }}>{title}</Text>
         {typeof sub === "string" ? <Text style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 21, color: c.onPrimaryMuted, paddingRight: 40 }}>{sub}</Text> : sub}
         {children}
       </View>

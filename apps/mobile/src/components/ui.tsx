@@ -14,7 +14,7 @@ import {
   type ViewStyle,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { fonts, useColors } from "@/lib/theme";
+import { displayLine, fonts, useColors } from "@/lib/theme";
 
 /** `noHeader`: for screens without a navigation header, which would otherwise start under the status bar. */
 export function Screen({ children, refreshing, onRefresh, noHeader, footer, header }: { children: ReactNode; refreshing?: boolean; onRefresh?: () => void; noHeader?: boolean; footer?: ReactNode; header?: ReactNode }) {
@@ -93,7 +93,7 @@ export function T({ children, muted, bold, size = 15, color, style }: { children
       style={[
         { color: color ?? (muted ? c.muted : c.text), fontSize: size, lineHeight: Math.round(size * 1.45), fontFamily: bold ? fonts.semibold : fonts.regular },
         // Headings and totals take the display face, a size up because it is narrow.
-        bold && size >= 17 ? { fontFamily: fonts.display, fontSize: Math.round(size * 1.2), lineHeight: Math.round(size * 1.4) } : null,
+        bold && size >= 17 ? { fontFamily: fonts.display, fontSize: Math.round(size * 1.2), lineHeight: displayLine(Math.round(size * 1.2)) } : null,
         style,
       ]}
     >
@@ -280,7 +280,7 @@ export function Empty({ children }: { children: ReactNode }) {
 
 const styles = StyleSheet.create({
   screen: { padding: 16, gap: 12, paddingBottom: 48 },
-  title: { fontSize: 30, lineHeight: 34, fontFamily: fonts.display },
+  title: { fontSize: 30, lineHeight: displayLine(30), fontFamily: fonts.display },
   reveal: { position: "absolute", right: 0, top: 0, bottom: 0, width: 48, alignItems: "center", justifyContent: "center" },
   card: { borderWidth: 1, borderRadius: 16, padding: 16, gap: 8, overflow: "hidden" },
   button: { minHeight: 52, borderRadius: 26, borderWidth: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: 18 },

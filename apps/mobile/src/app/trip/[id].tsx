@@ -10,7 +10,7 @@ import { bookingNote, clockParts } from "@/lib/sailing";
 import { useAuth } from "@/lib/auth";
 import { must, useNow, useQuery, useRealtime } from "@/lib/hooks";
 import { errorText, supabase } from "@/lib/supabase";
-import { fonts, useColors } from "@/lib/theme";
+import { displayLine, fonts, useColors } from "@/lib/theme";
 
 interface Quote {
   passengers: { traveler_id: string; fare: number; base_fare: number; discount_code: string; dropped_reason: string | null; free_with_vehicle?: boolean }[];
@@ -154,11 +154,11 @@ function ReserveForm({ id, data, loading, refresh, suspended }: { id: string; da
       <View style={{ marginHorizontal: -16, marginTop: -16, backgroundColor: c.card }}>
       <View style={{ gap: 12, padding: 16, paddingBottom: 4 }}>
         <View style={{ flexDirection: "row", alignItems: "flex-end", gap: 8 }}>
-          <Text style={{ fontFamily: fonts.display, fontSize: 53, lineHeight: 59, color: c.text, fontVariant: ["tabular-nums"] }}>{clock.time}</Text>
+          <Text style={{ fontFamily: fonts.display, fontSize: 53, lineHeight: displayLine(53), color: c.text, fontVariant: ["tabular-nums"] }}>{clock.time}</Text>
           <Text style={{ fontFamily: fonts.display, fontSize: 22, color: c.text2, paddingBottom: 6 }}>{clock.half}</Text>
         </View>
         <View>
-          <Text accessibilityRole="header" style={{ fontFamily: fonts.display, fontSize: 26, lineHeight: 29, color: c.text }}>{shortPort(trip.route?.origin?.name)} to {shortPort(trip.route?.destination?.name)}</Text>
+          <Text accessibilityRole="header" style={{ fontFamily: fonts.display, fontSize: 26, lineHeight: displayLine(26), color: c.text }}>{shortPort(trip.route?.origin?.name)} to {shortPort(trip.route?.destination?.name)}</Text>
           <T color={c.text2}>{formatManila(trip.departs_at, "weekday")}{trip.route?.duration_min ? `, ${formatDuration(trip.route.duration_min * 60_000)} crossing` : ""}</T>
           <T color={c.muted}>{trip.vessel?.name}, {trip.company?.name}</T>
           {delayNote(trip) ? <T bold color={c.warning}>{delayNote(trip)}</T> : null}

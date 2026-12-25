@@ -11,7 +11,7 @@ import { must, useNow, useQuery, useRealtime } from "@/lib/hooks";
 import { usePlace } from "@/lib/location";
 import { bookingNote, clockParts } from "@/lib/sailing";
 import { supabase } from "@/lib/supabase";
-import { fonts, useColors } from "@/lib/theme";
+import { displayLine, fonts, useColors } from "@/lib/theme";
 
 async function loadSchedule() {
   const now = new Date();
@@ -226,11 +226,11 @@ export default function Schedule() {
                 >
                   <View style={{ flexDirection: "row", gap: 14 }}>
                     <View style={{ minWidth: 76 }}>
-                      <Text style={{ fontFamily: fonts.display, fontSize: 34, lineHeight: 38, color: c.text, fontVariant: ["tabular-nums"] }}>{clock.time}</Text>
+                      <Text style={{ fontFamily: fonts.display, fontSize: 34, lineHeight: displayLine(34), color: c.text, fontVariant: ["tabular-nums"] }}>{clock.time}</Text>
                       <Text style={{ fontFamily: fonts.semibold, fontSize: 15, color: c.text2 }}>{clock.half}</Text>
                     </View>
                     <View style={{ flex: 1 }}>
-                      <Text style={{ fontFamily: fonts.display, fontSize: 23, lineHeight: 26, color: c.text }}>{shortPort(r?.origin?.name)} to {shortPort(r?.destination?.name)}</Text>
+                      <Text style={{ fontFamily: fonts.display, fontSize: 23, lineHeight: displayLine(23), color: c.text }}>{shortPort(r?.origin?.name)} to {shortPort(r?.destination?.name)}</Text>
                       <Text style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 21, color: c.text2 }}>{t.company?.name}</Text>
                       <Text style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 21, color: c.muted }}>
                         {[branch?.name, r?.duration_min ? formatDuration(r.duration_min * 60_000) : null, t.status === "boarding" ? "boarding now" : null].filter(Boolean).join(", ")}

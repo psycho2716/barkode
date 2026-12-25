@@ -55,3 +55,9 @@ export const fonts = {
   bold: "Overpass_700Bold",
   display: "BigShoulders_800ExtraBold",
 } as const;
+
+/**
+ * Line height for the display face. Big Shoulders needs 1.2 times its size from ascender to descender, and
+ * Android cuts off what doesn't fit ("g" in "Sign in").
+ */
+export const displayLine = (size: number) => Math.ceil(size * 1.25);

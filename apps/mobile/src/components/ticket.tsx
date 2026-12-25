@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import Svg, { Circle, Path, Rect } from "react-native-svg";
 import { formatManila } from "@barkode/shared";
-import { fonts, useColors } from "@/lib/theme";
+import { displayLine, fonts, useColors } from "@/lib/theme";
 import { Swell } from "@/components/sea";
 
 // ------------------------------------------------------------------ icons (Lucide paths, 24 grid, stroke)
@@ -208,7 +208,7 @@ const s = StyleSheet.create({
   ports: { flexDirection: "row", alignItems: "flex-start" },
   portRow: { flexDirection: "row", alignItems: "baseline" },
   portLabel: { fontFamily: fonts.regular, fontSize: 12 },
-  port: { fontFamily: fonts.display, fontSize: 32, lineHeight: 36 },
+  port: { fontFamily: fonts.display, fontSize: 32, lineHeight: displayLine(32) },
   time: { fontFamily: fonts.medium, fontSize: 14, marginTop: 1 },
   route: { flexDirection: "row", alignItems: "center", gap: 6 },
   dot: { width: 9, height: 9, borderRadius: 5 },
