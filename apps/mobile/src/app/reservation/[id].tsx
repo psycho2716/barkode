@@ -1,8 +1,9 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
-import { Alert, useWindowDimensions, View } from "react-native";
+import { useWindowDimensions, View } from "react-native";
 import QRCode from "react-native-qrcode-svg";
 import { formatManila, formatPeso } from "@barkode/shared";
+import { useConfirm } from "@/components/confirm";
 import { Button, Card, Loading, Notice, Screen, Status, T } from "@/components/ui";
 import { Perforation, TicketCard } from "@/components/ticket";
 import { useColors } from "@/lib/theme";
@@ -34,6 +35,8 @@ export default function ReservationScreen() {
   }, [id]);
   const [token, setToken] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState<string | null>(null);
+  const confirm = useConfirm();
   // Issued at the booth, boarded, or a traveler's details changed: refresh, and the QR code is rebuilt.
   useRealtime(`reservation-${id}`, ["reservations", "tickets"], refresh);
 
@@ -51,20 +54,20 @@ export default function ReservationScreen() {
   const qr = usable ? token : null;
 
   const cancel = () =>
-    Alert.alert("Cancel this reservation?", "The seats go back on sale.", [
-      { text: "Keep it", style: "cancel" },
-      {
-        text: "Cancel reservation",
-        style: "destructive",
-        onPress: async () => {
-          setBusy(true);
-          const { error: e } = await supabase.rpc("cancel_reservation", { p_reservation_id: id });
-          setBusy(false);
-          if (e) Alert.alert("Couldn't cancel", errorText(e));
-          else void refresh();
-        },
+    confirm.ask({
+      title: "Cancel this reservation?",
+      message: "The seats go back on sale.",
+      yes: "Cancel reservation",
+      no: "Keep it",
+      onYes: async () => {
+        setBusy(true);
+        setFailed(null);
+        const { error: e } = await supabase.rpc("cancel_reservation", { p_reservation_id: id });
+        setBusy(false);
+        if (e) setFailed(errorText(e));
+        else void refresh();
       },
-    ]);
+    });
 
   if (loading && !data) return <Loading />;
   if (!data) return <Screen><Notice tone="danger">{error ?? "Reservation not found."}</Notice></Screen>;
@@ -102,15 +105,17 @@ export default function ReservationScreen() {
           {qr && !allBoarded && data.trip.status !== "cancelled" ? (
             <>
               <Perforation />
+              <View style={{ marginHorizontal: -14, marginTop: -14, paddingVertical: 14, paddingHorizontal: 14, gap: 12, backgroundColor: c.sand }}>
               <T size={13} muted style={{ textAlign: "center" }}>Reservation code <T size={13} bold>{data.id.slice(0, 8).toUpperCase()}</T></T>
-              <View accessible accessibilityLabel="Reservation QR code" style={{ alignSelf: "center", backgroundColor: "#ffffff", padding: 4 }}>
-                <QRCode value={qr} size={Math.min(width - 84, 340)} ecl="L" quietZone={10} />
+              <View accessible accessibilityLabel="Reservation QR code" style={{ alignSelf: "center", backgroundColor: "#ffffff", padding: 8, borderRadius: 16, borderWidth: 1, borderColor: c.sandEdge }}>
+                <QRCode value={qr} size={Math.min(width - 92, 340)} ecl="L" quietZone={10} />
               </View>
               <T size={13} muted style={{ textAlign: "center", paddingHorizontal: 12 }}>
                 {data.status === "reserved"
                   ? "Show this at the booth to pay and check in. Turn your screen brightness up."
                   : "Paid. Show it again at the gangway to board."}
               </T>
+              </View>
             </>
           ) : null}
           {data.trip.status !== "scheduled" ? <View style={{ alignSelf: "center" }}><Status status={data.trip.status} /></View> : null}
@@ -157,7 +162,9 @@ export default function ReservationScreen() {
         </View>
       </Card>
 
+      {failed ? <Notice tone="danger">{failed}</Notice> : null}
       {data.status === "reserved" ? <Button title="Cancel reservation" variant="danger" onPress={cancel} busy={busy} /> : null}
+      {confirm.sheet}
       {data.status === "completed" && data.trip ? (
         <Button title="Book again" onPress={() => router.push({ pathname: "/", params: { route: data.trip!.route_id, from: data.id } })} />
       ) : null}

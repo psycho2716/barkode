@@ -6,6 +6,7 @@ import { placeNames } from "@barkode/shared/places";
 import { Button, Card, Empty, Loading, Notice, Screen, T } from "@/components/ui";
 import { formatDuration, Icon, shortPort } from "@/components/ticket";
 import { LoadLine } from "@/components/load-line";
+import { SeaHeader } from "@/components/sea";
 import { must, useNow, useQuery, useRealtime } from "@/lib/hooks";
 import { usePlace } from "@/lib/location";
 import { bookingNote, clockParts } from "@/lib/sailing";
@@ -133,19 +134,25 @@ export default function Schedule() {
   const where = location.status === "detecting" ? "Finding your location…" : placeName ? `${placeName.municipality}, ${placeName.province}` : "Choose your location";
 
   return (
-    <Screen noHeader refreshing={loading} onRefresh={refresh}>
-      <View style={{ marginTop: 4 }}>
-        <Text accessibilityRole="header" style={{ fontFamily: fonts.bold, fontSize: 28, lineHeight: 34, color: c.text, letterSpacing: -0.5 }}>Book a ferry</Text>
-        <Pressable
-          onPress={() => router.push("/location")}
-          accessibilityRole="button"
-          accessibilityLabel={`Location: ${placeName ? `${placeName.municipality}, ${placeName.province}` : "not set"}. Change.`}
-          style={{ minHeight: 48, flexDirection: "row", alignItems: "center", gap: 6 }}
-        >
-          <Text style={{ fontFamily: fonts.semibold, fontSize: 17, color: c.link, flexShrink: 1 }}>{where}</Text>
-          <Icon name="down" size={18} color={c.link} />
-        </Pressable>
-      </View>
+    <Screen
+      noHeader
+      refreshing={loading}
+      onRefresh={refresh}
+      header={
+        <SeaHeader title="Book a ferry">
+          <Pressable
+            onPress={() => router.push("/location")}
+            accessibilityRole="button"
+            accessibilityLabel={`Location: ${placeName ? `${placeName.municipality}, ${placeName.province}` : "not set"}. Change.`}
+            style={{ minHeight: 48, flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "flex-start" }}
+          >
+            <Icon name="pin" size={18} color={c.sunrise} />
+            <Text style={{ fontFamily: fonts.semibold, fontSize: 17, color: c.primaryText, flexShrink: 1 }}>{where}</Text>
+            <Icon name="down" size={18} color={c.primaryText} />
+          </Pressable>
+        </SeaHeader>
+      }
+    >
       {!placeName && location.problem ? <Notice>{location.problem}</Notice> : null}
       {params.from ? <Notice tone="success">Book again: pick a new trip and your travelers will be filled in.</Notice> : null}
       {error ? <Notice tone="danger">{error}</Notice> : null}
@@ -234,8 +241,8 @@ export default function Schedule() {
                       <Text style={{ fontFamily: fonts.regular, fontSize: 13, color: c.muted }}>from</Text>
                     </View>
                   </View>
-                  <LoadLine taken={capacity - left} capacity={capacity} note={note.urgent ? undefined : note.text} />
-                  {note.urgent ? (
+                  <LoadLine taken={capacity - left} capacity={capacity} note={note.urgent || left === 0 ? undefined : note.text} />
+                  {note.urgent && left > 0 ? (
                     <Text style={{ fontFamily: fonts.semibold, fontSize: 15, color: c.warning, backgroundColor: c.warningSoft, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 8 }}>{note.text}</Text>
                   ) : null}
                 </Pressable>

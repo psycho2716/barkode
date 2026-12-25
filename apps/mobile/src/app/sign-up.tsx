@@ -1,6 +1,7 @@
+import { router } from "expo-router";
 import { useState } from "react";
 import { phMobile } from "@barkode/shared";
-import { Button, Field, Notice, Screen, T } from "@/components/ui";
+import { Button, Card, Field, Notice, Screen, T } from "@/components/ui";
 import { errorText, supabase, WEB_URL } from "@/lib/supabase";
 
 export default function SignUp() {
@@ -32,7 +33,11 @@ export default function SignUp() {
   if (sent) {
     return (
       <Screen>
-        <Notice tone="success">Check your email and open the confirmation link, then sign in.</Notice>
+        <Card>
+          <T bold size={20}>Check your email</T>
+          <Notice tone="success">Open the confirmation link we sent you, then sign in.</Notice>
+          <Button title="Back to sign in" onPress={() => router.back()} />
+        </Card>
       </Screen>
     );
   }

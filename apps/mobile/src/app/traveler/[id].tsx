@@ -1,7 +1,7 @@
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import { Alert } from "react-native";
 import { DISCOUNT_CODES, DISCOUNT_LABELS, formatDateTyping, travelerInput, type DiscountCode, type Tables } from "@barkode/shared";
+import { useConfirm } from "@/components/confirm";
 import { Button, Card, Choice, Field, Loading, Notice, Screen, T } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import { useQuery } from "@/lib/hooks";
@@ -43,6 +43,7 @@ function TravelerForm({ id, isNew, data }: { id: string; isNew: boolean; data: L
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const confirm = useConfirm();
 
   const save = async () => {
     setMessage(null);
@@ -73,14 +74,17 @@ function TravelerForm({ id, isNew, data }: { id: string; isNew: boolean; data: L
   };
 
   const remove = () =>
-    Alert.alert("Remove this traveler?", "Past reservations keep their tickets.", [
-      { text: "Keep", style: "cancel" },
-      { text: "Remove", style: "destructive", onPress: async () => {
+    confirm.ask({
+      title: "Remove this traveler?",
+      message: "Past reservations keep their tickets.",
+      yes: "Remove",
+      no: "Keep",
+      onYes: async () => {
         const { error } = await supabase.from("travelers").delete().eq("id", id);
-        if (error) Alert.alert("Couldn't remove", errorText(error));
+        if (error) setMessage(errorText(error));
         else router.back();
-      } },
-    ]);
+      },
+    });
 
   const t = data.traveler;
   return (
@@ -106,7 +110,8 @@ function TravelerForm({ id, isNew, data }: { id: string; isNew: boolean; data: L
       <T muted size={13}>Each ferry company sets its discount (usually 20%). Staff check your ID when you pay: a school ID for students, a PWD ID for PWDs, any valid ID for seniors (age 60+). Without a valid one you pay the regular fare.</T>
       {message ? <Notice tone={/Saved/.test(message) ? "success" : "danger"}>{message}</Notice> : null}
       <Button title={isNew ? (form.discountCode === "regular" ? "Save" : "Save and add ID photo") : "Save changes"} onPress={save} busy={busy} />
-      {!isNew && !t?.is_account_holder ? <Button title="Remove traveler" variant="secondary" onPress={remove} /> : null}
+      {!isNew && !t?.is_account_holder ? <Button title="Remove traveler" variant="danger" onPress={remove} /> : null}
+      {confirm.sheet}
     </Screen>
   );
 }

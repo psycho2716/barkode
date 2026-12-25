@@ -24,9 +24,9 @@ function RootStack() {
   return (
     <Stack
       screenOptions={{
-        headerStyle: { backgroundColor: c.card },
-        headerTintColor: c.text,
-        headerTitleStyle: { fontFamily: fonts.semibold, fontSize: 17 },
+        headerStyle: { backgroundColor: c.primary },
+        headerTintColor: c.primaryText,
+        headerTitleStyle: { fontFamily: fonts.bold, fontSize: 18 },
         headerShadowVisible: false,
         contentStyle: { backgroundColor: c.background },
         headerBackButtonDisplayMode: "minimal",
@@ -51,7 +51,8 @@ function RootStack() {
 export default function RootLayout() {
   return (
     <AuthProvider>
-      <StatusBar style="dark" />
+      {/* Every screen starts with sea blue. */}
+      <StatusBar style="light" />
       <RootStack />
     </AuthProvider>
   );

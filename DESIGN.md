@@ -101,6 +101,14 @@ Plimsoll line) at 80%, and one plain sentence: "35 seats left". Departure times 
 **Layout:** sailings are rows in a departure list, not cards. Reserve keeps total and `Reserve` pinned at the bottom.
 Light only, Plex Sans (700 for times and prices).
 
-**Done:** Book, Reserve. **Left:** boarding pass, My trips, Travelers, traveler form, ID photo, location, Profile,
-sign-in, sign-up, error screen. **Logo:** three options proposed, none chosen; the app icon is unchanged.
+**All app screens restyled** (2026-12-25).
 
+**Texture (barKode's own):** `components/sea.tsx`: a sea-blue header with three layers of swell (lagoon `#1597B8`,
+shallows `#BFE7EF`, then the page) and the sunrise at top right; the same water under the blue boarding pass, and a
+sand (`#FBF0D9`) tear-off stub holding the QR code. Own tab bar (expo-router JS tabs) with the open tab in a
+shallows pill. Confirmations are a bottom sheet (`components/confirm.tsx`), not the system dialog.
+
+**Logo: "Code sunrise"** (owner's pick, 2026-12-25; made with the `story-logo` skill). The ticket's QR finder square
+rises over the sea like the sun above a ferry hull and a wave. Blue `#0A6CD1`, white, sunrise amber `#FFC53D`
+(mark and header sun only; 3.3:1 on the blue). Source `branding/glyph.svg.part`, assets `node branding/render.mjs`.
+Replaces "module hull" above.
