@@ -79,6 +79,8 @@ test("a weekly departure makes its sailings, can be changed, skipped for a day a
   await page.getByRole("button", { name: /^Remove the 9:40 PM/ }).click();
   await page.getByRole("button", { name: "Remove", exact: true }).click();
   await expect.poll(async () => (await coming("21:40")).length).toBe(0);
+  // The cancelled day stays on record; take it away so the next run starts clean.
+  await svc.from("trips").delete().eq("departs_at", next!.departs_at).eq("status", "cancelled");
 });
 
 test("change a fare and a discount", async ({ page }) => {
