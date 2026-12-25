@@ -13,7 +13,7 @@ Read this at the start of every session. Update it in the same commit as any cha
 
 ## Next session: start here
 
-- **Weekly timetables (2026-12-25, branch `claude/recurring-schedules`; not merged, migration `20261225000100` NOT applied to hosted):** ferry lines sail the same times every week (owner), so admins now keep `trip_schedules` (route, vessel, Manila time, ISO weekdays) and dated `trips` are generated 60 days ahead (pg_cron `barkode-timetable`, 00:10 Manila). This departs from the Notion plan, where admins add dated trips. To go live: apply the migration **before** merging the web code, run the advisors (two more intentional definer RPCs: `save_trip_schedule`, `remove_trip_schedule`), then, only with the owner's OK, turn the current hosted sailings into timetable rows (every-day ones: 8 Montenegro Lines, 12 Sample Ferry Lines; the Montenegro Batangas and Romblon sailings alternate days and can't be weekly). Follow-up to offer: "Cancel trip" only changes the trip status, not its bookings.
+- **Weekly timetables (2026-12-25, live):** ferry lines sail the same times every week (owner), so admins keep `trip_schedules` (route, vessel, Manila time, ISO weekdays) and dated `trips` are generated 60 days ahead (pg_cron `barkode-timetable`, 00:10 Manila). This departs from the Notion plan, where admins add dated trips. **The hosted timetable is still empty:** the existing dated sailings were not converted (they need the owner's real departures; hosted Montenegro Lines has Romblon to San Agustin at 8 AM and 2 PM while the owner described one daily 12 PM sailing). If converting: insert `trip_schedules` rows directly, then `select private.generate_scheduled_trips();`. Departed and arrived are set by the clock (departure time, then plus the route duration), not by any tracking. Follow-up to offer: "Cancel trip" only changes the trip status, not its bookings.
 - **App redesign (2026-12-25, in `main`, not published to phones):** every passenger screen restyled; own tab bar replaces `NativeTabs`; fonts Big Shoulders and Overpass (JS assets only; owner keeps them). Checked in the web export only: **not on a phone or emulator** (GitHub Actions refuses jobs: fix billing, then run *Android testers* and look at the screenshots). The fingerprint of `main` is still `2324fbba…`, so it can be published over the air to APK `84361f5f` once EAS minutes return (used up until 2027-01-01); that publish also carries the booking fix. The **native app icon and splash are parked on branch `claude/app-icon`**: merging them changes the fingerprint and needs a new APK.
 
 - **Booking-time fix is half live** (2026-12-24): the database part is on hosted; the app update is **not published** (EAS free minutes used up until 2027-01-01). Publish from `2f72ee8` (booking fix without the unchecked password-button change), then merge pull request 5.
@@ -61,6 +61,8 @@ Secret still to be set by the user when the web app is deployed: `SUPABASE_SECRE
 | 20261223000400 | booth_edit_reservation | 2026-12-23: `staff_update_reservation`, `tickets.edited_at` |
 | 20261223000500 | vehicle_drivers | 2026-12-23: `needs_driver`, `reservation_services.driver_ticket_id` |
 | 20261223000600 | company_branches | 2026-12-23: `company_branches`, `branch_routes` (four sample branches added by hand on hosted) |
+| 20261224000100 | reserve_while_boarding | 2026-12-24 |
+| 20261225000100 | trip_schedules | 2026-12-25: `trip_schedules`, `trips.schedule_id/schedule_date/released`, `save_trip_schedule`, `remove_trip_schedule`, pg_cron `barkode-timetable`. Advisors after: security 16 intentional definer-RPC WARNs (the two new ones check admin and company) and `auth_leaked_password_protection`; performance only `unused_index` |
 
 Advisors after 20261223000600: security 14 intentional definer-RPC WARNs (each checks ownership or staff and company) and `auth_leaked_password_protection`; performance only `unused_index`.
 
@@ -138,6 +140,8 @@ intentional definer-RPC WARNs (each now also checks the caller's company) plus `
 - `lydwdeksznektmfqhvbs.supabase.co` was added to the "My Projects" cloud environment's allow-list on 2026-12-20.
 
 ## Log
+
+- 2026-12-25: Owner approved deploying the weekly timetable: migration `20261225000100` applied to hosted and recorded, advisors checked, merged into `main`. Existing sailings not converted.
 
 - 2026-12-25: Added weekly timetables on `claude/recurring-schedules` (see "Next session"). Locally: database tests, unit 66/66, Playwright 22/22 (also fixed: `ActionForm` no longer empties a form whose save was refused), screenshots at 1280, 768 and 375. Read the hosted sailings (read-only) to propose a timetable; nothing changed on hosted.
 
