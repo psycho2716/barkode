@@ -13,7 +13,8 @@ Read this at the start of every session. Update it in the same commit as any cha
 
 ## Next session: start here
 
-- **Delayed, departed, arrived (2026-12-25, live):** staff set these on Manifests ("At the pier now"). A delay moves `departs_at` (keeping `original_departs_at`) and the unpaid-reservation expiry; the clock departs a sailing only 3 hours after its time and arrives it later still. The app label "Delayed, was…" and "Waiting to leave" are not on phones until the next app publish from `main` (EAS minutes return 2027-01-01). No passenger notification; **"Cancel trip" still does not cancel bookings** (next fix to offer).
+- **Cancelling a sailing (2026-12-25, live):** cancels unpaid reservations, marks paid ones `refund_due_at` (they stay `issued` until the booth marks them refunded on Manifests). barKode records refunds only; nobody is notified. The app's "Refund due" notice ships with the next app publish.
+- **Delayed, departed, arrived (2026-12-25, live):** staff set these on Manifests ("At the pier now"). A delay moves `departs_at` (keeping `original_departs_at`) and the unpaid-reservation expiry; the clock departs a sailing only 3 hours after its time and arrives it later still. The app label "Delayed, was…" and "Waiting to leave" are not on phones until the next app publish from `main` (EAS minutes return 2027-01-01). No passenger notification.
 - **Weekly timetables (2026-12-25, live):** ferry lines sail the same times every week (owner), so admins keep `trip_schedules` (route, vessel, Manila time, ISO weekdays) and dated `trips` are generated 60 days ahead (pg_cron `barkode-timetable`, 00:10 Manila). This departs from the Notion plan, where admins add dated trips. **The hosted timetable is still empty:** the existing dated sailings were not converted (they need the owner's real departures; hosted Montenegro Lines has Romblon to San Agustin at 8 AM and 2 PM while the owner described one daily 12 PM sailing). If converting: insert `trip_schedules` rows directly, then `select private.generate_scheduled_trips();`. Departed and arrived are now set by staff (see the trip-status bullet above). Follow-up to offer: "Cancel trip" only changes the trip status, not its bookings.
 - **App redesign (2026-12-25, in `main`, not published to phones):** every passenger screen restyled; own tab bar replaces `NativeTabs`; fonts Big Shoulders and Overpass (JS assets only; owner keeps them). Checked in the web export only: **not on a phone or emulator** (GitHub Actions refuses jobs: fix billing, then run *Android testers* and look at the screenshots). The fingerprint of `main` is still `2324fbba…`, so it can be published over the air to APK `84361f5f` once EAS minutes return (used up until 2027-01-01); that publish also carries the booking fix. The **native app icon and splash are parked on branch `claude/app-icon`**: merging them changes the fingerprint and needs a new APK.
 
@@ -65,6 +66,7 @@ Secret still to be set by the user when the web app is deployed: `SUPABASE_SECRE
 | 20261224000100 | reserve_while_boarding | 2026-12-24 |
 | 20261225000100 | trip_schedules | 2026-12-25: `trip_schedules`, `trips.schedule_id/schedule_date/released`, `save_trip_schedule`, `remove_trip_schedule`, pg_cron `barkode-timetable`. Advisors after: security 16 intentional definer-RPC WARNs (the two new ones check admin and company) and `auth_leaked_password_protection`; performance only `unused_index` |
 | 20261225000200 | sailing_status | 2026-12-25: delay/departed/arrived columns and RPCs (`delay_trip`, `mark_departed`, `undo_departed`, `mark_arrived`), late clock fallback. Advisors after: 20 intentional definer-RPC WARNs (the four new ones check staff and company) and `auth_leaked_password_protection`; performance only `unused_index` |
+| 20261225000300 | cancel_trip | 2026-12-25: `cancel_trip`, `restore_trip`, `mark_refunded`, refund columns, `issue_reservation` refuses a sailing that isn't scheduled or boarding, `update` on `trips` revoked from users, cancelled trips out of revenue. Advisors after: 23 intentional definer-RPC WARNs (the three new ones check role and company) and `auth_leaked_password_protection`; performance only `unused_index` |
 
 Advisors after 20261223000600: security 14 intentional definer-RPC WARNs (each checks ownership or staff and company) and `auth_leaked_password_protection`; performance only `unused_index`.
 
@@ -105,7 +107,7 @@ intentional definer-RPC WARNs (each now also checks the caller's company) plus `
 - Supabase Auth for production: custom SMTP is set (seen 2026-12-23) and the branded templates are applied. Still open: confirm real delivery and the sender address; consider leaked-password protection. After editing `scripts/build-email-templates.py`, rerun it, then `scripts/sb-auth-config.sh supabase/templates/auth-email-config.json`.
 - Real companies register at `/register` and enter their own vessels, routes, seats and fares. Decide whether to delete "Sample Ferry Lines" (its trips show in the app) once a real company is live: `delete from public.companies where id = '5a3b1e00-0000-4000-8000-000000000001'` cascades to its data.
 - OTA history: 2026-12-22 native changes (Sea glass icon, splash and adaptive colour `#0A6CD1`, `userInterfaceStyle: "light"` with `expo-system-ui`) went into a new preview build (fingerprint `47e6609c…`). Build 36362293 (`bee7fdca…`) stops receiving updates, so testers need the new APK. Any native change needs another build; ask the user first.
-- **Not in the repo (described in 2f6519d's notes, 2026-12-21):** the `cancel_trip` RPC, migration `20261221000100_cancel_trip_reservations.sql`, its dashboard flow and the "Cobalt" web and email changes. They are not in any pushed commit (probably only on the user's computer). Ask the user to push them if they should be kept; they would need reconciling with Sea glass.
+- The 2026-12-21 `cancel_trip` described in commit 2f6519d was never pushed; migration `20261225000300` supersedes it. The "Cobalt" web and email changes from that note are also not in the repo.
 - Optional: admin cancel-trip flow (see above); a Playwright check of the passenger web build in CI.
 
 ## Decisions and deviations from the plan
@@ -142,6 +144,8 @@ intentional definer-RPC WARNs (each now also checks the caller's company) plus `
 - `lydwdeksznektmfqhvbs.supabase.co` was added to the "My Projects" cloud environment's allow-list on 2026-12-20.
 
 ## Log
+
+- 2026-12-25: Testing found that payment could be taken on a cancelled sailing. Fixed, with cancellation and refunds (owner: fix and deploy). Database tests, unit 71/71, Playwright 24/24, screenshots at 1280, 768, 375 and the app web export; a short design review (no new findings beyond the items listed in `.design/barkode-load-line`). Applied `20261225000300` to hosted and merged.
 
 - 2026-12-25: The owner made the repository **public** (until the project is ready): treat everything pushed as world-readable. Removed the stray local script `apps/web/drive.tmp.mjs` (it stays in history; it held only a local-stack test password).
 

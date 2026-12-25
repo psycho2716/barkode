@@ -89,6 +89,8 @@ export default function ReservationScreen() {
             <T bold size={17}>Boarding pass</T>
             <Status status={data.status} />
           </View>
+          {data.refunded_at ? <Notice tone="success">Refunded. The booth recorded that your money was given back.</Notice> : null}
+          {data.refund_due_at && !data.refunded_at ? <Notice>Refund due: {formatPeso(data.total_centavos)}. Claim it at the booth of the ferry company.</Notice> : null}
           {delayNote(data.trip) ? <Notice>{delayNote(data.trip)}. The time on your pass is the new one.</Notice> : null}
           <TicketCard
             tone="primary"

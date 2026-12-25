@@ -219,14 +219,14 @@ isOneToOne: false
                   ]
                 },"reservations": {
                   Row: {
-                    "account_id": string | null,"company_id": string,"created_at": string,"created_by": string | null,"expires_at": string | null,"id": string,"source": Database["public"]['Enums']["reservation_source"],"status": Database["public"]['Enums']["reservation_status"],"total_centavos": number,"trip_id": string,"updated_at": string
+                    "account_id": string | null,"company_id": string,"created_at": string,"created_by": string | null,"expires_at": string | null,"id": string,"refund_due_at": string | null,"refunded_at": string | null,"refunded_by": string | null,"source": Database["public"]['Enums']["reservation_source"],"status": Database["public"]['Enums']["reservation_status"],"total_centavos": number,"trip_id": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "account_id"?: string | null,"company_id": string,"created_at"?: string,"created_by"?: string | null,"expires_at"?: string | null,"id"?: string,"source": Database["public"]['Enums']["reservation_source"],"status"?: Database["public"]['Enums']["reservation_status"],"total_centavos"?: number,"trip_id": string,"updated_at"?: string
+                    "account_id"?: string | null,"company_id": string,"created_at"?: string,"created_by"?: string | null,"expires_at"?: string | null,"id"?: string,"refund_due_at"?: string | null,"refunded_at"?: string | null,"refunded_by"?: string | null,"source": Database["public"]['Enums']["reservation_source"],"status"?: Database["public"]['Enums']["reservation_status"],"total_centavos"?: number,"trip_id": string,"updated_at"?: string
                   }
                   Update: {
-                    "account_id"?: string | null,"company_id"?: string,"created_at"?: string,"created_by"?: string | null,"expires_at"?: string | null,"id"?: string,"source"?: Database["public"]['Enums']["reservation_source"],"status"?: Database["public"]['Enums']["reservation_status"],"total_centavos"?: number,"trip_id"?: string,"updated_at"?: string
+                    "account_id"?: string | null,"company_id"?: string,"created_at"?: string,"created_by"?: string | null,"expires_at"?: string | null,"id"?: string,"refund_due_at"?: string | null,"refunded_at"?: string | null,"refunded_by"?: string | null,"source"?: Database["public"]['Enums']["reservation_source"],"status"?: Database["public"]['Enums']["reservation_status"],"total_centavos"?: number,"trip_id"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -244,6 +244,12 @@ isOneToOne: false
     },{
       foreignKeyName: "reservations_created_by_fkey"
       columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "reservations_refunded_by_fkey"
+      columns: ["refunded_by"]
 isOneToOne: false
       referencedRelation: "profiles"
       referencedColumns: ["id"]
@@ -687,6 +693,9 @@ isOneToOne: false
 "cancel_reservation":
 { Args: { "p_reservation_id": string }; Returns: undefined
                            },
+"cancel_trip":
+{ Args: { "p_trip_id": string }; Returns: undefined
+                           },
 "company_name_available":
 { Args: { "p_name": string }; Returns: boolean
                            },
@@ -708,6 +717,9 @@ isOneToOne: false
 "mark_departed":
 { Args: { "p_trip_id": string }; Returns: undefined
                            },
+"mark_refunded":
+{ Args: { "p_reservation_id": string }; Returns: undefined
+                           },
 "quote_reservation":
 { Args: { "p_passengers": Json,"p_services"?: Json,"p_trip_id": string }; Returns: Json
                            },
@@ -716,6 +728,9 @@ isOneToOne: false
                            },
 "reservation_qr":
 { Args: { "p_reservation_id": string }; Returns: string
+                           },
+"restore_trip":
+{ Args: { "p_trip_id": string }; Returns: undefined
                            },
 "save_trip_schedule":
 { Args: { "p_days": (number)[],"p_id": string,"p_route_id": string,"p_time": string,"p_vessel_id": string }; Returns: number

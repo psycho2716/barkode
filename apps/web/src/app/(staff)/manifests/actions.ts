@@ -21,6 +21,14 @@ export async function markSailing(tripId: string, step: "departed" | "arrived" |
   return ok({ departed: "Marked departed.", arrived: "Marked arrived.", undo: "Back to boarding." }[step]);
 }
 
+export async function markRefunded(reservationId: string): Promise<ActionResult> {
+  await requireStaff();
+  const { error } = await (await createClient()).rpc("mark_refunded", { p_reservation_id: reservationId });
+  if (error) return fail(error);
+  refresh();
+  return ok("Refund recorded.");
+}
+
 export async function delaySailing(_p: ActionResult, form: FormData): Promise<ActionResult> {
   await requireStaff();
   const tripId = str(form, "trip_id");

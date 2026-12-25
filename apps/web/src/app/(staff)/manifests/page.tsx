@@ -1,7 +1,8 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import Link from "next/link";
-import { formatManila, manilaDate, manilaDayRange } from "@barkode/shared";
+import { formatManila, formatPeso, manilaDate, manilaDayRange } from "@barkode/shared";
 import { LoadLine } from "@/components/load-line";
+import { RefundButton } from "@/components/refund-button";
 import { SailingControls } from "@/components/sailing-controls";
 import { Button, Card, cn, Empty, focusRing, Input, PageHeader, StatusBadge, Table, Td, Th } from "@/components/ui";
 import { requireStaff } from "@/lib/auth";
@@ -33,12 +34,43 @@ export default async function ManifestsPage({ searchParams }: PageProps<"/manife
     // Delayed sailings stay listed however far they moved, so a wrong new time can be put right here.
     .or(`departs_at.lte.${new Date(now + 3 * 3600_000).toISOString()},original_departs_at.not.is.null`)
     .order("departs_at");
+  // Every refund still owed, whatever its sailing date.
+  const { data: owed } = await supabase
+    .from("reservations")
+    .select("id, total_centavos, trip:trips(departs_at, route:routes(origin:ports!routes_origin_port_id_fkey(name), destination:ports!routes_destination_port_id_fkey(name))), tickets(full_name, contact_number, status)")
+    .eq("company_id", companyId)
+    .not("refund_due_at", "is", null)
+    .is("refunded_at", null)
+    .order("refund_due_at");
   const times = (t: NonNullable<typeof trips>[number]) => ({ status: t.trip_status!, departs_at: t.departs_at!, original_departs_at: t.original_departs_at, departed_at: t.departed_at, arrived_at: t.arrived_at });
   // The view counts no-shows with the paid, the seat counts don't: so gauges only before departure.
   const gauge = (t: NonNullable<typeof trips>[number]) => (t.trip_status === "scheduled" || t.trip_status === "boarding") && t.capacity! > 0;
   return (
     <>
       <PageHeader title="Trip manifests" description="Every reserved, issued and boarded passenger per trip, from QR scans, app reservations and walk-ins." />
+      {!!owed?.length && (
+        <Card title="Refunds to give" description="Paid bookings on cancelled sailings. Hand the money back, then mark it here." className="mb-4">
+          <ul className="-my-4 divide-y divide-line">
+            {owed.map((r) => {
+              const riders = r.tickets.filter((k) => k.status !== "cancelled");
+              const mobile = riders.find((k) => k.contact_number)?.contact_number;
+              return (
+                <li key={r.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3">
+                  <div className="min-w-0 flex-1 basis-56">
+                    <p className="font-medium break-words text-ink">{riders.map((k) => k.full_name).join(", ")}</p>
+                    <p className="text-sm text-muted">
+                      {r.trip?.route?.origin?.name} → {r.trip?.route?.destination?.name}, {formatManila(r.trip!.departs_at)}
+                    </p>
+                    <p className="text-sm text-muted">Code <span className="font-mono">{r.id.slice(0, 8).toUpperCase()}</span>{mobile ? `, ${mobile}` : ""}</p>
+                  </div>
+                  <p className="rounded-xl border-l-2 border-dashed border-sand-edge bg-sand px-3 py-1 font-display text-2xl leading-none text-ink">{formatPeso(r.total_centavos)}</p>
+                  <RefundButton reservationId={r.id} amount={formatPeso(r.total_centavos)} />
+                </li>
+              );
+            })}
+          </ul>
+        </Card>
+      )}
       {!!atPier?.length && (
         <Card title="At the pier now" description="Say when a sailing is delayed, has left or has arrived." className="mb-4">
           <ul className="-my-4 divide-y divide-line">

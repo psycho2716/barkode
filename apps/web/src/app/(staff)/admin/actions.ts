@@ -238,9 +238,20 @@ export async function createTrip(_p: ActionResult, form: FormData): Promise<Acti
   return ok("Sailing added.");
 }
 
-export async function setTripStatus(tripId: string, status: "scheduled" | "boarding" | "cancelled"): Promise<void> {
-  await (await db()).from("trips").update({ status }).eq("id", tripId);
+async function changeSailing(fn: "cancel_trip" | "restore_trip", tripId: string): Promise<ActionResult> {
+  const { error } = await (await db()).rpc(fn, { p_trip_id: tripId });
+  if (error) return fail(error);
   revalidatePath("/admin/trips");
+  revalidatePath("/manifests", "layout");
+  return ok(fn === "cancel_trip" ? "Sailing cancelled." : "Sailing restored.");
+}
+
+export async function cancelSailing(tripId: string): Promise<ActionResult> {
+  return changeSailing("cancel_trip", tripId);
+}
+
+export async function restoreSailing(tripId: string): Promise<ActionResult> {
+  return changeSailing("restore_trip", tripId);
 }
 
 // ------------------------------------------------------------------ accounts

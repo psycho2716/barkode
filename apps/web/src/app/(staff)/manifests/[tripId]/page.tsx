@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { formatManila, formatPeso } from "@barkode/shared";
 import { SailingControls } from "@/components/sailing-controls";
@@ -54,6 +55,11 @@ export default async function ManifestPage({ params, searchParams }: PageProps<"
           </div>
         </div>
       </div>
+      {trip.status === "cancelled" && (
+        <p className="no-print rounded-2xl bg-warn-soft px-4 py-3 text-sm text-warn">
+          This sailing is cancelled. Paid bookings are under <Link href="/manifests" className="font-semibold underline">Refunds to give</Link>.
+        </p>
+      )}
       <SailingControls
         tripId={trip.id}
         name="this sailing"

@@ -65,6 +65,7 @@ Works on a desktop, tablet or phone. On a phone the menu is the button at the to
 - Refuses edited, cancelled, expired, already used and other companies' codes.
 
 ### Trip manifests (staff and admins)
+- **Refunds to give:** paid bookings on cancelled sailings, with names, mobile, code and amount; mark each once the money is handed back (barKode records it, it doesn't send money). Payment is refused on a cancelled sailing.
 - **At the pier now:** delay a sailing (new date and time), mark it departed (with an undo) or arrived. Paid passengers who haven't boarded become no-shows when it leaves. If nobody presses, the system closes it three hours after its time.
 - Trips by date, with reserved, issued, boarded and seat counts.
 - Per trip: every passenger and vehicle, with cancelled ones on request, and a printable version.
@@ -74,7 +75,7 @@ Works on a desktop, tablet or phone. On a phone the menu is the button at the to
 | Page | What you can do |
 | --- | --- |
 | Analytics | Last 30 days: passengers, revenue, load factor, share booked in the app, daily revenue, passengers per route, discount mix, trips with passengers |
-| Schedules | Keep a weekly timetable (route, vessel, time, days of the week): sailings are created about two months ahead. Change or remove a departure (sailings with passengers stay as booked). Browse a week day by day; add a one-time sailing; cancel or restore a day; open a manifest; delete an unused one-time sailing |
+| Schedules | Keep a weekly timetable (route, vessel, time, days of the week): sailings are created about two months ahead. Change or remove a departure (sailings with passengers stay as booked). Browse a week day by day; add a one-time sailing; cancel a day (unpaid reservations are cancelled, paid ones listed for refund) or restore it; open a manifest; delete an unused one-time sailing |
 | Routes & fares | Add ports and routes; set fares per class; add and edit vehicle and cargo rates; activate or deactivate a route; delete a route or rate that was never used |
 | Vessels & classes | Add vessels and accommodation classes; set seats per class; take a vessel out of service; delete unused vessels and classes |
 | Discounts | Rename each fare type and set its percent |

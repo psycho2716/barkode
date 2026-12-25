@@ -18,7 +18,7 @@ export default function MyTrips() {
     must(
       await supabase
         .from("reservations")
-        .select("id, status, total_centavos, created_at, expires_at, trip:trips(departs_at, original_departs_at, route_id, status, vessel:vessels(name), route:routes(duration_min, origin:ports!routes_origin_port_id_fkey(name), destination:ports!routes_destination_port_id_fkey(name))), tickets(count)")
+        .select("id, status, total_centavos, created_at, expires_at, refunded_at, trip:trips(departs_at, original_departs_at, route_id, status, vessel:vessels(name), route:routes(duration_min, origin:ports!routes_origin_port_id_fkey(name), destination:ports!routes_destination_port_id_fkey(name))), tickets(count)")
         .eq("account_id", session!.user.id)
         .order("created_at", { ascending: false })
         .limit(100),
@@ -29,7 +29,8 @@ export default function MyTrips() {
 
   if (loading && !data) return <Loading />;
   const upcoming = (data ?? [])
-    .filter((r) => ["reserved", "issued"].includes(r.status) && r.trip && new Date(r.trip.departs_at).getTime() > now - 6 * 3600_000)
+    // A booking the company cancelled stays in view, so the passenger finds out.
+    .filter((r) => (["reserved", "issued"].includes(r.status) || (r.status === "cancelled" && r.trip?.status === "cancelled")) && r.trip && new Date(r.trip.departs_at).getTime() > now - 6 * 3600_000)
     .sort((a, b) => new Date(a.trip!.departs_at).getTime() - new Date(b.trip!.departs_at).getTime());
   const past = (data ?? []).filter((r) => !upcoming.includes(r));
   const [next, ...later] = upcoming;

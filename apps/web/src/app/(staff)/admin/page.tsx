@@ -45,7 +45,8 @@ export default async function AnalyticsPage() {
     supabase.from("analytics_discounts").select("*").gte("trip_date", startDate).lte("trip_date", today),
   ]);
 
-  const sailed = (trips ?? []).filter((t) => t.capacity && t.capacity > 0);
+  // A cancelled sailing carried nobody.
+  const sailed = (trips ?? []).filter((t) => t.capacity && t.capacity > 0 && t.trip_status !== "cancelled");
   const passengers = sailed.reduce((n, t) => n + (t.paid_passengers ?? 0), 0);
   const revenue = (daily ?? []).reduce((n, d) => n + (d.revenue ?? 0), 0);
   const appPassengers = (daily ?? []).filter((d) => d.source === "app").reduce((n, d) => n + (d.passengers ?? 0), 0);
@@ -68,7 +69,7 @@ export default async function AnalyticsPage() {
   for (const d of discounts ?? []) byDiscount.set(d.discount_name ?? "?", (byDiscount.get(d.discount_name ?? "?") ?? 0) + (d.tickets ?? 0));
   const discountRows = [...byDiscount.entries()].map(([name, value]) => ({ name, value })).sort((a, b) => b.value - a.value);
 
-  const busy = (trips ?? []).filter((t) => (t.paid_passengers ?? 0) + (t.reserved_passengers ?? 0) > 0).slice(0, 50);
+  const busy = (trips ?? []).filter((t) => t.trip_status !== "cancelled" && (t.paid_passengers ?? 0) + (t.reserved_passengers ?? 0) > 0).slice(0, 50);
 
   const tiles = [
     { label: "Passengers carried", value: passengers.toLocaleString("en-PH") },

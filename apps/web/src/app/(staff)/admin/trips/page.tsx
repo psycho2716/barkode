@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { daysLabel, formatManila, manilaDate, manilaDayRange, WEEKDAYS } from "@barkode/shared";
 import { ActionForm } from "@/components/action-form";
-import { ConfirmButton } from "@/components/confirm-button";
+import { CancelControls } from "@/components/cancel-controls";
 import { DeleteButton } from "@/components/delete-button";
 import { Disclosure } from "@/components/disclosure";
 import { LoadLine } from "@/components/load-line";
@@ -9,7 +9,7 @@ import { SailingNotes } from "@/components/sailing-notes";
 import { Button, cn, Empty, Field, focusRing, Input, PageHeader, Select, StatusBadge } from "@/components/ui";
 import { requireAdmin } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { createTrip, removeSchedule, saveSchedule, setTripStatus } from "../actions";
+import { createTrip, removeSchedule, saveSchedule } from "../actions";
 import { deleteTrip } from "../delete-actions";
 
 export const metadata = { title: "Schedules · barKode" };
@@ -95,6 +95,13 @@ export default async function TripsPage({ searchParams }: PageProps<"/admin/trip
       .eq("company_id", companyId)
       .order("departs_time"),
   ]);
+  const { data: bookings } = await supabase
+    .from("reservations")
+    .select("trip_id, status, refund_due_at, refunded_at")
+    .eq("company_id", companyId)
+    .in("trip_id", (trips ?? []).map((t) => t.id))
+    .in("status", ["reserved", "issued"]);
+  const refunds = (tripId: string) => (bookings ?? []).filter((b) => b.trip_id === tripId && b.refund_due_at && !b.refunded_at).length;
   const seatTotals = new Map<string, { capacity: number; left: number }>();
   for (const s of seats ?? []) {
     const t = seatTotals.get(s.trip_id!) ?? { capacity: 0, left: 0 };
@@ -219,6 +226,7 @@ export default async function TripsPage({ searchParams }: PageProps<"/admin/trip
                   <div className="min-w-0 sm:flex-1 sm:basis-48">
                     <p className="text-sm font-medium text-ink">{route}</p>
                     <SailingNotes trip={t} />
+                    {refunds(t.id) > 0 && <Link href="/manifests" className="block text-sm font-semibold text-warn underline underline-offset-4">{refunds(t.id)} refund{refunds(t.id) === 1 ? "" : "s"} to give</Link>}
                     <p className="text-sm text-muted">{t.vessel?.name}{s ? <span className="tnum">, {s.left} of {s.capacity} seats left</span> : null}</p>
                     {s && s.capacity > 0 && t.status !== "cancelled" && <LoadLine taken={s.capacity - s.left} capacity={s.capacity} className="mt-1.5 w-full max-w-56" />}
                   </div>
@@ -227,15 +235,13 @@ export default async function TripsPage({ searchParams }: PageProps<"/admin/trip
                     <Link href={`/manifests/${t.id}`} className={cn("inline-flex min-h-11 items-center rounded-md px-2 text-sm font-medium text-brand-ink underline-offset-4 hover:underline sm:min-h-9", focusRing)}>
                       Manifest<span className="sr-only"> for {time} {route}</span>
                     </Link>
-                    {(t.status === "scheduled" || t.status === "boarding") && (
-                      <form action={setTripStatus.bind(null, t.id, "cancelled")}>
-                        <ConfirmButton variant="ghost" className="min-h-11 px-2 sm:min-h-9" confirmLabel="Confirm cancel?">Cancel trip</ConfirmButton>
-                      </form>
-                    )}
-                    {t.status === "cancelled" && (
-                      <form action={setTripStatus.bind(null, t.id, "scheduled")}>
-                        <Button variant="ghost" className="min-h-11 px-2 sm:min-h-9">Restore</Button>
-                      </form>
+                    {["scheduled", "boarding", "cancelled"].includes(t.status) && (
+                      <CancelControls
+                        tripId={t.id}
+                        cancelled={t.status === "cancelled"}
+                        paid={(bookings ?? []).filter((b) => b.trip_id === t.id && b.status === "issued").length}
+                        unpaid={(bookings ?? []).filter((b) => b.trip_id === t.id && b.status === "reserved").length}
+                      />
                     )}
                     {!t.schedule_id && (
                       <DeleteButton compact action={deleteTrip.bind(null, t.id)} name={`the ${time} ${route} trip`} consequence="It disappears from the schedule. Trips with reservations or tickets can't be deleted." />
