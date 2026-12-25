@@ -2,6 +2,7 @@ import {
   IBMPlexSans_400Regular,
   IBMPlexSans_500Medium,
   IBMPlexSans_600SemiBold,
+  IBMPlexSans_700Bold,
   useFonts,
 } from "@expo-google-fonts/ibm-plex-sans";
 import { Stack } from "expo-router";
@@ -16,7 +17,7 @@ export const ErrorBoundary = ErrorScreen;
 
 function RootStack() {
   const { session, loading } = useAuth();
-  const [fontsLoaded, fontError] = useFonts({ IBMPlexSans_400Regular, IBMPlexSans_500Medium, IBMPlexSans_600SemiBold });
+  const [fontsLoaded, fontError] = useFonts({ IBMPlexSans_400Regular, IBMPlexSans_500Medium, IBMPlexSans_600SemiBold, IBMPlexSans_700Bold });
   const c = useColors();
   // Fall back to the system font if the bundled fonts fail to load rather than blocking the app.
   if (loading || (!fontsLoaded && !fontError)) return <Loading />;

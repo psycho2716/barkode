@@ -1,5 +1,6 @@
 /**
- * barKode "Sea glass" palette, the same tokens as the dashboard (apps/web/src/app/globals.css, DESIGN.md).
+ * barKode passenger palette. Each colour comes from the crossing and has one job (DESIGN.md):
+ * sea = act, starboard green = room to board, lifebuoy orange = hurry, port-light red = full or closed.
  * Keep key names stable: screens use them directly.
  */
 const light = {
@@ -23,8 +24,10 @@ const light = {
   dangerSoft: "#fdecea",
   success: "#137a4b",
   successSoft: "#e6f6ee",
-  warning: "#8a5300",
-  warningSoft: "#fdf3e1",
+  warning: "#9a4a05",
+  warningSoft: "#fff0e4",
+  /** Lifebuoy orange: a sailing past its load mark. A graphic colour, never text. */
+  buoy: "#e2620e",
 };
 
 export type Colors = typeof light;
@@ -38,4 +41,5 @@ export const fonts = {
   regular: "IBMPlexSans_400Regular",
   medium: "IBMPlexSans_500Medium",
   semibold: "IBMPlexSans_600SemiBold",
+  bold: "IBMPlexSans_700Bold",
 } as const;

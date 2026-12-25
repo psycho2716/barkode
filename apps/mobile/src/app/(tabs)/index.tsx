@@ -3,10 +3,12 @@ import { useMemo, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { formatManila, formatPeso, isOpenForReservation, manilaDate } from "@barkode/shared";
 import { placeNames } from "@barkode/shared/places";
-import { Button, Card, Empty, Loading, Notice, Pill, Screen, Status, T } from "@/components/ui";
-import { Icon, TicketCard } from "@/components/ticket";
+import { Button, Card, Empty, Loading, Notice, Screen, T } from "@/components/ui";
+import { formatDuration, Icon, shortPort } from "@/components/ticket";
+import { LoadLine } from "@/components/load-line";
 import { must, useNow, useQuery, useRealtime } from "@/lib/hooks";
 import { usePlace } from "@/lib/location";
+import { bookingNote, clockParts } from "@/lib/sailing";
 import { supabase } from "@/lib/supabase";
 import { fonts, useColors } from "@/lib/theme";
 
@@ -16,7 +18,7 @@ async function loadSchedule() {
   const [routes, trips, seats, fares, services, classes, branches] = await Promise.all([
     supabase.from("routes").select("id, origin_port_id, destination_port_id, duration_min, origin:ports!routes_origin_port_id_fkey(name), destination:ports!routes_destination_port_id_fkey(name)").eq("active", true),
     supabase.from("trips").select("id, route_id, company_id, departs_at, status, company:companies(name), vessel:vessels(name)").in("status", ["scheduled", "boarding"]).gt("departs_at", now.toISOString()).lt("departs_at", until).order("departs_at"),
-    supabase.from("trip_availability").select("trip_id, class_id, seats_left").gt("departs_at", now.toISOString()).lt("departs_at", until),
+    supabase.from("trip_availability").select("trip_id, class_id, seats_left, capacity, taken").gt("departs_at", now.toISOString()).lt("departs_at", until),
     supabase.from("fares").select("route_id, class_id, price_centavos"),
     supabase.from("service_rates").select("id, route_id, name, price_centavos").eq("active", true).order("price_centavos"),
     supabase.from("accommodation_classes").select("id, name, sort_order").order("sort_order"),
@@ -115,35 +117,40 @@ export default function Schedule() {
       >
         <T muted size={12}>{which === "from" ? "From" : "To"}</T>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-          <Text style={{ fontFamily: fonts.semibold, fontSize: 20, color: id ? c.text : c.muted }}>{id ? ports.get(id) : which === "from" ? "Any port" : "Anywhere"}</Text>
+          <Text style={{ fontFamily: fonts.semibold, fontSize: 18, color: id ? c.text : c.muted }}>{id ? ports.get(id) : which === "from" ? "Any port" : "Anywhere"}</Text>
           <Icon name="down" size={16} color={c.muted} />
         </View>
       </Pressable>
     );
   };
 
+  const today = manilaDate(new Date(now));
+  const tomorrow = manilaDate(new Date(now + 86_400_000));
+  const dayName = (day: string) => {
+    const date = formatManila(`${day}T04:00:00Z`, "weekday");
+    return day === today ? `Today, ${date}` : day === tomorrow ? `Tomorrow, ${date}` : date;
+  };
+  const where = location.status === "detecting" ? "Finding your location…" : placeName ? `${placeName.municipality}, ${placeName.province}` : "Choose your location";
+
   return (
     <Screen noHeader refreshing={loading} onRefresh={refresh}>
-      <View style={{ gap: 2, marginTop: 4 }}>
-        <T muted size={14}>Live seats and fares</T>
-        <Text accessibilityRole="header" style={{ fontFamily: fonts.semibold, fontSize: 24, color: c.text, letterSpacing: -0.3 }}>Book a ferry</Text>
+      <View style={{ marginTop: 4 }}>
+        <Text accessibilityRole="header" style={{ fontFamily: fonts.bold, fontSize: 28, lineHeight: 34, color: c.text, letterSpacing: -0.5 }}>Book a ferry</Text>
+        <Pressable
+          onPress={() => router.push("/location")}
+          accessibilityRole="button"
+          accessibilityLabel={`Location: ${placeName ? `${placeName.municipality}, ${placeName.province}` : "not set"}. Change.`}
+          style={{ minHeight: 48, flexDirection: "row", alignItems: "center", gap: 6 }}
+        >
+          <Text style={{ fontFamily: fonts.semibold, fontSize: 17, color: c.link, flexShrink: 1 }}>{where}</Text>
+          <Icon name="down" size={18} color={c.link} />
+        </Pressable>
       </View>
-      <Pressable
-        onPress={() => router.push("/location")}
-        accessibilityRole="button"
-        accessibilityLabel={`Location: ${placeName ? `${placeName.municipality}, ${placeName.province}` : "not set"}. Change.`}
-        style={{ minHeight: 44, flexDirection: "row", alignItems: "center", gap: 6 }}
-      >
-        <T bold color={c.link}>
-          {location.status === "detecting" ? "Finding your location…" : placeName ? `${placeName.municipality}, ${placeName.province}` : "Choose your location"}
-        </T>
-        <Icon name="down" size={16} color={c.link} />
-      </Pressable>
       {!placeName && location.problem ? <Notice>{location.problem}</Notice> : null}
       {params.from ? <Notice tone="success">Book again: pick a new trip and your travelers will be filled in.</Notice> : null}
       {error ? <Notice tone="danger">{error}</Notice> : null}
 
-      <Card style={{ paddingVertical: 4, gap: 0, borderRadius: 16 }}>
+      <Card style={{ paddingVertical: 0, gap: 0, borderRadius: 14, borderColor: c.borderStrong }}>
         {field("from")}
         {open === "from" ? portList("from") : null}
         <View style={{ height: 1, backgroundColor: c.border, marginRight: 56 }} />
@@ -151,7 +158,7 @@ export default function Schedule() {
           onPress={() => set({ from: to, to: from })}
           accessibilityRole="button"
           accessibilityLabel="Swap from and to"
-          style={({ pressed }) => ({ position: "absolute", right: 14, top: 44, width: 44, height: 44, borderRadius: 22, backgroundColor: pressed ? c.link : c.primary, alignItems: "center", justifyContent: "center", zIndex: 2 })}
+          style={({ pressed }) => ({ position: "absolute", right: 14, top: 38, width: 48, height: 48, borderRadius: 24, backgroundColor: pressed ? c.link : c.primary, alignItems: "center", justifyContent: "center", zIndex: 2 })}
         >
           <Icon name="swap" size={20} color={c.primaryText} />
         </Pressable>
@@ -188,33 +195,53 @@ export default function Schedule() {
         </Card>
       ) : null}
       {grouped.map(([day, trips]) => (
-        <View key={day} style={{ gap: 10 }}>
-          <T bold size={16}>{formatManila(`${day}T04:00:00Z`, "weekday")}</T>
-          {trips.map((t) => {
-            const r = routeById.get(t.route_id);
-            const branch = local.branchFor(t.company_id, t.route_id);
-            const order = (classId: string | null) => data!.classes.findIndex((x) => x.id === classId);
-            const seats = data!.seats.filter((x) => x.trip_id === t.id).sort((a, b) => order(a.class_id) - order(b.class_id));
-            const total = seats.reduce((n, x) => n + (x.seats_left ?? 0), 0);
-            const prices = data!.fares.filter((f) => f.route_id === t.route_id).map((f) => f.price_centavos);
-            return (
-              <TicketCard
-                key={t.id}
-                from={r?.origin?.name}
-                to={r?.destination?.name}
-                departsAt={t.departs_at}
-                durationMin={r?.duration_min}
-                topRight={total === 0 ? <Pill text="Full" tone="danger" /> : t.status === "boarding" ? <Status status="boarding" /> : undefined}
-                details={[
-                  { label: branch?.name ?? "Ferry line", value: t.company?.name ?? "—" },
-                  { label: "Seats left", value: <T bold size={14} color={total === 0 ? c.danger : total < 20 ? c.warning : c.text}>{String(total)}</T> },
-                  { label: "From", value: prices.length ? formatPeso(Math.min(...prices)) : "—" },
-                ]}
-                onPress={() => router.push({ pathname: "/trip/[id]", params: { id: t.id, ...(params.from ? { from: params.from } : {}) } })}
-                accessibilityLabel={`${r?.origin?.name} to ${r?.destination?.name}, ${formatManila(t.departs_at)}, ${t.company?.name}, ${total} seats left. Reserve.`}
-              />
-            );
-          })}
+        <View key={day} style={{ marginHorizontal: -16 }}>
+          <Text accessibilityRole="header" style={{ fontFamily: fonts.bold, fontSize: 17, color: c.text, paddingHorizontal: 16, paddingVertical: 8 }}>{dayName(day)}</Text>
+          <View style={{ backgroundColor: c.card, borderTopWidth: 1, borderBottomWidth: 1, borderColor: c.borderStrong }}>
+            {trips.map((t, i) => {
+              const r = routeById.get(t.route_id);
+              const branch = local.branchFor(t.company_id, t.route_id);
+              const seats = data!.seats.filter((x) => x.trip_id === t.id);
+              const left = seats.reduce((n, x) => n + (x.seats_left ?? 0), 0);
+              const capacity = seats.reduce((n, x) => n + (x.capacity ?? 0), 0);
+              const prices = data!.fares.filter((f) => f.route_id === t.route_id).map((f) => f.price_centavos);
+              const clock = clockParts(t.departs_at);
+              const note = bookingNote(t.departs_at, now);
+              return (
+                <Pressable
+                  key={t.id}
+                  onPress={() => router.push({ pathname: "/trip/[id]", params: { id: t.id, ...(params.from ? { from: params.from } : {}) } })}
+                  accessibilityRole="button"
+                  // The Android tester journey finds a sailing by the end of this sentence.
+                  accessibilityLabel={`${r?.origin?.name} to ${r?.destination?.name}, ${formatManila(t.departs_at)}, ${t.company?.name}, ${note.text}, ${left} seats left. Reserve.`}
+                  android_ripple={{ color: c.cardAlt }}
+                  style={({ pressed }) => ({ padding: 16, gap: 10, borderTopWidth: i ? 1 : 0, borderColor: c.borderStrong, backgroundColor: pressed ? c.cardAlt : c.card })}
+                >
+                  <View style={{ flexDirection: "row", gap: 14 }}>
+                    <View style={{ minWidth: 76 }}>
+                      <Text style={{ fontFamily: fonts.bold, fontSize: 28, lineHeight: 32, color: c.text, fontVariant: ["tabular-nums"], letterSpacing: -0.5 }}>{clock.time}</Text>
+                      <Text style={{ fontFamily: fonts.semibold, fontSize: 15, color: c.text2 }}>{clock.half}</Text>
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <Text style={{ fontFamily: fonts.bold, fontSize: 19, lineHeight: 24, color: c.text }}>{shortPort(r?.origin?.name)} to {shortPort(r?.destination?.name)}</Text>
+                      <Text style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 21, color: c.text2 }}>{t.company?.name}</Text>
+                      <Text style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 21, color: c.muted }}>
+                        {[branch?.name, r?.duration_min ? formatDuration(r.duration_min * 60_000) : null, t.status === "boarding" ? "boarding now" : null].filter(Boolean).join(", ")}
+                      </Text>
+                    </View>
+                    <View style={{ alignItems: "flex-end" }}>
+                      <Text style={{ fontFamily: fonts.bold, fontSize: 20, color: c.text, fontVariant: ["tabular-nums"] }}>{prices.length ? formatPeso(Math.min(...prices)).replace(".00", "") : "—"}</Text>
+                      <Text style={{ fontFamily: fonts.regular, fontSize: 13, color: c.muted }}>from</Text>
+                    </View>
+                  </View>
+                  <LoadLine taken={capacity - left} capacity={capacity} note={note.urgent ? undefined : note.text} />
+                  {note.urgent ? (
+                    <Text style={{ fontFamily: fonts.semibold, fontSize: 15, color: c.warning, backgroundColor: c.warningSoft, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 8 }}>{note.text}</Text>
+                  ) : null}
+                </Pressable>
+              );
+            })}
+          </View>
         </View>
       ))}
     </Screen>

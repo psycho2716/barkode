@@ -1,8 +1,11 @@
 import { Link, router, Stack, useLocalSearchParams } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
-import { View } from "react-native";
+import { Text, View } from "react-native";
 import { formatManila, formatPeso, isOpenForReservation, MAX_PASSENGERS_PER_RESERVATION } from "@barkode/shared";
-import { Button, Card, Checkbox, Choice, Field, Loading, Notice, Pill, Screen, T } from "@/components/ui";
+import { Button, Card, Checkbox, Choice, Field, Loading, Notice, Screen, T } from "@/components/ui";
+import { LoadLine } from "@/components/load-line";
+import { formatDuration, shortPort } from "@/components/ticket";
+import { bookingNote, clockParts } from "@/lib/sailing";
 import { useAuth } from "@/lib/auth";
 import { must, useNow, useQuery, useRealtime } from "@/lib/hooks";
 import { errorText, supabase } from "@/lib/supabase";
@@ -18,10 +21,10 @@ interface ServiceLine { serviceRateId: string; quantity: string; plate: string; 
 function useReserveData(id: string, from: string | undefined) {
   return useQuery(async () => {
     const trip = must(
-      await supabase.from("trips").select("id, route_id, company_id, departs_at, status, company:companies(name), vessel:vessels(name), route:routes(origin:ports!routes_origin_port_id_fkey(name), destination:ports!routes_destination_port_id_fkey(name))").eq("id", id).single(),
+      await supabase.from("trips").select("id, route_id, company_id, departs_at, status, company:companies(name), vessel:vessels(name), route:routes(origin:ports!routes_origin_port_id_fkey(name), destination:ports!routes_destination_port_id_fkey(name), duration_min)").eq("id", id).single(),
     );
     const [seats, fares, travelers, services, classes, discounts, previous] = await Promise.all([
-      supabase.from("trip_availability").select("class_id, seats_left").eq("trip_id", id),
+      supabase.from("trip_availability").select("class_id, seats_left, capacity").eq("trip_id", id),
       supabase.from("fares").select("class_id, price_centavos").eq("route_id", trip.route_id),
       supabase.from("travelers").select("*").order("is_account_holder", { ascending: false }).order("created_at"),
       supabase.from("service_rates").select("id, name, price_centavos, needs_plate_number, needs_driver, free_passengers").eq("route_id", trip.route_id).eq("active", true).order("price_centavos"),
@@ -122,19 +125,47 @@ function ReserveForm({ id, data, loading, refresh, suspended }: { id: string; da
 
   const { trip } = data;
   const open = isOpenForReservation(trip, now);
+  const left = data.seats.reduce((n, x) => n + (x.seats_left ?? 0), 0);
+  const capacity = data.seats.reduce((n, x) => n + (x.capacity ?? 0), 0);
+  const clock = clockParts(trip.departs_at);
+  const note = bookingNote(trip.departs_at, now);
+  const people = `${passengers.length} passenger${passengers.length === 1 ? "" : "s"}`;
 
   return (
-    <Screen refreshing={loading} onRefresh={refresh}>
-      <Stack.Screen options={{ title: `Reserve · ${formatManila(trip.departs_at, "time")}` }} />
-      <Card>
-        <T bold size={18}>{trip.route?.origin?.name} → {trip.route?.destination?.name}</T>
-        <T>{formatManila(trip.departs_at)} · {trip.vessel?.name}</T>
-        <T muted size={13}>Operated by {trip.company?.name}</T>
+    <Screen
+      refreshing={loading}
+      onRefresh={refresh}
+      // The total and the one action stay in reach however long the form gets.
+      footer={
+        <>
+          {quoteError ? <Notice tone="danger">{quoteError}</Notice> : null}
+          {missingDriver ? <T size={15} color={c.warning}>Choose who drives each vehicle.</T> : null}
+          <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "flex-end", gap: 12 }}>
+            <T size={15} muted>{passengers.length ? people : "Select who is travelling"}</T>
+            <Text style={{ fontFamily: fonts.bold, fontSize: 26, color: c.text, fontVariant: ["tabular-nums"] }}>{shownQuote ? formatPeso(shownQuote.total) : "₱0.00"}</Text>
+          </View>
+          <Button title="Reserve" onPress={reserve} busy={busy} disabled={!open || !passengers.length || !shownQuote || suspended || missingDriver} />
+          <T size={13} muted style={{ textAlign: "center" }}>Pay at the booth when you show your QR code.</T>
+        </>
+      }
+    >
+      <Stack.Screen options={{ title: "Reserve" }} />
+      <View style={{ gap: 12, marginHorizontal: -16, marginTop: -16, padding: 16, backgroundColor: c.card, borderBottomWidth: 1, borderColor: c.borderStrong }}>
+        <View style={{ flexDirection: "row", alignItems: "flex-end", gap: 8 }}>
+          <Text style={{ fontFamily: fonts.bold, fontSize: 44, lineHeight: 48, color: c.text, fontVariant: ["tabular-nums"], letterSpacing: -1 }}>{clock.time}</Text>
+          <Text style={{ fontFamily: fonts.semibold, fontSize: 18, color: c.text2, paddingBottom: 6 }}>{clock.half}</Text>
+        </View>
+        <View>
+          <Text accessibilityRole="header" style={{ fontFamily: fonts.bold, fontSize: 22, lineHeight: 28, color: c.text }}>{shortPort(trip.route?.origin?.name)} to {shortPort(trip.route?.destination?.name)}</Text>
+          <T color={c.text2}>{formatManila(trip.departs_at, "weekday")}{trip.route?.duration_min ? `, ${formatDuration(trip.route.duration_min * 60_000)} crossing` : ""}</T>
+          <T color={c.muted}>{trip.vessel?.name}, {trip.company?.name}</T>
+        </View>
+        <LoadLine taken={capacity - left} capacity={capacity} height={28} note={open ? note.text : undefined} />
         {!open ? <Notice>Reservations for this trip are closed. Walk-ins may still be possible at the booth.</Notice> : null}
-      </Card>
+      </View>
       {suspended ? <Notice tone="danger">Your account is suspended from reserving. Ask the ferry office to review it.</Notice> : null}
 
-      <T bold size={18}>Who is travelling?</T>
+      <Text accessibilityRole="header" style={{ fontFamily: fonts.bold, fontSize: 20, color: c.text, marginTop: 8 }}>Who is travelling?</Text>
       {data.services.some((s) => s.free_passengers > 0) ? <T muted size={13}>Bringing a vehicle? Its driver rides free, and any other free place goes to the next traveler you selected.</T> : null}
       {data.travelers.length === 0 ? (
         <Card>
@@ -171,7 +202,7 @@ function ReserveForm({ id, data, loading, refresh, suspended }: { id: string; da
 
       {data.services.length > 0 ? (
         <>
-          <T bold size={18}>Vehicles and cargo</T>
+          <Text accessibilityRole="header" style={{ fontFamily: fonts.bold, fontSize: 20, color: c.text, marginTop: 8 }}>Bringing a vehicle or cargo?</Text>
           {services.map((s, i) => {
             const rate = data.services.find((r) => r.id === s.serviceRateId);
             return (
@@ -196,16 +227,6 @@ function ReserveForm({ id, data, loading, refresh, suspended }: { id: string; da
         </>
       ) : null}
 
-      {quoteError ? <Notice tone="danger">{quoteError}</Notice> : null}
-      <Card>
-        <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
-          <T bold size={18}>Total</T>
-          <T bold size={18}>{shownQuote ? formatPeso(shownQuote.total) : "—"}</T>
-        </View>
-        <T muted size={13}>Pay at the booth when you show your QR code. Unpaid reservations expire 30 minutes before departure.</T>
-        <Pill text={`${passengers.length} passenger${passengers.length === 1 ? "" : "s"}`} />
-      </Card>
-      <Button title="Reserve" onPress={reserve} busy={busy} disabled={!open || !passengers.length || !shownQuote || suspended || missingDriver} />
     </Screen>
   );
 }

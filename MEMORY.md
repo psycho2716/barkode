@@ -12,6 +12,8 @@ Read this at the start of every session. Update it in the same commit as any cha
 
 ## Next session: start here
 
+- **App redesign (2026-12-25, branch `claude/app-redesign`, not merged, not published):** Book and Reserve restyled (the "load line"; see `DESIGN.md`), checked in the web export only, not on a phone. Waiting for the owner's OK on those two screens and a pick among three logo options before restyling the rest. A new logo changes the icon and splash, so it needs a new APK. EAS free minutes are used up until 2027-01-01. Pull request 5 (booking fix) is already merged into `main`, so the next app publish from `main` includes it.
+
 - **Booking-time fix is half live** (2026-12-24): the database part is on hosted; the app update is **not published** (EAS free minutes used up until 2027-01-01). Publish from `2f72ee8` (booking fix without the unchecked password-button change), then merge pull request 5.
 - **Location on the owner's phone without Google services:** APK `84361f5f` plus updates use Android's own location and the app's town boundaries. It passed on the emulator; ask the owner what "Use my location" shows.
 - **Password reset on the web** ("invalid or has expired"): fixed; merged to `main` with pull request 1 (2026-12-23). Check that Vercel's production deployment of the merge went through (its free daily build limit was being hit). Emails requested from the dashboard must still be opened in the same browser; links sent from the app work anywhere.
