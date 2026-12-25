@@ -20,6 +20,8 @@ export default async function ManifestsPage({ searchParams }: PageProps<"/manife
     .gte("departs_at", from)
     .lt("departs_at", to)
     .order("departs_at");
+  // The view counts no-shows with the paid, the seat counts don't: so gauges only before departure.
+  const gauge = (t: NonNullable<typeof trips>[number]) => (t.trip_status === "scheduled" || t.trip_status === "boarding") && t.capacity! > 0;
   return (
     <>
       <PageHeader title="Trip manifests" description="Every reserved, issued and boarded passenger per trip, from QR scans, app reservations and walk-ins." />
@@ -56,7 +58,7 @@ export default async function ManifestsPage({ searchParams }: PageProps<"/manife
                     <span className="tnum mt-1 block text-xs text-ink-2">
                       {t.reserved_passengers} reserved, {t.paid_passengers} issued, {t.boarded_passengers} boarded of {t.capacity} seats
                     </span>
-                    {t.capacity! > 0 && <LoadLine taken={t.reserved_passengers! + t.paid_passengers!} capacity={t.capacity!} className="mt-1.5 w-full max-w-56" />}
+                    {gauge(t) && <LoadLine taken={t.reserved_passengers! + t.paid_passengers!} capacity={t.capacity!} className="mt-1.5 w-full max-w-56" />}
                   </span>
                   <StatusBadge status={t.trip_status!} />
                 </Link>
@@ -79,7 +81,7 @@ export default async function ManifestsPage({ searchParams }: PageProps<"/manife
                   <Td className="text-right tnum">{t.boarded_passengers}</Td>
                   <Td className="text-right tnum">
                     {t.capacity}
-                    {t.capacity! > 0 && <LoadLine taken={t.reserved_passengers! + t.paid_passengers!} capacity={t.capacity!} className="mt-1 ml-auto w-24" />}
+                    {gauge(t) && <LoadLine taken={t.reserved_passengers! + t.paid_passengers!} capacity={t.capacity!} className="mt-1 ml-auto w-24" />}
                   </Td>
                   <Td><StatusBadge status={t.trip_status!} /></Td>
                   <Td className="text-right"><Link className="font-medium text-brand-ink underline-offset-4 hover:underline" href={`/manifests/${t.trip_id}`}>Open<span className="sr-only"> manifest for {formatManila(t.departs_at!, "time")} {t.route_name}</span></Link></Td>

@@ -121,16 +121,15 @@ export function Scanner() {
       </Card>
 
       {result && (
-        <div ref={resultBox} className={cn("scroll-mt-4 rounded-2xl border border-l-4 border-line bg-surface p-4", tone === "ok" && "border-l-ok bg-ok-soft", tone === "bad" && "border-l-bad bg-bad-soft")}>
+        <div ref={resultBox} className={cn("scroll-mt-4 rounded-2xl border border-l-4 border-line p-4", tone === "ok" && "border-l-ok bg-ok-soft", tone === "bad" && "border-l-bad bg-bad-soft")}>
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="min-w-0" role="status">
               <p className="text-lg font-semibold">{result.message}</p>
               {scan?.trip && <p className="mt-1 text-sm text-ink-2">{scan.trip}</p>}
               {result.reservation && (
                 <p className="mt-1 text-sm text-ink-2">
-                  Reservation <span className="mr-2 font-mono">{result.reservation.id.slice(0, 8)}</span> <StatusBadge status={result.reservation.status} />{" "}
-                  <span className="ml-2" />
-                  {result.reservation.source === "app" ? "App reservation" : "Walk-in"}
+                  Reservation <span className="mr-2 font-mono">{result.reservation.id.slice(0, 8)}</span> <StatusBadge status={result.reservation.status} />
+                  <span className="ml-2">{result.reservation.source === "app" ? "App reservation" : "Walk-in"}</span>
                 </p>
               )}
               {result.reservation && !result.reservation.payload_total_matches && !result.tickets?.some((t) => t.discount_rejected || t.edited) && (
