@@ -57,7 +57,7 @@ export default async function ManifestsPage({ searchParams }: PageProps<"/manife
                     <SailingNotes trip={t} now={now} />
                   </div>
                   <StatusBadge status={t.status} />
-                  <SailingControls tripId={t.id} name={`the ${time} ${route} sailing`} status={t.status} departsAt={t.departs_at} notBoarded={t.tickets.filter((k) => k.status === "issued").length} />
+                  <SailingControls tripId={t.id} name={`the ${time} ${route} sailing`} status={t.status} departsAt={t.departs_at} overdue={new Date(t.departs_at).getTime() <= now} notBoarded={t.tickets.filter((k) => k.status === "issued").length} />
                 </li>
               );
             })}
@@ -86,7 +86,7 @@ export default async function ManifestsPage({ searchParams }: PageProps<"/manife
           <Empty>No trips on this day.</Empty>
         ) : (
           <>
-          <ul className="-mx-4 -my-4 divide-y divide-line sm:hidden">
+          <ul className="-mx-4 -my-4 divide-y divide-line xl:hidden">
             {trips.map((t) => (
               <li key={t.trip_id}>
                 <Link href={`/manifests/${t.trip_id}`} className="flex items-start justify-between gap-3 px-4 py-3 hover:bg-surface-2">
@@ -105,7 +105,7 @@ export default async function ManifestsPage({ searchParams }: PageProps<"/manife
               </li>
             ))}
           </ul>
-          <div className="hidden sm:block">
+          <div className="hidden xl:block">
           <Table>
             <thead>
               <tr><Th>Departure</Th><Th>Route</Th><Th>Vessel</Th><Th className="text-right">Reserved</Th><Th className="text-right">Issued</Th><Th className="text-right">Boarded</Th><Th className="text-right">Seats</Th><Th>Status</Th><Th /></tr>
@@ -113,8 +113,8 @@ export default async function ManifestsPage({ searchParams }: PageProps<"/manife
             <tbody>
               {trips.map((t) => (
                 <tr key={t.trip_id}>
-                  <Td className="tnum font-medium whitespace-nowrap">
-                    {formatManila(t.departs_at!, "time")}
+                  <Td className="tnum max-w-44 font-medium">
+                    <span className="whitespace-nowrap">{formatManila(t.departs_at!, "time")}</span>
                     <SailingNotes trip={times(t)} now={now} />
                   </Td>
                   <Td>{t.route_name}</Td>

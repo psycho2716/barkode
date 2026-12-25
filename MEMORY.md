@@ -142,7 +142,7 @@ intentional definer-RPC WARNs (each now also checks the caller's company) plus `
 
 ## Log
 
-- 2026-12-25: Built Departed, Arrived and Delay for staff on `claude/trip-status` (owner asked). Locally: database tests, unit 71/71, Playwright 23/23, screenshots at 1280, 768 and 375, delay label checked in the app web export. Nothing changed on hosted.
+- 2026-12-25: Built Departed, Arrived and Delay for staff on `claude/trip-status` (owner asked). Locally: database tests, unit 71/71, Playwright 23/23 (undo now holds against the clock; a clock-closed sailing is not arrived before 6 h plus the crossing), screenshots at 1280, 768 and 375, delay label checked in the app web export. Nothing changed on hosted.
 
 - 2026-12-25: Owner approved deploying the weekly timetable: migration `20261225000100` applied to hosted and recorded, advisors checked, merged into `main`. Existing sailings not converted.
 

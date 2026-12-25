@@ -19,6 +19,9 @@ export function delayNote(trip: SailingTimes): string | null {
   return `Delayed, was ${formatManila(was, sameDay ? "time" : "datetime")}`;
 }
 
+/** Old sailings aren't worth chasing, and most predate these records. */
+const recent = (trip: SailingTimes, now: number) => now - new Date(trip.departs_at).getTime() < 2 * 86_400_000;
+
 /** For staff: what needs their attention, or what was recorded. */
 export function staffNote(trip: SailingTimes, now: number): string | null {
   switch (trip.status) {
@@ -26,9 +29,11 @@ export function staffNote(trip: SailingTimes, now: number): string | null {
     case "boarding":
       return new Date(trip.departs_at).getTime() <= now ? "Confirm departure" : null;
     case "departed":
-      return trip.departed_at ? `Left at ${formatManila(trip.departed_at, "time")}` : "Departure not confirmed";
+      if (trip.departed_at) return `Left at ${formatManila(trip.departed_at, "time")}`;
+      return recent(trip, now) ? "Departure not confirmed" : null;
     case "arrived":
-      return trip.arrived_at ? `Arrived at ${formatManila(trip.arrived_at, "time")}` : "Arrival not confirmed";
+      if (trip.arrived_at) return `Arrived at ${formatManila(trip.arrived_at, "time")}`;
+      return recent(trip, now) ? "Arrival not confirmed" : null;
     default:
       return null;
   }

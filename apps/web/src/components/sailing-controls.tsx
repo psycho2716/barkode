@@ -12,19 +12,19 @@ import type { ActionResult } from "@/lib/actions";
 const manilaTime = (iso: string) => new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Manila", hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
 
 /** What staff at the pier can say about one sailing: it's late, it left, it arrived. */
-export function SailingControls({ tripId, name, status, departsAt, notBoarded }: {
+export function SailingControls({ tripId, name, status, departsAt, overdue, notBoarded }: {
   tripId: string;
   /** The sailing as staff know it, for screen readers. */
   name: string;
   status: string;
   departsAt: string;
+  /** Its time has passed. Worked out by the page, which is rendered again after every action. */
+  overdue: boolean;
   /** Paid passengers who haven't boarded: they become no-shows when it leaves. */
   notBoarded: number;
 }) {
   const [result, setResult] = useState<ActionResult>(null);
   const [pending, start] = useTransition();
-  // Read once on mount: the page is reloaded by every action.
-  const [overdue] = useState(() => new Date(departsAt).getTime() <= Date.now());
   const mark = (step: "departed" | "arrived" | "undo") => start(async () => setResult(await markSailing(tripId, step)));
   if (!["scheduled", "boarding", "departed"].includes(status)) return null;
 

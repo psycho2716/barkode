@@ -491,14 +491,14 @@ isOneToOne: false
                   ]
                 },"trips": {
                   Row: {
-                    "arrived_at": string | null,"company_id": string,"created_at": string,"departed_at": string | null,"departs_at": string,"id": string,"original_departs_at": string | null,"released": boolean,"route_id": string,"schedule_date": string | null,"schedule_id": string | null,"status": Database["public"]['Enums']["trip_status"],"updated_at": string,"vessel_id": string
+                    "arrived_at": string | null,"company_id": string,"created_at": string,"departed_at": string | null,"departs_at": string,"id": string,"original_departs_at": string | null,"released": boolean,"reopened_at": string | null,"route_id": string,"schedule_date": string | null,"schedule_id": string | null,"status": Database["public"]['Enums']["trip_status"],"updated_at": string,"vessel_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "arrived_at"?: string | null,"company_id": string,"created_at"?: string,"departed_at"?: string | null,"departs_at": string,"id"?: string,"original_departs_at"?: string | null,"released"?: boolean,"route_id": string,"schedule_date"?: string | null,"schedule_id"?: string | null,"status"?: Database["public"]['Enums']["trip_status"],"updated_at"?: string,"vessel_id": string
+                    "arrived_at"?: string | null,"company_id": string,"created_at"?: string,"departed_at"?: string | null,"departs_at": string,"id"?: string,"original_departs_at"?: string | null,"released"?: boolean,"reopened_at"?: string | null,"route_id": string,"schedule_date"?: string | null,"schedule_id"?: string | null,"status"?: Database["public"]['Enums']["trip_status"],"updated_at"?: string,"vessel_id": string
                   }
                   Update: {
-                    "arrived_at"?: string | null,"company_id"?: string,"created_at"?: string,"departed_at"?: string | null,"departs_at"?: string,"id"?: string,"original_departs_at"?: string | null,"released"?: boolean,"route_id"?: string,"schedule_date"?: string | null,"schedule_id"?: string | null,"status"?: Database["public"]['Enums']["trip_status"],"updated_at"?: string,"vessel_id"?: string
+                    "arrived_at"?: string | null,"company_id"?: string,"created_at"?: string,"departed_at"?: string | null,"departs_at"?: string,"id"?: string,"original_departs_at"?: string | null,"released"?: boolean,"reopened_at"?: string | null,"route_id"?: string,"schedule_date"?: string | null,"schedule_id"?: string | null,"status"?: Database["public"]['Enums']["trip_status"],"updated_at"?: string,"vessel_id"?: string
                   }
                   Relationships: [
                     {

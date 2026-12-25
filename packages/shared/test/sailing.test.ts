@@ -25,5 +25,6 @@ describe("staffNote", () => {
   it("says when the clock closed a sailing", () => {
     expect(staffNote({ ...trip, status: "departed" }, 0)).toBe("Departure not confirmed");
     expect(staffNote({ ...trip, status: "arrived", arrived_at: null }, 0)).toBe("Arrival not confirmed");
+    expect(staffNote({ ...trip, status: "arrived", arrived_at: null }, at("2026-12-28T06:00:00Z"))).toBeNull();
   });
 });

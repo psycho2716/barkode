@@ -108,11 +108,18 @@ begin
   insert into public.trips (route_id, vessel_id, departs_at) values (v_route, v_vessel, now() - interval '4 hours') returning id into v_late;
   perform private.run_maintenance();
   if (select status from public.trips where id = v_late) not in ('departed', 'arrived') then raise exception 'fallback did not depart'; end if;
-  update public.trips set departs_at = now() - make_interval(mins => v_eta) - interval '190 minutes' where id = v_late;
+  update public.trips set departs_at = now() - make_interval(mins => v_eta) - interval '370 minutes' where id = v_late;
   perform private.run_maintenance();
   if not exists (select 1 from public.trips where id = v_late and status = 'arrived' and departed_at is null and arrived_at is null) then
     raise exception 'fallback did not arrive';
   end if;
+
+  -- Undoing what the clock did must stick.
+  insert into public.trips (route_id, vessel_id, departs_at) values (v_route, v_vessel, now() - interval '5 hours') returning id into v_late;
+  perform private.run_maintenance();
+  perform public.undo_departed(v_late);
+  perform private.run_maintenance();
+  if (select status from public.trips where id = v_late) <> 'boarding' then raise exception 'the clock closed a reopened sailing'; end if;
 
   -- Past its time but never moved to boarding: staff can still say it left.
   insert into public.trips (route_id, vessel_id, departs_at) values (v_route, v_vessel, now() - interval '10 minutes') returning id into v_late;

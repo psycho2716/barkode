@@ -59,6 +59,7 @@ export default async function ManifestPage({ params, searchParams }: PageProps<"
         name="this sailing"
         status={trip.status}
         departsAt={trip.departs_at}
+        overdue={new Date(trip.departs_at).getTime() <= new Date().getTime()}
         notBoarded={tickets?.filter((t) => t.status === "issued").length ?? 0}
       />
       <Card>

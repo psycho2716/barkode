@@ -55,7 +55,7 @@ export default function MyTrips() {
                 <Icon name="calendar" size={18} color={c.text} />
                 <T bold size={16}>{formatManila(next.trip.departs_at, "date")}</T>
               </View>
-              <T bold color={c.signal}>{new Date(next.trip.departs_at).getTime() > now ? `in ${formatDuration(new Date(next.trip.departs_at).getTime() - now)}` : "Departed"}</T>
+              <T bold color={c.signal}>{["departed", "arrived"].includes(next.trip.status) ? "Departed" : new Date(next.trip.departs_at).getTime() > now ? `in ${formatDuration(new Date(next.trip.departs_at).getTime() - now)}` : "Waiting to leave"}</T>
             </View>
             {delayNote(next.trip) ? <Notice>{delayNote(next.trip)}</Notice> : null}
             <View style={{ gap: 0 }}>

@@ -7,6 +7,8 @@
 alter table public.trips add column original_departs_at timestamptz;
 alter table public.trips add column departed_at timestamptz;
 alter table public.trips add column arrived_at timestamptz;
+-- When staff undid a departure: the clock waits afresh from then, or it would close the sailing again at once.
+alter table public.trips add column reopened_at timestamptz;
 
 -- Unpaid reservations lapse, then whoever paid but didn't board is a no-show (in that order: no-shows count
 -- as paid in analytics).
@@ -123,7 +125,7 @@ begin
   update public.tickets k set status = 'issued'
   from public.reservations r
   where r.id = k.reservation_id and r.status = 'issued' and k.trip_id = p_trip_id and k.status = 'no_show';
-  update public.trips set status = 'boarding', departed_at = null where id = p_trip_id;
+  update public.trips set status = 'boarding', departed_at = null, reopened_at = now() where id = p_trip_id;
 end;
 $$;
 
@@ -166,7 +168,7 @@ begin
 
   for v_trip in
     select id from public.trips
-    where status in ('scheduled', 'boarding') and departs_at <= now() - interval '3 hours'
+    where status in ('scheduled', 'boarding') and greatest(departs_at, reopened_at) <= now() - interval '3 hours'
     for update skip locked
   loop
     perform private.depart_trip(v_trip);
@@ -175,7 +177,8 @@ begin
   for v_trip in
     select t.id from public.trips t join public.routes r on r.id = t.route_id
     where t.status = 'departed'
-      and coalesce(t.departed_at, t.departs_at) + make_interval(mins => r.duration_min) + interval '3 hours' <= now()
+      -- A sailing the clock departed counts as leaving three hours late, so staff have time to undo it.
+      and coalesce(t.departed_at, greatest(t.departs_at, t.reopened_at) + interval '3 hours') + make_interval(mins => r.duration_min) + interval '3 hours' <= now()
     for update of t skip locked
   loop
     perform private.arrive_trip(v_trip);
