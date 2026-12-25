@@ -13,7 +13,7 @@ export default function RegisterPage() {
     <AuthShell
       wide
       title="Register your ferry company"
-      description="Create your company and its admin account. You can add vessels, routes, fares and booth staff right after."
+      description="Tell us about your ferry line. Vessels, routes and fares come next."
       footer={<p>Already registered? <Link href="/login" className="font-medium text-brand-ink underline-offset-4 hover:underline">Sign in</Link></p>}
     >
       <ActionForm action={registerCompany} resetOnSuccess={false}>
@@ -33,8 +33,8 @@ export default function RegisterPage() {
           <Field label="ZIP code"><Input name="zip_code" inputMode="numeric" autoComplete="postal-code" pattern="\d{4}" maxLength={4} required className="w-32" /></Field>
         </fieldset>
         <fieldset className="mt-4 flex flex-col gap-4 border-t border-line pt-6">
-          <legend className="sr-only">Your admin account</legend>
-          <p aria-hidden className="-mt-1 mb-0 text-xs font-medium tracking-wider text-muted uppercase">Your admin account</p>
+          <legend className="sr-only">Your account</legend>
+          <p aria-hidden className="-mt-1 mb-0 text-xs font-medium tracking-wider text-muted uppercase">Your account</p>
           <Field label="Your full name"><Input name="admin_name" autoComplete="name" required minLength={2} /></Field>
           <Field label="Work email" hint="Also the company's contact email."><Input name="email" type="email" autoComplete="email" spellCheck={false} required /></Field>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">

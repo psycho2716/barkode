@@ -15,7 +15,7 @@ export default async function DiscountsPage() {
     <>
       <PageHeader
         title="Discounts"
-        description="Percent off the base fare. Discounts apply at booking, booth staff can refuse one before payment, and issued tickets keep their fare. These four are built in, so they can be renamed or changed but not deleted."
+        description="Percent off the base fare. IDs are checked at the booth before payment."
       />
       <div className="grid gap-4 md:grid-cols-2">
         {discounts?.map((d) => (

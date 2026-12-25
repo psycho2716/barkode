@@ -115,12 +115,12 @@ export default async function TripsPage({ searchParams }: PageProps<"/admin/trip
 
   return (
     <>
-      <PageHeader title="Ferry schedules" description="Set each departure once. It repeats every week on the days you pick, in Philippine time." />
+      <PageHeader title="Ferry schedules" description="Your weekly departures and each day's sailings, in Philippine time." />
 
       <Disclosure label="Add a departure" panelClassName={panel}>
         <section className="p-4">
           <h2 className="text-[15px] font-semibold text-ink">New weekly departure</h2>
-          <p className="mb-4 text-sm text-muted">Sailings are created about two months ahead and keep coming.</p>
+          <p className="mb-4 text-sm text-muted">Set it once and it repeats on the days you choose.</p>
           <ActionForm action={saveSchedule}>
             <ScheduleFields routes={routes ?? []} vessels={vessels ?? []} />
             <Button type="submit" className="self-start">Add to timetable</Button>

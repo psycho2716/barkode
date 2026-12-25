@@ -145,6 +145,8 @@ intentional definer-RPC WARNs (each now also checks the caller's company) plus `
 
 ## Log
 
+- 2026-12-26: Rewrote the dashboard description texts (owner: public pages must not hint that they take admin logins). Keep "admin" and "staff" wording off `/login` and its messages. `barkode-two.vercel.app` is a second domain of the same Vercel project.
+
 - 2026-12-25: Fixed the clipped headings (display line height 1.25 times the size, `displayLine()` in the app theme). *Android testers* run `51811833925` passed on both images; screenshots checked. Merged into `main` (owner asked). To fetch run artifacts, `productionresultssa14.blob.core.windows.net` was added to the cloud environment (the storage host varies by run).
 
 - 2026-12-25: GitHub Actions runs again (repo public). *Android testers* run `51783670445` passed on both images; screenshots checked. Found: Big Shoulders headings are tight on Android (the "g" of "Sign in" looks clipped; "g" nearly touches the line under the port names). Not fixed. The journey does not cover delay, cancel or refund notices.

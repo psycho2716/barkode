@@ -25,7 +25,7 @@ export default async function AccountsPage({ searchParams }: PageProps<"/admin/a
     <>
       <PageHeader
         title="Accounts"
-        description={`${session.company.name} staff, and the passengers who have booked with you. Passengers sign up in the app; staff accounts are created here.`}
+        description={`Your team at ${session.company.name}, and passengers who have booked with you.`}
       />
       <section className="mb-4">
         <Disclosure label="Create a staff account" panelClassName="max-w-xl rounded-lg border border-line bg-surface p-4">

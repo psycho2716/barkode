@@ -84,7 +84,7 @@ export function Scanner() {
 
   return (
     <div className="flex flex-col gap-4">
-      <Card title="Check in and board" description="First scan: take payment and issue. Second scan, at the gangway: board.">
+      <Card title="Check in and board" description="First scan: payment and tickets. Second scan: boarding.">
       <div className="flex flex-wrap items-start gap-2">
       <form
         onSubmit={(e) => {

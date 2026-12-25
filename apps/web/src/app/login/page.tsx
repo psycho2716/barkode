@@ -14,16 +14,16 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   return (
     <AuthShell
       title="Sign in"
-      description="For ferry company admins and booth staff."
+      description="Welcome back. Sign in to continue."
       footer={
         <div className="flex flex-col gap-2">
           <p>Run a ferry line? <Link href="/register" className={link}>Register your company</Link></p>
-          <p className="text-muted">Booth staff accounts are created by their company&rsquo;s admin. Passengers use the barKode Android app.</p>
+          <p className="text-muted">Travelling soon? Reserve your seat in the barKode app.</p>
         </div>
       }
     >
       {error === "staff" && (
-        <p role="alert" className="mb-4 rounded-md bg-warn-soft px-3 py-2 text-sm text-warn">This dashboard is for ferry staff. Passengers use the Android app.</p>
+        <p role="alert" className="mb-4 rounded-md bg-warn-soft px-3 py-2 text-sm text-warn">That account can&rsquo;t be used here. Sign in with the barKode app instead.</p>
       )}
       <ActionForm action={signIn} resetOnSuccess={false}>
         <Field label="Email">

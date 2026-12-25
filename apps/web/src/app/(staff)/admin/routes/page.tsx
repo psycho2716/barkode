@@ -38,7 +38,7 @@ export default async function RoutesPage({ searchParams }: PageProps<"/admin/rou
 
   return (
     <>
-      <PageHeader title="Routes, fares and services" description="Ticket prices per class, and vehicle or cargo rates, for each route. Prices are in pesos." />
+      <PageHeader title="Routes, fares and services" description="Fares and vehicle or cargo rates for each route, in pesos." />
 
       <div className="flex flex-wrap items-start gap-3 has-[details[open]]:flex-col has-[details[open]]:items-stretch">
         <Disclosure label="Add route" panelClassName="max-w-xl rounded-lg border border-line bg-surface p-4">

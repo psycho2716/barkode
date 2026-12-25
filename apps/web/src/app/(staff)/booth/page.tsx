@@ -31,7 +31,7 @@ export default async function BoothPage() {
   ]);
   return (
     <>
-      <PageHeader compact title="Booth" description="Scan to check in (take payment and issue) and scan again at the gangway to board." />
+      <PageHeader compact title="Booth" description="Check passengers in and board them." />
       <BoothTabs
         tabs={[
           { id: "scan", label: "Scan QR", panel: <Scanner /> },

@@ -47,7 +47,7 @@ export default async function ManifestsPage({ searchParams }: PageProps<"/manife
   const gauge = (t: NonNullable<typeof trips>[number]) => (t.trip_status === "scheduled" || t.trip_status === "boarding") && t.capacity! > 0;
   return (
     <>
-      <PageHeader title="Trip manifests" description="Every reserved, issued and boarded passenger per trip, from QR scans, app reservations and walk-ins." />
+      <PageHeader title="Trip manifests" description="Who is booked, paid and on board for each sailing." />
       {!!owed?.length && (
         <Card title="Refunds to give" description="Paid bookings on cancelled sailings. Hand the money back, then mark it here." className="mb-4">
           <ul className="-my-4 divide-y divide-line">

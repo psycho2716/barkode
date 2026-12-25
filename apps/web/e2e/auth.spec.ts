@@ -10,7 +10,7 @@ test("signed-out visitors are sent to sign in", async ({ page }) => {
 
 test("passengers can't use the dashboard", async ({ page }) => {
   await signIn(page, users.passenger);
-  await expect(page.getByText("Passengers use the barKode Android app")).toBeVisible();
+  await expect(page.getByText("Sign in with the barKode app instead")).toBeVisible();
 });
 
 test("booth staff land on the booth and see no admin pages", async ({ page }) => {

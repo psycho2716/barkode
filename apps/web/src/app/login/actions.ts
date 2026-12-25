@@ -14,7 +14,7 @@ export async function signIn(_prev: ActionResult, form: FormData): Promise<Actio
   const { data: profile } = await supabase.from("profiles").select("role").eq("id", data.user.id).single();
   if (!profile || profile.role === "passenger") {
     await supabase.auth.signOut();
-    return fail("This dashboard is for ferry staff. Passengers use the barKode Android app.");
+    return fail("That account can’t be used here. Sign in with the barKode app instead.");
   }
   redirect(profile.role === "admin" ? "/admin" : "/booth");
 }

@@ -12,7 +12,7 @@ export default async function WelcomePage({ searchParams }: PageProps<"/welcome"
         <LinkError fallback={audience === "company" ? (
           <>
             <p className="text-ink-2">
-              Your email is confirmed. Sign in to add your vessels, routes, fares and schedules, then create accounts for your booth staff.
+              Your email is confirmed. Sign in to add your vessels, routes, fares and schedules, then invite your team.
             </p>
             <Link href="/login" className="mt-6 inline-flex min-h-9 items-center rounded-md bg-brand px-4 text-sm font-medium text-on-brand hover:bg-brand-hover">Sign in to the dashboard</Link>
           </>

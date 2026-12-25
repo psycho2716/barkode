@@ -34,7 +34,7 @@ export function AuthShell({ title, description, children, footer, wide }: { titl
         </div>
         <div className="relative">
           <Swell below="var(--brand-soft)" className="h-12" />
-          <p className="bg-brand-soft px-10 pt-2 pb-8 text-xs text-ink-2">Seat counts are enforced in the database, so a trip can never be oversold.</p>
+          <p className="bg-brand-soft px-10 pt-2 pb-8 text-xs text-ink-2">Reserve ahead, pay at the port, board with one code.</p>
         </div>
       </aside>
 
