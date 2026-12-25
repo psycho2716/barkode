@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, type ReactNode } from "react";
+import { startTransition, useActionState, useState, type ReactNode } from "react";
 import { cn } from "@/components/ui";
 import type { ActionResult } from "@/lib/actions";
 
@@ -17,11 +17,20 @@ export function ActionForm({
   resetOnSuccess?: boolean;
 }) {
   const [state, formAction, pending] = useActionState(action, null);
+  // The last success, which empties the form. A later refusal must not change it, or the form empties again.
+  const [savedAt, setSavedAt] = useState<number>();
+  if (state && "ok" in state && state.at !== savedAt) setSavedAt(state.at);
   return (
     <form
       action={formAction}
+      // Sent by hand: React empties a form after its action, even one that was refused.
+      onSubmit={(e) => {
+        e.preventDefault();
+        const data = new FormData(e.currentTarget, (e.nativeEvent as SubmitEvent).submitter);
+        startTransition(() => formAction(data));
+      }}
       className={cn("flex flex-col gap-4", className)}
-      key={resetOnSuccess && state && "ok" in state ? state.at : undefined}
+      key={resetOnSuccess ? savedAt : undefined}
     >
       <fieldset disabled={pending} className="contents">
         {children}

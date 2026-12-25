@@ -16,6 +16,7 @@ declare
   v_early uuid;
   v_trip uuid;
   v_cancelled uuid;
+  v_trip_b uuid;
   v_res uuid;
   v_kept int;
   v_n int;
@@ -103,13 +104,24 @@ begin
     raise exception 'a new trip appeared on the cancelled day';
   end if;
 
+  -- A day whose only booking was cancelled: moving the time away and back brings that day back.
+  select id into v_trip_b from public.trips where schedule_id = v_s and schedule_date = v_today + 7;
+  insert into public.reservations (trip_id, source, total_centavos, status) values (v_trip_b, 'walk_in', 0, 'cancelled');
+  perform public.save_trip_schedule(v_s, v_route, v_vessel, '14:45', array[1,2,3,4,5,6,7]::smallint[]);
+  if (select status from public.trips where id = v_trip_b) <> 'cancelled' then raise exception 'released trip not cancelled'; end if;
+  perform public.save_trip_schedule(v_s, v_route, v_vessel, '13:45', array[1,2,3,4,5,6,7]::smallint[]);
+  if not exists (select 1 from public.trips where id = v_trip_b and status = 'scheduled' and schedule_id = v_s) then
+    raise exception 'changing back lost the day';
+  end if;
+
   -- Removing takes the unbooked days with it; the booked one stays.
   v_kept := public.remove_trip_schedule(v_s);
   if v_kept <> 1 then raise exception 'remove: expected 1 kept, got %', v_kept; end if;
+  if exists (select 1 from public.trips where id = v_trip_b and status <> 'cancelled') then raise exception 'removed day still sails'; end if;
   if not exists (select 1 from public.trips where id = v_trip and status = 'scheduled' and schedule_id is null) then
     raise exception 'booked trip lost';
   end if;
-  select count(*) into v_n from public.trips where vessel_id = v_vessel and (departs_at at time zone 'Asia/Manila')::time = '13:45' and departs_at > now();
+  select count(*) into v_n from public.trips where vessel_id = v_vessel and (departs_at at time zone 'Asia/Manila')::time = '13:45' and departs_at > now() and status <> 'cancelled';
   if v_n <> 0 then raise exception '% unbooked trips left behind', v_n; end if;
 end $$;
 

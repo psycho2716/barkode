@@ -47,6 +47,8 @@ create policy "Staff read their company's schedules" on public.trip_schedules fo
 -- changing the time never adds a second sailing to a day that keeps a booked one.
 alter table public.trips add column schedule_id uuid references public.trip_schedules (id) on delete set null;
 alter table public.trips add column schedule_date date;
+-- Set when a timetable change cancelled the trip (not an admin), so changing back can bring it back.
+alter table public.trips add column released boolean not null default false;
 create unique index trips_schedule_date_key on public.trips (schedule_id, schedule_date);
 
 create function private.check_trip_schedule() returns trigger
@@ -90,7 +92,8 @@ begin
       and ((v_today + n) + s.departs_time) at time zone 'Asia/Manila' > now()
   loop
     continue when exists (select 1 from public.trips t where t.schedule_id = r.id and t.schedule_date = r.day);
-    update public.trips set schedule_id = r.id, schedule_date = r.day
+    update public.trips set schedule_id = r.id, schedule_date = r.day,
+      status = case when released then 'scheduled' else status end, released = false
     where schedule_id is null and route_id = r.route_id and vessel_id = r.vessel_id and departs_at = r.departs_at;
     if not found then
       insert into public.trips (route_id, vessel_id, departs_at, schedule_id, schedule_date)
@@ -127,7 +130,7 @@ begin
     if exists (select 1 from public.tickets k where k.trip_id = t.id and k.status <> 'cancelled') then
       v_kept := v_kept + 1;
     elsif exists (select 1 from public.reservations x where x.trip_id = t.id) then
-      update public.trips set status = 'cancelled', schedule_id = null where id = t.id;
+      update public.trips set status = 'cancelled', schedule_id = null, released = true where id = t.id;
     else
       delete from public.trips where id = t.id;
     end if;

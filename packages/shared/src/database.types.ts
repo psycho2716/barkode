@@ -491,14 +491,14 @@ isOneToOne: false
                   ]
                 },"trips": {
                   Row: {
-                    "company_id": string,"created_at": string,"departs_at": string,"id": string,"route_id": string,"schedule_date": string | null,"schedule_id": string | null,"status": Database["public"]['Enums']["trip_status"],"updated_at": string,"vessel_id": string
+                    "company_id": string,"created_at": string,"departs_at": string,"id": string,"released": boolean,"route_id": string,"schedule_date": string | null,"schedule_id": string | null,"status": Database["public"]['Enums']["trip_status"],"updated_at": string,"vessel_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "company_id": string,"created_at"?: string,"departs_at": string,"id"?: string,"route_id": string,"schedule_date"?: string | null,"schedule_id"?: string | null,"status"?: Database["public"]['Enums']["trip_status"],"updated_at"?: string,"vessel_id": string
+                    "company_id": string,"created_at"?: string,"departs_at": string,"id"?: string,"released"?: boolean,"route_id": string,"schedule_date"?: string | null,"schedule_id"?: string | null,"status"?: Database["public"]['Enums']["trip_status"],"updated_at"?: string,"vessel_id": string
                   }
                   Update: {
-                    "company_id"?: string,"created_at"?: string,"departs_at"?: string,"id"?: string,"route_id"?: string,"schedule_date"?: string | null,"schedule_id"?: string | null,"status"?: Database["public"]['Enums']["trip_status"],"updated_at"?: string,"vessel_id"?: string
+                    "company_id"?: string,"created_at"?: string,"departs_at"?: string,"id"?: string,"released"?: boolean,"route_id"?: string,"schedule_date"?: string | null,"schedule_id"?: string | null,"status"?: Database["public"]['Enums']["trip_status"],"updated_at"?: string,"vessel_id"?: string
                   }
                   Relationships: [
                     {

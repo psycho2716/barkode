@@ -18,10 +18,13 @@ const isDate = (v: unknown): v is string => typeof v === "string" && /^\d{4}-\d{
 
 const panel = "rounded-2xl border border-line bg-surface";
 
-type RouteRow = { id: string; origin: { name: string } | null; destination: { name: string } | null };
-type VesselRow = { id: string; name: string };
+type RouteRow = { id: string; active: boolean; origin: { name: string } | null; destination: { name: string } | null };
+type VesselRow = { id: string; name: string; active: boolean };
 
-function RouteAndVessel({ routes, vessels, routeId, vesselId }: { routes: RouteRow[]; vessels: VesselRow[]; routeId?: string; vesselId?: string }) {
+function RouteAndVessel({ routes: allRoutes, vessels: allVessels, routeId, vesselId }: { routes: RouteRow[]; vessels: VesselRow[]; routeId?: string; vesselId?: string }) {
+  // A row's own route or vessel stays listed even when inactive, so saving can't move it to another one.
+  const routes = allRoutes.filter((r) => r.active || r.id === routeId);
+  const vessels = allVessels.filter((v) => v.active || v.id === vesselId);
   return (
     <>
       <Field label="Route">
@@ -82,9 +85,8 @@ export default async function TripsPage({ searchParams }: PageProps<"/admin/trip
     supabase
       .from("routes")
       .select("id, active, origin:ports!routes_origin_port_id_fkey(name), destination:ports!routes_destination_port_id_fkey(name)")
-      .eq("company_id", companyId)
-      .eq("active", true),
-    supabase.from("vessels").select("id, name").eq("company_id", companyId).eq("active", true).order("name"),
+      .eq("company_id", companyId),
+    supabase.from("vessels").select("id, name, active").eq("company_id", companyId).order("name"),
     supabase.from("trip_availability").select("trip_id, capacity, seats_left").gte("departs_at", from).lt("departs_at", to),
     supabase
       .from("trip_schedules")
@@ -118,7 +120,7 @@ export default async function TripsPage({ searchParams }: PageProps<"/admin/trip
         </section>
       </Disclosure>
 
-      <h2 className="mt-6 text-[15px] font-semibold text-ink">Weekly timetable</h2>
+      <h2 className="mt-8 font-display text-2xl leading-none text-ink">Weekly timetable</h2>
       <div className="mt-3">
         {!schedules?.length ? (
           <Empty>No weekly departures yet. Use “Add a departure”, for example 12:00 PM every day.</Empty>
@@ -135,9 +137,9 @@ export default async function TripsPage({ searchParams }: PageProps<"/admin/trip
                   <div className="min-w-0 flex-1 basis-48">
                     <p className="text-sm font-medium text-ink">{route}</p>
                     <p className="text-sm text-muted">{daysLabel(s.days)}, {s.vessel?.name}</p>
-                    {paused && <p className="text-sm text-warn">Paused: the {paused}.</p>}
+                    {paused && <p className="text-sm text-warn">No new sailings are being added: the {paused}. Ones already listed stay until you cancel them.</p>}
                   </div>
-                  <div className="ml-auto flex flex-wrap items-start justify-end gap-1 has-[[role=group]]:w-full has-[details[open]]:w-full">
+                  <div className="ml-auto flex flex-wrap items-start justify-end gap-1 has-[[role=group]]:w-full has-[details[open]]:w-full [&:has(details[open])>button]:hidden">
                     <Disclosure label={<>Edit<span className="sr-only"> the {time} {route} departure</span></>} icon="edit" className="open:w-full">
                       <ActionForm action={saveSchedule} resetOnSuccess={false}>
                         <input type="hidden" name="id" value={s.id} />

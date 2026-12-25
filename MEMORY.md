@@ -139,7 +139,7 @@ intentional definer-RPC WARNs (each now also checks the caller's company) plus `
 
 ## Log
 
-- 2026-12-25: Added weekly timetables on `claude/recurring-schedules` (see "Next session"). Locally: database tests, unit 66/66, Playwright 22/22, screenshots at 1280, 768 and 375. Read the hosted sailings (read-only) to propose a timetable; nothing changed on hosted.
+- 2026-12-25: Added weekly timetables on `claude/recurring-schedules` (see "Next session"). Locally: database tests, unit 66/66, Playwright 22/22 (also fixed: `ActionForm` no longer empties a form whose save was refused), screenshots at 1280, 768 and 375. Read the hosted sailings (read-only) to propose a timetable; nothing changed on hosted.
 
 - 2026-12-25: Owner approved merging the redesign into `main` without the icon commit (GitHub checks still blocked by billing). Before pushing: typecheck, lint, unit tests and web build passed, fingerprint `2324fbba…`. No migration.
 
