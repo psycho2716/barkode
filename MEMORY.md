@@ -110,6 +110,7 @@ intentional definer-RPC WARNs (each now also checks the caller's company) plus `
 - The 2026-12-21 `cancel_trip` described in commit 2f6519d was never pushed; migration `20261225000300` supersedes it. The "Cobalt" web and email changes from that note are also not in the repo.
 - Optional: admin cancel-trip flow (see above); a Playwright check of the passenger web build in CI.
 - Paper developer handoff (UI as layers in Paper) is unfinished: passenger app screens and most booth screens are drawn; admin, public web, component states and written specs are left. Paper's daily MCP limit was hit on 2026-12-26.
+  Fix in the drawn screens first: past trips, the cancelled card must read "Mon, Dec 14" (not Sun), and only 1 of the 3 completed cards is drawn (Dec 23, 20, 17); the staff phone menu is drawn with admin links; the phone Booth header has a description the real one hides; the manifest says 7 passengers but draws 4; "Reserved" on the valid scan should be a status pill; two manifest cards show leaked "Check in and board" text; booth frames are out of order; passenger Profile and confirm sheet are clipped and unchecked.
 
 ## Decisions and deviations from the plan
 
