@@ -109,6 +109,7 @@ intentional definer-RPC WARNs (each now also checks the caller's company) plus `
 - OTA history: 2026-12-22 native changes (Sea glass icon, splash and adaptive colour `#0A6CD1`, `userInterfaceStyle: "light"` with `expo-system-ui`) went into a new preview build (fingerprint `47e6609c…`). Build 36362293 (`bee7fdca…`) stops receiving updates, so testers need the new APK. Any native change needs another build; ask the user first.
 - The 2026-12-21 `cancel_trip` described in commit 2f6519d was never pushed; migration `20261225000300` supersedes it. The "Cobalt" web and email changes from that note are also not in the repo.
 - Optional: admin cancel-trip flow (see above); a Playwright check of the passenger web build in CI.
+- Paper developer handoff (UI as layers in Paper) is unfinished: passenger app screens and most booth screens are drawn; admin, public web, component states and written specs are left. Paper's daily MCP limit was hit on 2026-12-26.
 
 ## Decisions and deviations from the plan
 
@@ -259,3 +260,4 @@ intentional definer-RPC WARNs (each now also checks the caller's company) plus `
 - 2026-12-24: Owner asked to merge pull request 4 without GitHub checks (Actions blocked by billing). Merged; Vercel deployed it to production (new reset page text confirmed live). The owner then confirmed a real reset link works on the live site.
 - 2026-12-24: Show/hide button on every password field (web `PasswordField`; app `Field` when `secureTextEntry`). Web checked locally; the app part is not yet seen on a device (GitHub Actions blocked) and not published. On branch, not in `main`.
 - 2026-12-24: Owner approved going live with the booking fix. Migration `20261224000100` applied to hosted and recorded; the function differs from before by that one condition only. Advisors unchanged (the 14 intentional definer-RPC WARNs, `auth_leaked_password_protection`, `unused_index`). Publishing the app update failed before starting (workflow `01a2a9ee-5392-7f32-b396-6fe802125116`): EAS free plan CI/CD minutes used up, reset 2027-01-01. The installed app therefore still refuses a boarding sailing.
+- 2026-12-26: Started a developer handoff from the code in Paper (screens redrawn from a local test copy with test data only; no code, database or deployment change). Stopped unfinished when Paper's daily MCP limit was hit; see "Left".
