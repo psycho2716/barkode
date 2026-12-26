@@ -145,6 +145,8 @@ intentional definer-RPC WARNs (each now also checks the caller's company) plus `
 
 ## Log
 
+- 2026-12-26: Built the developer handoff in Figma ("barKode: developer handoff", in the owner's drafts on their personal team): 39 variables, text styles, components, 33 screen captures (test data) and written specs. Added the reusable skill `.claude/skills/figma-handoff`. The Starter plan allows 3 pages per file. `mcp.figma.com` was added to the cloud environment for uploads. `DESIGN.md` still has older "Sea glass" and "module hull" sections; the code is the source of truth.
+
 - 2026-12-26: Owner approved: merged the wording change into `main` and applied the new confirmation email to hosted (read back and matching). Real inbox delivery not tested.
 
 - 2026-12-26: *Android testers* run `51864594505` (wording change) passed on both images; screenshots checked. The sign-up screen is not part of the journey.
