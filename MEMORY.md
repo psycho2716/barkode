@@ -145,6 +145,8 @@ intentional definer-RPC WARNs (each now also checks the caller's company) plus `
 
 ## Log
 
+- 2026-12-26: Owner approved: merged the wording change into `main` and applied the new confirmation email to hosted (read back and matching). Real inbox delivery not tested.
+
 - 2026-12-26: *Android testers* run `51864594505` (wording change) passed on both images; screenshots checked. The sign-up screen is not part of the journey.
 
 - 2026-12-26: Checked the wording rule (now in `AGENTS.md`) across the passenger app, reset page and emails, on `claude/copy-everywhere`. The new confirmation email is built but NOT applied to hosted: after approval run `scripts/sb-auth-config.sh supabase/templates/auth-email-config.json`.
